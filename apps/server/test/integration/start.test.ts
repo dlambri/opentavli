@@ -206,7 +206,7 @@ describe('running out of time', () => {
       endedBy: 'timeout',
       match: { over: true, winner: waiting.view?.slot },
     });
-    expect(waiting.view?.clock.banks[active === pair.guests[0] ? 0 : 1]).toBe(0);
+    expect(waiting.view?.time.banks[active === pair.guests[0] ? 0 : 1]).toBe(0);
   });
 });
 

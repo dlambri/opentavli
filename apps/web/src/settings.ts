@@ -15,6 +15,8 @@ const settingsSchema = z.object({
   sound: z.boolean(),
   reduceMotion: z.boolean(),
   flipped: z.boolean(),
+  autoRoll: z.boolean(),
+  autoConfirm: z.boolean(),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
@@ -27,6 +29,8 @@ function load(): Settings {
     sound: true,
     reduceMotion: false,
     flipped: false,
+    autoRoll: false,
+    autoConfirm: false,
   };
   try {
     const saved = settingsSchema.partial().parse(JSON.parse(readStorage(STORAGE_KEY) ?? '{}'));

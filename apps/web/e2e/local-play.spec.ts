@@ -166,6 +166,23 @@ test('flips the board and keeps the numbers of the player to move', async ({ pag
   await expect(place(page, 1)).toHaveAttribute('aria-label', new RegExp(`^${label ?? '-'}`));
 });
 
+test('rolls and confirms automatically if asked to', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('settings', '{"locale":"en","autoRoll":true,"autoConfirm":true}');
+  });
+  await startMatch(page, ['Portes']);
+  while ((await primary(page).textContent()) === 'Roll to start') await primary(page).click();
+  const turns = page.locator('.moves li');
+  await page.locator('summary', { hasText: 'Moves' }).click();
+  await expect(async () => {
+    if ((await page.locator('[data-source]').count()) > 0) {
+      await page.locator('[data-source]').first().click();
+      await page.locator('[data-target]').first().click();
+    }
+    expect(await turns.count()).toBeGreaterThanOrEqual(3);
+  }).toPass({ timeout: 25_000 });
+});
+
 test('asks before leaving a match', async ({ page }) => {
   await startMatch(page, []);
   const leave = page.getByRole('button', { name: 'Leave match' });

@@ -133,7 +133,7 @@ export const matchViewSchema = matchInfoSchema.extend({
   /** Which players have already sent what the current step of the seed exchange needs. */
   ready: pair(z.boolean()),
   actions: z.array(loggedActionSchema),
-  clock: clockViewSchema,
+  time: clockViewSchema,
   online: pair(z.boolean()),
   /** Present once the match has finished. */
   transcript: transcriptSchema.nullable(),
@@ -152,7 +152,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('actions'),
     seq: z.int(),
     actions: z.array(loggedActionSchema),
-    clock: clockViewSchema,
+    time: clockViewSchema,
   }),
   z.object({ type: z.literal('accepted'), key: z.uuid() }),
   z.object({ type: z.literal('rejected'), key: z.uuid(), reason: rejectionSchema }),

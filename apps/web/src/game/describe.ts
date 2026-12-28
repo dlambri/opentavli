@@ -1,6 +1,7 @@
 import {
   formatTurn,
   opponentPoint,
+  type GameEnd,
   type GameState,
   type MatchPlay,
   type Player,
@@ -24,6 +25,13 @@ export function describeTurn(t: Messages, before: GameState, steps: Turn): strin
     .join(', ');
 }
 
+function describeEnd(t: Messages, end: GameEnd): string {
+  if (end.type === 'draw') return t.drawn;
+  if (end.reason === 'mana') return t.wonByMana(end.winner);
+  const won = t.wonPoints(end.winner, end.points);
+  return end.reason === 'resignation' ? `${t.resigned(other(end.winner))} ${won}` : won;
+}
+
 /** What just happened and what comes next, for the status line and screen readers. */
 export function describeStatus(
   t: Messages,
@@ -31,7 +39,7 @@ export function describeStatus(
   partial: Turn,
   canMove: boolean,
 ): string {
-  const { state, match, opening, dice, turns, result } = game;
+  const { state, match, opening, dice, turns, result, previousResult } = game;
   const last = turns.at(-1);
   const lastText = last
     ? t.played(last.before.turn, describeTurn(t, last.before, last.steps))
@@ -41,7 +49,9 @@ export function describeStatus(
       return opening ? t.openingTie(opening[0]) : t.whoStarts;
     case 'roll': {
       const before =
-        lastText ?? (opening ? t.openingWon(opening[0], opening[1], state.turn) : null);
+        lastText ??
+        (opening ? t.openingWon(opening[0], opening[1], state.turn) : null) ??
+        (previousResult && describeEnd(t, previousResult));
       return [before, t.toRoll(state.turn)].filter(Boolean).join(' ');
     }
     case 'move': {
@@ -53,12 +63,16 @@ export function describeStatus(
     }
     default: {
       const parts: string[] = lastText ? [lastText] : [];
-      if (result?.type === 'draw') parts.push(t.drawn);
-      else if (result?.reason === 'mana') parts.push(t.wonByMana(result.winner));
-      else if (result) parts.push(t.wonByBearingOff(result.winner, result.points));
-      if (match?.winner != null && match.format.type !== 'game') {
-        const { winner, scores } = match;
-        parts.push(t.wonMatch(winner, scores[winner], scores[other(winner)]));
+      if (result) parts.push(describeEnd(t, result));
+      if (match?.winner != null) {
+        const { winner, scores, format } = match;
+        if (!result) {
+          const loser = other(winner);
+          parts.push(game.endedBy === 'timeout' ? t.outOfTime(loser) : t.resigned(loser));
+          parts.push(t.wonWholeMatch(winner));
+        } else if (format.type !== 'game') {
+          parts.push(t.wonMatch(winner, scores[winner], scores[other(winner)]));
+        }
       }
       return parts.join(' ');
     }

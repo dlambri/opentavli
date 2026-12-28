@@ -1,3 +1,4 @@
+import { CLOCK_PRESETS, clockFor, type ClockPreset } from '@opentavli/protocol';
 import {
   DEFAULT_CONFIG,
   DEFAULT_MATCH_TARGET,
@@ -7,22 +8,22 @@ import {
   type RuleConfig,
   type Variant,
 } from '@opentavli/rules';
+import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../game/store.ts';
 import { useMessages, variantName } from '../i18n.ts';
+import { createMatch, errorCode } from '../online/api.ts';
+import { matchPath, navigate } from '../router.ts';
+import { describeClock, describeError, RULE_KEYS } from './texts.ts';
 
 const TARGETS: readonly MatchTarget[] = [3, 5, 7];
-const RULE_KEYS = [
-  'allowHitAndRunInHome',
-  'allowBearOffWhilePinnedInHome',
-  'forbidStartQuadrantPrime',
-  'forbidPrimeBeforeFullStack',
-] as const;
 
 export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfig) => void }) {
   const t = useMessages();
   const [kind, setKind] = useState<'tavli' | Variant>('tavli');
   const [length, setLength] = useState<MatchTarget | 1>(DEFAULT_MATCH_TARGET);
+  const [online, setOnline] = useState(false);
+  const [clock, setClock] = useState<ClockPreset>('rapid');
   const [config, setConfig] = useState<RuleConfig>(DEFAULT_CONFIG);
 
   const heading = useRef<HTMLHeadingElement>(null);
@@ -38,6 +39,13 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
     if (length === 1) return { type: 'game', variant: kind };
     return { type: 'variant', variant: kind, target: length };
   };
+
+  const create = useMutation({
+    mutationFn: createMatch,
+    onSuccess: ({ id }) => {
+      navigate(matchPath(id));
+    },
+  });
 
   const checkbox = (label: string, checked: boolean, change: Partial<RuleConfig>) => (
     <label className="check" key={label}>
@@ -57,14 +65,30 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
       className="setup"
       onSubmit={(event) => {
         event.preventDefault();
-        onStart(format(), config);
+        if (!online) onStart(format(), config);
+        else if (!create.isPending) create.mutate({ format: format(), config, clock });
       }}
     >
       <p>{t.tagline}</p>
       <h2 ref={heading} tabIndex={-1}>
         {t.newMatch}
       </h2>
-      <p>{t.setupIntro}</p>
+      <fieldset>
+        <legend>{t.where}</legend>
+        {[false, true].map((option) => (
+          <label className="check" key={String(option)}>
+            <input
+              type="radio"
+              name="where"
+              checked={online === option}
+              onChange={() => {
+                setOnline(option);
+              }}
+            />
+            <span>{option ? t.online : t.thisDevice}</span>
+          </label>
+        ))}
+      </fieldset>
       <fieldset>
         <legend>{t.game}</legend>
         {(['tavli', ...VARIANTS] as const).map((option) => (
@@ -98,6 +122,26 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
           </label>
         ))}
       </fieldset>
+      {online && (
+        <fieldset>
+          <legend>{t.clock}</legend>
+          {CLOCK_PRESETS.map((preset) => (
+            <label className="check" key={preset}>
+              <input
+                type="radio"
+                name="clock"
+                checked={clock === preset}
+                onChange={() => {
+                  setClock(preset);
+                }}
+              />
+              <span>
+                {t[preset]} <small>{describeClock(t, clockFor(preset, format()))}</small>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       <details>
         <summary>{t.houseRules}</summary>
         {RULE_KEYS.map((key) => checkbox(t[key], config[key], { [key]: !config[key] }))}
@@ -105,9 +149,10 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
           afterDraw: config.afterDraw === 'replay' ? 'advance' : 'replay',
         })}
       </details>
-      <button type="submit" className="primary">
-        {t.start}
+      <button type="submit" className="primary" aria-disabled={create.isPending}>
+        {online ? t.createLink : t.start}
       </button>
+      {create.error && <p role="alert">{describeError(t, errorCode(create.error))}</p>}
     </form>
   );
 }

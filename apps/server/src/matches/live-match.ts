@@ -332,7 +332,7 @@ export class LiveMatch {
       type: 'actions',
       seq,
       actions: entries.map((entry) => entry.action),
-      clock: viewClock(state.clock, Date.now()),
+      time: viewClock(state.clock, Date.now()),
     });
     if (finished) this.#changed();
   }
@@ -429,7 +429,7 @@ export class LiveMatch {
         players[1] !== undefined && done(players[1]),
       ],
       actions: log.map((entry) => entry.action),
-      clock: viewClock(this.#state.clock, Date.now()),
+      time: viewClock(this.#state.clock, Date.now()),
       online: this.#online(),
       transcript: this.transcript(),
       rematch,

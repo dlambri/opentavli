@@ -12,7 +12,9 @@ const en = {
   player: (player: Player): string => players[player],
 
   newMatch: 'New match',
-  setupIntro: 'Two players on this device.',
+  where: 'Players',
+  thisDevice: 'Two players on this device',
+  online: 'Online, by sending a link to your opponent',
   game: 'Game',
   tavliMatch: 'Tavli: Portes, Plakoto and Fevga in turn',
   length: 'Length',
@@ -27,6 +29,13 @@ const en = {
   forbidPrimeBeforeFullStack:
     'Fevga: no six-point block directly in front of all 15 opposing checkers',
   start: 'Start',
+  createLink: 'Create link',
+  clock: 'Clock',
+  blitz: 'Blitz',
+  rapid: 'Rapid',
+  classic: 'Classic',
+  clockDetail: (bank: string, seconds: number): string =>
+    `${bank} per player, plus ${seconds} seconds for every turn`,
 
   matchFormat: (points: number): string => `First to ${points}`,
   gameNumber: (n: number): string => `Game ${n}`,
@@ -48,6 +57,8 @@ const en = {
   dice: 'Dice',
   die: (value: number, used: boolean): string => (used ? `${value}, used` : String(value)),
   localDice: 'Dice are rolled by this browser, so the server cannot verify them.',
+  onlineDice:
+    'The dice come from secret numbers of both players and the server. They are published after the match, so that anyone can check the rolls.',
 
   whoStarts: 'Roll one die each to see who starts.',
   openingTie: (die: number): string => `Both rolled ${die}. Roll again.`,
@@ -65,12 +76,15 @@ const en = {
   step: (from: string, to: string): string => `${from} to ${to}`,
   hits: 'hit',
   pins: 'pin',
-  wonByBearingOff: (player: Player, points: number): string =>
+  wonPoints: (player: Player, points: number): string =>
     `${players[player]} wins ${count(points, 'point', 'points')}.`,
   wonByMana: (player: Player): string => `${players[player]} wins 2 points by pinning the mother.`,
   drawn: 'Both mothers are pinned. The game is a draw.',
   wonMatch: (player: Player, own: number, other: number): string =>
     `${players[player]} wins the match ${own}-${other}.`,
+  wonWholeMatch: (player: Player): string => `${players[player]} wins the match.`,
+  resigned: (player: Player): string => `${players[player]} resigned.`,
+  outOfTime: (player: Player): string => `${players[player]} ran out of time.`,
 
   board: 'Board',
   boardHelp:
@@ -109,6 +123,93 @@ const en = {
   sound: 'Sound',
   reduceMotion: 'Reduce motion',
   flipBoard: 'Flip board',
+  autoRoll: 'Roll automatically',
+  autoConfirm: 'Confirm finished turns automatically',
+
+  loading: 'Loading…',
+  startPage: 'Start page',
+  notFoundPage: 'This page does not exist.',
+  sourceCode: 'Source code',
+  errorInvalid: 'That is not possible.',
+  errorNotFound: 'There is no match at this address.',
+  errorFull: 'This match already has two players.',
+  errorClosed: 'This invitation is no longer open.',
+  errorNotAllowed: 'You are not a player in this match.',
+  errorTooMany: 'Too many attempts. Please wait a while and try again.',
+  errorUnavailable: 'The server cannot be reached. Please try again.',
+
+  invited: 'You are invited to a match',
+  join: 'Join match',
+  inviteTitle: 'Invite your opponent',
+  inviteText:
+    'Send this link to your opponent. The match starts as soon as they join. The link works for 24 hours and for one opponent.',
+  inviteLink: 'Link to the match',
+  copy: 'Copy link',
+  copied: 'Copied',
+  withdrawInvitation: 'Withdraw invitation',
+  waitingToJoin: 'Waiting for your opponent to join…',
+  preparingDice: 'Both players are choosing their secret numbers for the dice…',
+  exchangeBroken:
+    'The server changed its published dice hash, so this browser did not take part. The match will be cancelled.',
+  matchCancelled: 'The match was cancelled before it started.',
+
+  you: 'you',
+  offline: 'offline',
+  opponentsTurn: 'Opponent’s turn',
+  reconnecting: 'Connection lost. Reconnecting…',
+  timeLeft: (time: string): string => `Time left: ${time}`,
+  freeSeconds: (n: number): string => `+${n} s`,
+
+  resign: 'Resign',
+  resignTitle: 'What do you want to resign?',
+  resignGame: (points: number): string => `The game, for ${count(points, 'point', 'points')}`,
+  resignOffer: 'The game, for 1 point, if your opponent agrees',
+  resignMatch: 'The whole match',
+  offerWaiting: 'You offered to resign the game for 1 point.',
+  withdraw: 'Withdraw',
+  offerReceived: 'Your opponent offers to resign the game for 1 point.',
+  accept: 'Accept',
+  decline: 'Decline',
+
+  rematch: 'Rematch',
+  acceptRematch: 'Accept rematch',
+  rematchOffered: 'Your opponent wants a rematch.',
+
+  diceCheck: 'Dice check',
+  diceCorrect: (n: number): string =>
+    `${count(n, 'roll', 'rolls')} checked. Everything matches the published secret numbers.`,
+  diceOwnSeed: 'Your own secret number was used.',
+  diceWrong: 'The dice of this match are not correct:',
+  diceDetails: 'See the details',
+  backToMatch: 'Back to the match',
+  verifyIntro:
+    'This page repeated every calculation in your browser. Before the match, the server and both players each published a hash, which fixes a secret number without showing it. Every roll is calculated from the three secret numbers, so nobody could choose the rolls alone.',
+  verifyLimit:
+    'The server knows all three secret numbers during the match, so it could work out future rolls. It cannot change them. You have to trust that it does not reveal them to anyone.',
+  secrets: 'Secret numbers and hashes',
+  matchId: 'Match',
+  protocolVersion: 'Version of the calculation',
+  server: 'Server',
+  secretNumber: 'Secret number',
+  hash: 'Hash',
+  rolls: 'Rolls',
+  rollNumber: 'Roll',
+  rollType: 'For',
+  openingRoll: 'opening',
+  turnRoll: 'turn',
+  check: 'Check',
+  correct: 'correct',
+  wrong: 'wrong',
+  problemVersion: 'This browser does not know this version of the calculation.',
+  problemMalformed: 'The published numbers are damaged.',
+  problemServerHash: 'The secret number of the server does not fit its hash.',
+  problemClientHash: (player: Player): string =>
+    `The secret number of ${players[player]} does not fit its hash.`,
+  problemOwnSeed: 'Your own secret number was not used.',
+  problemSequence: (n: number): string => `Roll ${n} is out of order.`,
+  problemRoll: (n: number): string => `Roll ${n} does not follow from the secret numbers.`,
+  problemHashesChanged: 'The published hashes are not the ones from before the match.',
+  problemRollsDiffer: 'The published rolls are not the ones that were played.',
 };
 
 export type Messages = typeof en;
@@ -127,7 +228,9 @@ const el: Messages = {
   player: (player) => playersEl[player],
 
   newMatch: 'Νέος αγώνας',
-  setupIntro: 'Δύο παίκτες σε αυτή τη συσκευή.',
+  where: 'Παίκτες',
+  thisDevice: 'Δύο παίκτες σε αυτή τη συσκευή',
+  online: 'Διαδικτυακά, στέλνοντας έναν σύνδεσμο στον αντίπαλο',
   game: 'Παιχνίδι',
   tavliMatch: 'Τάβλι: πόρτες, πλακωτό και φεύγα με τη σειρά',
   length: 'Διάρκεια',
@@ -142,6 +245,13 @@ const el: Messages = {
   forbidPrimeBeforeFullStack:
     'Φεύγα: δεν κλείνεις έξι θέσεις ακριβώς μπροστά και από τα 15 πούλια του αντιπάλου',
   start: 'Έναρξη',
+  createLink: 'Δημιουργία συνδέσμου',
+  clock: 'Χρόνος',
+  blitz: 'Αστραπιαίο',
+  rapid: 'Γρήγορο',
+  classic: 'Κλασικό',
+  clockDetail: (bank, seconds) =>
+    `${bank} για κάθε παίκτη και ${seconds} δευτερόλεπτα επιπλέον σε κάθε σειρά`,
 
   matchFormat: (points) => `Στους ${points} πόντους`,
   gameNumber: (n) => `Παρτίδα ${n}`,
@@ -164,6 +274,8 @@ const el: Messages = {
   die: (value, used) => (used ? `${value}, παίχτηκε` : String(value)),
   localDice:
     'Τα ζάρια τα ρίχνει αυτός ο περιηγητής, οπότε ο διακομιστής δεν μπορεί να τα επαληθεύσει.',
+  onlineDice:
+    'Τα ζάρια βγαίνουν από μυστικούς αριθμούς των δύο παικτών και του διακομιστή. Δημοσιεύονται μετά τον αγώνα, ώστε ο καθένας να μπορεί να ελέγξει τις ζαριές.',
 
   whoStarts: 'Ρίξτε από ένα ζάρι για να δείτε ποιος αρχίζει.',
   openingTie: (die) => `Και οι δύο έφεραν ${die}. Ρίξτε ξανά.`,
@@ -180,11 +292,14 @@ const el: Messages = {
   step: (from, to) => `${from} προς ${to}`,
   hits: 'χτύπημα',
   pins: 'πλάκωμα',
-  wonByBearingOff: (player, points) => `Τα ${playersEl[player]} κερδίζουν ${pointsEl(points)}.`,
+  wonPoints: (player, points) => `Τα ${playersEl[player]} κερδίζουν ${pointsEl(points)}.`,
   wonByMana: (player) => `Τα ${playersEl[player]} κερδίζουν 2 πόντους πλακώνοντας τη μάνα.`,
   drawn: 'Και οι δύο μάνες είναι πλακωμένες. Η παρτίδα είναι ισόπαλη.',
   wonMatch: (player, own, other) =>
     `Τα ${playersEl[player]} κερδίζουν τον αγώνα με ${own}-${other}.`,
+  wonWholeMatch: (player) => `Τα ${playersEl[player]} κερδίζουν τον αγώνα.`,
+  resigned: (player) => `Τα ${playersEl[player]} εγκατέλειψαν.`,
+  outOfTime: (player) => `Τελείωσε ο χρόνος για τα ${playersEl[player]}.`,
 
   board: 'Ταμπλό',
   boardHelp:
@@ -223,6 +338,93 @@ const el: Messages = {
   sound: 'Ήχος',
   reduceMotion: 'Λιγότερη κίνηση',
   flipBoard: 'Αναστροφή ταμπλό',
+  autoRoll: 'Αυτόματη ρίψη ζαριών',
+  autoConfirm: 'Αυτόματη επιβεβαίωση όταν ολοκληρώνεται η κίνηση',
+
+  loading: 'Φόρτωση…',
+  startPage: 'Αρχική σελίδα',
+  notFoundPage: 'Αυτή η σελίδα δεν υπάρχει.',
+  sourceCode: 'Πηγαίος κώδικας',
+  errorInvalid: 'Αυτό δεν γίνεται.',
+  errorNotFound: 'Δεν υπάρχει αγώνας σε αυτή τη διεύθυνση.',
+  errorFull: 'Αυτός ο αγώνας έχει ήδη δύο παίκτες.',
+  errorClosed: 'Αυτή η πρόσκληση δεν ισχύει πια.',
+  errorNotAllowed: 'Δεν παίζεις σε αυτόν τον αγώνα.',
+  errorTooMany: 'Πάρα πολλές προσπάθειες. Περίμενε λίγο και δοκίμασε ξανά.',
+  errorUnavailable: 'Δεν υπάρχει σύνδεση με τον διακομιστή. Δοκίμασε ξανά.',
+
+  invited: 'Έχεις πρόσκληση για αγώνα',
+  join: 'Συμμετοχή',
+  inviteTitle: 'Κάλεσε τον αντίπαλό σου',
+  inviteText:
+    'Στείλε αυτόν τον σύνδεσμο στον αντίπαλό σου. Ο αγώνας αρχίζει μόλις μπει. Ο σύνδεσμος ισχύει για 24 ώρες και για έναν αντίπαλο.',
+  inviteLink: 'Σύνδεσμος του αγώνα',
+  copy: 'Αντιγραφή συνδέσμου',
+  copied: 'Αντιγράφηκε',
+  withdrawInvitation: 'Απόσυρση πρόσκλησης',
+  waitingToJoin: 'Αναμονή για τον αντίπαλο…',
+  preparingDice: 'Οι δύο παίκτες διαλέγουν τους μυστικούς αριθμούς τους για τα ζάρια…',
+  exchangeBroken:
+    'Ο διακομιστής άλλαξε την τιμή που είχε δημοσιεύσει για τα ζάρια, οπότε ο περιηγητής δεν συμμετείχε. Ο αγώνας θα ακυρωθεί.',
+  matchCancelled: 'Ο αγώνας ακυρώθηκε πριν αρχίσει.',
+
+  you: 'εσύ',
+  offline: 'εκτός σύνδεσης',
+  opponentsTurn: 'Παίζει ο αντίπαλος',
+  reconnecting: 'Η σύνδεση χάθηκε. Γίνεται επανασύνδεση…',
+  timeLeft: (time) => `Χρόνος που απομένει: ${time}`,
+  freeSeconds: (n) => `+${n} δ`,
+
+  resign: 'Εγκατάλειψη',
+  resignTitle: 'Τι θέλεις να εγκαταλείψεις;',
+  resignGame: (points) => `Την παρτίδα, για ${pointsEl(points)}`,
+  resignOffer: 'Την παρτίδα, για 1 πόντο, αν συμφωνεί ο αντίπαλος',
+  resignMatch: 'Ολόκληρο τον αγώνα',
+  offerWaiting: 'Πρότεινες να εγκαταλείψεις την παρτίδα για 1 πόντο.',
+  withdraw: 'Απόσυρση',
+  offerReceived: 'Ο αντίπαλος προτείνει να εγκαταλείψει την παρτίδα για 1 πόντο.',
+  accept: 'Αποδοχή',
+  decline: 'Απόρριψη',
+
+  rematch: 'Ρεβάνς',
+  acceptRematch: 'Αποδοχή ρεβάνς',
+  rematchOffered: 'Ο αντίπαλος θέλει ρεβάνς.',
+
+  diceCheck: 'Έλεγχος ζαριών',
+  diceCorrect: (n) =>
+    `Έλεγχος σε ${count(n, 'ζαριά', 'ζαριές')}: όλα συμφωνούν με τους μυστικούς αριθμούς.`,
+  diceOwnSeed: 'Χρησιμοποιήθηκε ο δικός σου μυστικός αριθμός.',
+  diceWrong: 'Τα ζάρια αυτού του αγώνα δεν είναι σωστά:',
+  diceDetails: 'Δες τις λεπτομέρειες',
+  backToMatch: 'Πίσω στον αγώνα',
+  verifyIntro:
+    'Αυτή η σελίδα επανέλαβε όλους τους υπολογισμούς στον περιηγητή σου. Πριν από τον αγώνα, ο διακομιστής και οι δύο παίκτες δημοσίευσαν από μία τιμή κατακερματισμού, που δεσμεύει έναν μυστικό αριθμό χωρίς να τον δείχνει. Κάθε ζαριά υπολογίζεται από τους τρεις μυστικούς αριθμούς, οπότε κανείς δεν μπορούσε να διαλέξει μόνος του τις ζαριές.',
+  verifyLimit:
+    'Ο διακομιστής γνωρίζει και τους τρεις μυστικούς αριθμούς στη διάρκεια του αγώνα, άρα θα μπορούσε να υπολογίσει τις επόμενες ζαριές. Δεν μπορεί να τις αλλάξει. Πρέπει να εμπιστευτείς ότι δεν τις αποκαλύπτει σε κανέναν.',
+  secrets: 'Μυστικοί αριθμοί και τιμές κατακερματισμού',
+  matchId: 'Αγώνας',
+  protocolVersion: 'Έκδοση του υπολογισμού',
+  server: 'Διακομιστής',
+  secretNumber: 'Μυστικός αριθμός',
+  hash: 'Τιμή κατακερματισμού',
+  rolls: 'Ζαριές',
+  rollNumber: 'Ζαριά',
+  rollType: 'Για',
+  openingRoll: 'αρχή',
+  turnRoll: 'σειρά',
+  check: 'Έλεγχος',
+  correct: 'σωστή',
+  wrong: 'λάθος',
+  problemVersion: 'Αυτός ο περιηγητής δεν γνωρίζει αυτή την έκδοση του υπολογισμού.',
+  problemMalformed: 'Οι δημοσιευμένοι αριθμοί είναι κατεστραμμένοι.',
+  problemServerHash: 'Ο μυστικός αριθμός του διακομιστή δεν ταιριάζει με την τιμή του.',
+  problemClientHash: (player) =>
+    `Ο μυστικός αριθμός για τα ${playersEl[player]} δεν ταιριάζει με την τιμή του.`,
+  problemOwnSeed: 'Δεν χρησιμοποιήθηκε ο δικός σου μυστικός αριθμός.',
+  problemSequence: (n) => `Η ζαριά ${n} είναι εκτός σειράς.`,
+  problemRoll: (n) => `Η ζαριά ${n} δεν προκύπτει από τους μυστικούς αριθμούς.`,
+  problemHashesChanged: 'Οι δημοσιευμένες τιμές δεν είναι αυτές πριν από τον αγώνα.',
+  problemRollsDiffer: 'Οι δημοσιευμένες ζαριές δεν είναι αυτές που παίχτηκαν.',
 };
 
 export const catalogs = { en, el };

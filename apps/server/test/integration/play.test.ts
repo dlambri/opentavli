@@ -191,7 +191,7 @@ describe('disconnecting', () => {
     await visitor.connect(pair.id);
     expect(visitor.play).toEqual(host.play);
     expect(visitor.view?.online).toEqual([true, true]);
-    expect(visitor.view?.clock.running).toBe(host.play?.state.turn);
+    expect(visitor.view?.time.running).toBe(host.play?.state.turn);
     await playTurn(pair);
   });
 

@@ -1,16 +1,49 @@
-import { formatTurn, legalNextSteps, type MatchPlay } from '@opentavli/rules';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  formatTurn,
+  legalNextSteps,
+  type MatchPlay,
+  type Player,
+  type Turn,
+} from '@opentavli/rules';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { describePlayer, describeStatus } from '../game/describe.ts';
 import { diceUsage } from '../game/moves.ts';
-import { useGame } from '../game/store.ts';
 import { useMessages, variantName } from '../i18n.ts';
 import { useSettings } from '../settings.ts';
 import { playSound } from '../sound.ts';
 import { Board } from './Board.tsx';
-import { Dialog } from './Dialog.tsx';
 import { Dice, type DieView } from './Dice.tsx';
 
-function diceToShow({ phase, state, dice, opening, turns }: MatchPlay, partial: Turnlike) {
+interface Props {
+  /** Keep the functions the same between renders, because timers depend on them. */
+  game: MatchPlay;
+  partial: Turn;
+  /** The player at this screen, or null when both are. */
+  you: Player | null;
+  /** Nothing can be done now, for example while there is no connection. */
+  busy: boolean;
+  onRoll: () => void;
+  onMove: (steps: Turn) => void;
+  onUndo: () => void;
+  onConfirm: () => void;
+  onNextGame: () => void;
+  /** What the main button does after the match. */
+  after: { label: string; run: () => void };
+  /** Shown beside a player's name, such as the clock. */
+  playerDetails?: (player: Player) => ReactNode;
+  /** Shown above the main button. */
+  notice?: ReactNode;
+  /** More buttons and notes. */
+  buttons: ReactNode;
+  children: ReactNode;
+}
+
+const AUTO_ROLL_MS = 400;
+const AUTO_CONFIRM_MS = 700;
+/** Long enough to see the dice that allow no move. */
+const AUTO_PASS_MS = 1800;
+
+function diceToShow({ phase, state, dice, opening, turns }: MatchPlay, partial: Turn) {
   if (dice) return diceUsage(dice, partial).map((die) => ({ ...die, player: state.turn }));
   const last = turns.at(-1);
   if (last) {
@@ -21,13 +54,12 @@ function diceToShow({ phase, state, dice, opening, turns }: MatchPlay, partial: 
   }
   return [];
 }
-type Turnlike = Parameters<typeof diceUsage>[1];
 
-export function Match({ game }: { game: MatchPlay }) {
+/** The board with everything around it, for matches on one device and online. */
+export function Table(props: Props) {
+  const { game, partial, you, busy, after, onRoll, onMove, onUndo, onConfirm, onNextGame } = props;
   const t = useMessages();
-  const { partial, roll, move, undo, confirm, nextGame, leave } = useGame();
-  const { flipped, sound } = useSettings();
-  const [leaving, setLeaving] = useState(false);
+  const { flipped, sound, autoRoll, autoConfirm } = useSettings();
   const primary = useRef<HTMLButtonElement>(null);
 
   const { state, dice, phase, match, format, turns } = game;
@@ -40,25 +72,51 @@ export function Match({ game }: { game: MatchPlay }) {
     primary.current?.focus();
   }, []);
 
-  const rollWithSound = () => {
-    if (sound) playSound('dice');
-    roll();
-  };
+  const over = phase === 'gameOver' || phase === 'matchOver';
+  const opponentsTurn = !over && you !== null && state.turn !== you;
+  const locked = busy || opponentsTurn;
+  const mustPass = phase === 'move' && partial.length === 0 && !canMove;
+
+  useEffect(() => {
+    if (locked) return;
+    let wait: number | null = null;
+    if (phase === 'roll' && autoRoll) wait = AUTO_ROLL_MS;
+    else if (mustPass && you !== null) wait = AUTO_PASS_MS;
+    else if (phase === 'move' && !mustPass && !canMove && autoConfirm) wait = AUTO_CONFIRM_MS;
+    if (wait === null) return;
+    const timer = setTimeout(phase === 'roll' ? onRoll : onConfirm, wait);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [locked, phase, autoRoll, autoConfirm, mustPass, canMove, you, onRoll, onConfirm]);
+
+  // Sounds follow what happens on the table, whoever did it.
+  const heard = useRef({ rolls: game.rolls, turns: turns.length });
+  useEffect(() => {
+    const before = heard.current;
+    heard.current = { rolls: game.rolls, turns: turns.length };
+    if (!sound) return;
+    if (game.rolls > before.rolls) playSound('dice');
+    else if (turns.length > before.turns && turns.at(-1)?.before.turn !== you && you !== null) {
+      playSound('checker');
+    }
+  }, [game.rolls, turns, sound, you]);
+
   const action = {
-    opening: { label: t.rollToStart, run: rollWithSound },
-    roll: { label: t.rollDice, run: rollWithSound },
-    move: { label: partial.length === 0 && !canMove ? t.pass : t.confirm, run: confirm },
-    gameOver: { label: t.nextGame, run: nextGame },
-    matchOver: { label: t.newMatch, run: leave },
+    opening: { label: t.rollToStart, run: onRoll },
+    roll: { label: t.rollDice, run: onRoll },
+    move: { label: mustPass ? t.pass : t.confirm, run: onConfirm },
+    gameOver: { label: t.nextGame, run: onNextGame },
+    matchOver: after,
   }[phase];
-  const ready = !(phase === 'move' && canMove);
+  const ready = !locked && !(phase === 'move' && canMove);
   const runPrimary = () => {
     if (ready) action.run();
   };
 
-  const over = phase === 'gameOver' || phase === 'matchOver';
   const finishedGames = over && match && !match.over ? match.gameNumber - 1 : match?.gameNumber;
   const scores = match?.scores ?? [0, 0];
+  const canUndo = !locked && partial.length > 0;
 
   return (
     <div className="match">
@@ -77,8 +135,12 @@ export function Match({ game }: { game: MatchPlay }) {
             return (
               <li key={player} className={active ? 'active' : undefined}>
                 <span className={`swatch player-${player}`} aria-hidden="true" />
-                {t.player(player)}
+                <span>
+                  {t.player(player)}
+                  {you === player && ` (${t.you})`}
+                </span>
                 {active && <small>{t.toMove}</small>}
+                <span className="details">{props.playerDetails?.(player)}</span>
                 <strong aria-label={t.points(scores[player])}>{scores[player]}</strong>
               </li>
             );
@@ -91,20 +153,28 @@ export function Match({ game }: { game: MatchPlay }) {
         dice={dice}
         partial={partial}
         lastTurn={turns.at(-1) ?? null}
-        flipped={flipped}
+        viewer={(you === 1) === flipped ? 0 : 1}
+        locked={locked}
         onMove={(steps) => {
           if (sound) playSound('checker');
-          move(steps);
+          onMove(steps);
         }}
-        onUndo={undo}
+        onUndo={onUndo}
         onPrimary={runPrimary}
       />
 
       <section className="controls">
         <p role="status">{describeStatus(t, game, partial, canMove)}</p>
+        {props.notice}
         <Dice key={game.actions.length} dice={diceToShow(game, partial)} />
         <div className="buttons">
-          <button type="button" aria-disabled={partial.length === 0} onClick={undo}>
+          <button
+            type="button"
+            aria-disabled={!canUndo}
+            onClick={() => {
+              if (canUndo) onUndo();
+            }}
+          >
             {t.undo}
           </button>
           <button
@@ -114,7 +184,7 @@ export function Match({ game }: { game: MatchPlay }) {
             aria-disabled={!ready}
             onClick={runPrimary}
           >
-            {action.label}
+            {opponentsTurn ? t.opponentsTurn : action.label}
           </button>
         </div>
       </section>
@@ -154,40 +224,10 @@ export function Match({ game }: { game: MatchPlay }) {
           >
             {t.flipBoard}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setLeaving(true);
-            }}
-          >
-            {t.leave}
-          </button>
+          {props.buttons}
         </div>
-        <p className="note">{t.localDice}</p>
+        {props.children}
       </section>
-
-      {leaving && (
-        <Dialog
-          title={t.leaveQuestion}
-          onClose={() => {
-            setLeaving(false);
-          }}
-        >
-          <div className="buttons">
-            <button
-              type="button"
-              onClick={() => {
-                setLeaving(false);
-              }}
-            >
-              {t.cancel}
-            </button>
-            <button type="button" className="primary" onClick={leave}>
-              {t.leave}
-            </button>
-          </div>
-        </Dialog>
-      )}
     </div>
   );
 }

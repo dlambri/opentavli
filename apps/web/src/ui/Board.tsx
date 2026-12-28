@@ -3,6 +3,7 @@ import {
   previewTurn,
   type Dice,
   type GameState,
+  type Player,
   type Turn,
 } from '@opentavli/rules';
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
@@ -28,7 +29,10 @@ interface Props {
   dice: Dice | null;
   partial: Turn;
   lastTurn: { before: GameState; steps: Turn } | null;
-  flipped: boolean;
+  /** Whose side is at the bottom. */
+  viewer: Player;
+  /** Shows the position without letting anyone move. */
+  locked: boolean;
   onMove: (steps: Turn) => void;
   onUndo: () => void;
   onPrimary: () => void;
@@ -46,7 +50,7 @@ interface Press {
 }
 
 export function Board(props: Props) {
-  const { state, dice, partial, lastTurn, flipped, onMove, onUndo, onPrimary } = props;
+  const { state, dice, partial, lastTurn, viewer, locked, onMove, onUndo, onPrimary } = props;
   const t = useMessages();
   const helpId = useId();
   const container = useRef<HTMLDivElement>(null);
@@ -59,19 +63,21 @@ export function Board(props: Props) {
   const [drag, setDrag] = useState<Drag | null>(null);
 
   const { variant, turn } = state;
-  const viewer = flipped ? 1 : 0;
   const shown = useMemo(
     () => (dice ? previewTurn(state, dice, partial) : state),
     [state, dice, partial],
   );
   const movable = useMemo(
-    () => new Set(dice ? legalNextSteps(state, dice, partial).map((step) => step.from) : []),
-    [state, dice, partial],
+    () =>
+      new Set(dice && !locked ? legalNextSteps(state, dice, partial).map((step) => step.from) : []),
+    [state, dice, partial, locked],
   );
 
   // A picked checker counts only for the exact position in which it was picked up.
   const selected =
-    dice && picked?.from === state && picked.steps === partial.length ? picked.place : null;
+    dice && !locked && picked?.from === state && picked.steps === partial.length
+      ? picked.place
+      : null;
   const targetsOf = (place: Place): Destinations =>
     dice ? destinations(state, dice, partial, toPoint(variant, viewer, turn, place)) : NOWHERE;
   const reachable = selected === null ? NOWHERE : targetsOf(selected);

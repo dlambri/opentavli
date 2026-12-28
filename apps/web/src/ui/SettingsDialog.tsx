@@ -67,7 +67,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             ))}
           </select>
         </label>
-        {(['sound', 'reduceMotion'] as const).map((key) => (
+        {(['autoRoll', 'autoConfirm', 'sound', 'reduceMotion'] as const).map((key) => (
           <label key={key} className="check">
             <input
               type="checkbox"
