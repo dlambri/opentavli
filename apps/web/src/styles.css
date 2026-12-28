@@ -379,6 +379,11 @@ dialog .buttons {
   display: block;
 }
 
+/* A long name takes two lines before it makes a table wider than a phone. */
+.page th a {
+  overflow-wrap: anywhere;
+}
+
 .page tr.own {
   background: var(--surface);
   font-weight: 600;

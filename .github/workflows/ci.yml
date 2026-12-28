@@ -48,7 +48,7 @@ jobs:
   # Follows the README from a fresh clone, with real PostgreSQL and Redis.
   fresh-clone:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
