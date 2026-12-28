@@ -6,16 +6,26 @@ import {
   type Profile,
   type RatingCategory,
 } from '@opentavli/protocol';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useState } from 'react';
 import { LocaleContext, useMessages } from '../i18n.ts';
-import { errorCode, getHistory, getProfile, getRatingHistory } from '../online/api.ts';
+import {
+  errorCode,
+  getHistory,
+  getProfile,
+  getRatingHistory,
+  getRelation,
+  setRelation,
+} from '../online/api.ts';
 import { replayPath, verifyPath } from '../router.ts';
 import { useAccount } from './account.ts';
 import { Link } from './Link.tsx';
 import { Message } from './Message.tsx';
 import { PlayerName, RatingValue } from './PlayerName.tsx';
+import { ModeratePlayer } from './ModerationPage.tsx';
 import { RatingChart } from './RatingChart.tsx';
+import { ReportButton } from './ReportDialog.tsx';
+import { Select } from './Select.tsx';
 import { describeError, describeFormat, formatDate, opponentName } from './texts.ts';
 
 export function ProfilePage({ name }: { name: string }) {
@@ -37,6 +47,7 @@ export function ProfilePage({ name }: { name: string }) {
           <Link to="/account">{t.account}</Link>
         </p>
       )}
+      {account && account.name !== data.name && <Relations name={data.name} />}
       <h3>{t.ratings}</h3>
       <table>
         <thead>
@@ -58,34 +69,48 @@ export function ProfilePage({ name }: { name: string }) {
       </table>
       <Ratings profile={data} />
       <History name={data.name} />
+      {account?.moderator && <ModeratePlayer name={data.name} />}
     </div>
   );
 }
 
-function Select<T extends string>(props: {
-  label: string;
-  value: T;
-  options: readonly (readonly [T, string])[];
-  onChange: (value: T) => void;
-}) {
-  const { label, value, options, onChange } = props;
+/** Following, blocking and reporting someone else. */
+function Relations({ name }: { name: string }) {
+  const t = useMessages();
+  const queryClient = useQueryClient();
+  const queryKey = ['player', name, 'relation'];
+  const { data } = useQuery({ queryKey, queryFn: () => getRelation(name) });
+  const change = useMutation({
+    mutationFn: ({ what, on }: { what: 'follow' | 'block'; on: boolean }) =>
+      setRelation(name, what, on),
+    onSuccess: async (relation) => {
+      queryClient.setQueryData(queryKey, relation);
+      await queryClient.invalidateQueries({ queryKey: ['connections'] });
+    },
+  });
+  if (!data) return null;
+  const { following, blocked } = data;
+  const button = (label: string, what: 'follow' | 'block', on: boolean) => (
+    <button
+      type="button"
+      aria-disabled={change.isPending}
+      onClick={() => {
+        if (!change.isPending) change.mutate({ what, on });
+      }}
+    >
+      {label}
+    </button>
+  );
   return (
-    <label>
-      <span>{label}</span>
-      <select
-        value={value}
-        onChange={({ target }) => {
-          const chosen = options.find(([option]) => option === target.value);
-          if (chosen) onChange(chosen[0]);
-        }}
-      >
-        {options.map(([option, text]) => (
-          <option key={option} value={option}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
+    <>
+      <div className="buttons">
+        {!blocked && button(following ? t.unfollow : t.follow, 'follow', !following)}
+        {button(blocked ? t.unblock : t.block, 'block', !blocked)}
+        <ReportButton name={name} />
+      </div>
+      {blocked && <p>{t.blockNote}</p>}
+      {change.error && <p role="alert">{describeError(t, errorCode(change.error))}</p>}
+    </>
   );
 }
 

@@ -39,11 +39,16 @@ const PAGES = {
   '/account': 'account',
   '/replay': 'replay',
   '/position': 'position',
+  '/watch': 'watch',
+  '/leaderboard': 'leaderboard',
+  '/tournaments': 'tournaments',
+  '/players': 'players',
+  '/moderation': 'moderation',
 } as const;
 
 export type Route =
   | { page: (typeof PAGES)[keyof typeof PAGES] | 'notFound' }
-  | { page: 'match' | 'verify' | 'matchReplay'; id: string }
+  | { page: 'match' | 'verify' | 'matchReplay' | 'tournament'; id: string }
   | { page: 'player'; name: string };
 
 const isPage = (path: string): path is keyof typeof PAGES => Object.hasOwn(PAGES, path);
@@ -52,12 +57,15 @@ export function parseRoute(path: string): Route {
   if (isPage(path)) return { page: PAGES[path] };
   const [, name] = /^\/player\/([0-9A-Za-z_-]+)\/?$/.exec(path) ?? [];
   if (name !== undefined) return { page: 'player', name };
+  const [, tournament] = /^\/tournament\/([0-9A-Za-z]{12})\/?$/.exec(path) ?? [];
+  if (tournament !== undefined) return { page: 'tournament', id: tournament };
   const [, id, part] = /^\/match\/([0-9A-Za-z]{12})(\/verify|\/replay)?\/?$/.exec(path) ?? [];
   if (id === undefined) return { page: 'notFound' };
   return { page: part === '/verify' ? 'verify' : part ? 'matchReplay' : 'match', id };
 }
 
 export const matchPath = (id: string): string => `/match/${id}`;
+export const tournamentPath = (id: string): string => `/tournament/${id}`;
 export const playerPath = (name: string): string => `/player/${name}`;
 export const replayPath = (id: string): string => `/match/${id}/replay`;
 /** The position is behind `#`, because it has dots like a file name. */

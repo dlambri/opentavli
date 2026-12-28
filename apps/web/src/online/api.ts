@@ -1,6 +1,11 @@
 import {
+  auditSchema,
+  caseSchema,
+  connectionsSchema,
   errorSchema,
   historyPageSchema,
+  leaderboardSchema,
+  liveMatchesSchema,
   lobbySchema,
   matchIdSchema,
   matchInfoSchema,
@@ -8,12 +13,23 @@ import {
   meSchema,
   profileSchema,
   ratingHistorySchema,
+  relationSchema,
+  reportsSchema,
+  tournamentPageSchema,
+  tournamentsSchema,
   transcriptSchema,
   type Account,
+  type Audit,
+  type Case,
+  type Connections,
   type CreateMatch,
+  type CreateReport,
+  type CreateTournament,
   type ErrorCode,
   type HistoryPage,
   type HistoryQuery,
+  type Leaderboard,
+  type LiveMatchInfo,
   type MailLocale,
   type MatchInfo,
   type MatchRecord,
@@ -22,8 +38,13 @@ import {
   type Profile,
   type RatingCategory,
   type RatingHistory,
+  type Relation,
+  type Report,
+  type Sanction,
   type SignIn,
   type SignUp,
+  type Tournament,
+  type TournamentPage,
   type Transcript,
 } from '@opentavli/protocol';
 import { z } from 'zod';
@@ -124,3 +145,46 @@ export const getHistory = (name: string, query: HistoryQuery): Promise<HistoryPa
     `${player(name)}/matches?${new URLSearchParams(query as Record<string, string>)}`,
     {},
   );
+
+// Community
+
+export const getLiveMatches = async (): Promise<LiveMatchInfo[]> =>
+  (await request(liveMatchesSchema, '/live', {})).matches;
+
+export const getLeaderboard = (category: RatingCategory): Promise<Leaderboard> =>
+  request(leaderboardSchema, `/leaderboards/${category}`, {});
+
+export const getConnections = (): Promise<Connections> =>
+  request(connectionsSchema, '/connections', {});
+export const getRelation = (name: string): Promise<Relation> =>
+  request(relationSchema, `${player(name)}/relation`, {});
+export const setRelation = (
+  name: string,
+  what: 'follow' | 'block',
+  on: boolean,
+): Promise<Relation> => request(relationSchema, `${player(name)}/${what}`, post({ on }));
+
+export const sendReport = (report: CreateReport) =>
+  request(nothingSchema, '/reports', post(report));
+
+export const getTournaments = async (): Promise<Tournament[]> =>
+  (await request(tournamentsSchema, '/tournaments', {})).tournaments;
+export const getTournament = (id: string): Promise<TournamentPage> =>
+  request(tournamentPageSchema, `/tournaments/${id}`, {});
+export const createTournament = (tournament: CreateTournament): Promise<{ id: string }> =>
+  request(createdSchema, '/tournaments', post(tournament));
+export const changeTournament = (id: string, what: 'join' | 'leave' | 'cancel') =>
+  request(nothingSchema, `/tournaments/${id}/${what}`, post());
+
+// Moderation
+
+export const getReports = async (): Promise<Report[]> =>
+  (await request(reportsSchema, '/moderation/reports', {})).reports;
+export const closeReport = (id: string, upheld: boolean) =>
+  request(nothingSchema, `/moderation/reports/${id}/close`, post({ upheld }));
+export const getAudit = (before: number | null): Promise<Audit> =>
+  request(auditSchema, `/moderation/audit${before === null ? '' : `?before=${before}`}`, {});
+export const getCase = (name: string): Promise<Case> =>
+  request(caseSchema, `/moderation${player(name)}`, {});
+export const setSanction = (name: string, sanction: Sanction): Promise<Case> =>
+  request(caseSchema, `/moderation${player(name)}/sanction`, post(sanction));

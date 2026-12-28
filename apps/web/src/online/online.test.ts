@@ -77,6 +77,9 @@ function view(change: Partial<MatchView> = {}): MatchView {
     transcript: null,
     ratingChanges: null,
     rematch: null,
+    tournamentId: null,
+    chat: [],
+    watchers: 0,
     ...change,
   };
 }
@@ -280,5 +283,37 @@ describe('parseRoute', () => {
     expect(parseRoute('/player/Anna_1')).toEqual({ page: 'player', name: 'Anna_1' });
     expect(parseRoute('/toString')).toEqual({ page: 'notFound' });
     expect(parseRoute('/match/short')).toEqual({ page: 'notFound' });
+  });
+});
+
+describe('chat', () => {
+  const sentChats = () => socket().sent.filter((message) => message.type === 'chat');
+
+  it('sends a message again after a lost connection, but not one that arrived', () => {
+    snapshot();
+    client.chat({ phrase: 'hello' });
+    client.chat({ text: 'Lost' });
+    const [first, second] = sentChats();
+    if (!first || !second) throw new Error('Nothing was sent');
+    socket().fail();
+    vi.advanceTimersByTime(1000);
+    const at = '2026-12-28T12:00:00.000Z';
+    snapshot({ chat: [{ id: first.id, slot: 0, at, content: first.content }] });
+    expect(sentChats()).toEqual([second]);
+
+    const message = { id: second.id, slot: 0 as const, at, content: second.content };
+    socket().receive({ type: 'chat', message });
+    socket().receive({ type: 'chat', message });
+    expect(state().view?.chat.map((known) => known.id)).toEqual([first.id, second.id]);
+  });
+
+  it('shows why a message was refused', () => {
+    snapshot();
+    client.chat({ text: 'Hello' });
+    const [chat] = sentChats();
+    socket().receive({ type: 'chatRefused', id: chat?.id ?? '', reason: 'muted' });
+    expect(state().chatRefusal).toBe('muted');
+    client.chat({ phrase: 'sorry' });
+    expect(state().chatRefusal).toBeNull();
   });
 });

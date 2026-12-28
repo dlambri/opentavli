@@ -2,6 +2,8 @@ import { commitSeed } from '@opentavli/dice';
 import {
   HEARTBEAT_MS,
   serverMessageSchema,
+  type ChatContent,
+  type ChatRefusal,
   type ClientAction,
   type ClientMessage,
   type ClockView,
@@ -28,6 +30,8 @@ export interface OnlineState {
   pending: PendingAction | null;
   /** The server broke the rules of the seed exchange, so the seed was kept back. */
   exchangeBroken: boolean;
+  /** Why the latest chat message was not sent. */
+  chatRefusal: ChatRefusal | null;
 }
 
 export interface PendingAction {
@@ -72,6 +76,7 @@ export class MatchClient {
     partial: [],
     pending: null,
     exchangeBroken: false,
+    chatRefusal: null,
   }));
   readonly #id: string;
   readonly #openSocket: (id: string) => Socket;
@@ -80,6 +85,8 @@ export class MatchClient {
   #attempts = 0;
   /** How many logged actions `play` contains, counting those that are not moves. */
   #seen = 0;
+  /** Chat messages that the server has not answered yet, by their id. */
+  readonly #unsent = new Map<string, ChatContent>();
   #retryTimer: ReturnType<typeof setTimeout> | undefined;
   #silenceTimer: ReturnType<typeof setTimeout> | undefined;
   #pauseTimer: ReturnType<typeof setTimeout> | undefined;
@@ -130,6 +137,14 @@ export class MatchClient {
   nextGame = (): void => {
     clearTimeout(this.#pauseTimer);
     this.store.setState({ finishedGame: null });
+  };
+
+  /** Without a connection the message waits for the next one. */
+  chat = (content: ChatContent): void => {
+    const id = crypto.randomUUID();
+    this.#unsent.set(id, content);
+    this.store.setState({ chatRefusal: null });
+    this.#send({ type: 'chat', id, content });
   };
 
   act(action: ClientAction): void {
@@ -217,7 +232,21 @@ export class MatchClient {
         if (pending?.key === message.key) this.#rejected(pending, message.reason);
         return;
       case 'presence':
-        if (view) this.store.setState({ view: { ...view, online: message.online } });
+        if (view) {
+          const { online, watchers } = message;
+          this.store.setState({ view: { ...view, online, watchers } });
+        }
+        return;
+      case 'chat':
+        this.#unsent.delete(message.message.id);
+        if (view && !view.chat.some(({ id }) => id === message.message.id)) {
+          this.store.setState({ view: { ...view, chat: [...view.chat, message.message] } });
+        }
+        return;
+      case 'chatRefused':
+        if (this.#unsent.delete(message.id)) {
+          this.store.setState({ chatRefusal: message.reason });
+        }
         return;
       case 'rematch':
         if (view) this.store.setState({ view: { ...view, rematch: message.rematch } });
@@ -240,7 +269,10 @@ export class MatchClient {
     this.store.setState({ connection: 'open', view, time, timeAt: performance.now() });
     this.#exchangeSeeds(view);
     // The answer may have been lost with the old connection. The key prevents a repetition.
-    if (pending && connection !== 'open') this.#submit(pending);
+    if (connection === 'open') return;
+    if (pending) this.#submit(pending);
+    for (const { id } of view.chat) this.#unsent.delete(id);
+    for (const [id, content] of this.#unsent) this.#send({ type: 'chat', id, content });
   }
 
   #replay(start: MatchPlay, actions: readonly LoggedAction[]) {

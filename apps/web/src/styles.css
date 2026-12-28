@@ -142,6 +142,7 @@ header nav a:first-child {
 
 button,
 select,
+textarea,
 input:not([type='checkbox'], [type='radio']) {
   min-height: 2.5rem;
   padding: 0.25rem 0.875rem;
@@ -189,6 +190,21 @@ button[aria-disabled='true'] {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+nav.community {
+  box-sizing: border-box;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 0.5rem;
+}
+
+.banner {
+  max-width: 40rem;
+  margin: 0.5rem auto;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.5rem;
 }
 
 /* Setup and dialogs */
@@ -270,6 +286,10 @@ dialog .buttons {
   margin-inline: auto;
 }
 
+.page .page {
+  margin-inline: 0;
+}
+
 .page p,
 .page dl,
 .page ul {
@@ -320,7 +340,7 @@ dialog .buttons {
   gap: 0.25rem;
 }
 
-.form input:not([type='checkbox'], [type='radio']) {
+.form :is(select, textarea, input:not([type='checkbox'], [type='radio'])) {
   box-sizing: border-box;
   width: 100%;
 }
@@ -357,6 +377,72 @@ dialog .buttons {
 
 .rows small {
   display: block;
+}
+
+.page tr.own {
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.page h4 {
+  margin: 0.5rem 0 0;
+}
+
+blockquote {
+  margin: 0.25rem 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line);
+  white-space: pre-line;
+}
+
+/* Chat */
+
+.chat .messages {
+  max-height: 10rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+
+.chat .messages p {
+  margin: 0.125rem 0;
+}
+
+.chat .buttons {
+  margin-block: 0.5rem;
+}
+
+.phrases button {
+  min-height: 2rem;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.875rem;
+}
+
+.write {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.write input {
+  flex: 1;
+  min-width: 0;
+}
+
+.controls .bubble {
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Always there, so that screen readers notice new text in it. */
+.controls .bubble:empty {
+  margin-top: -0.5rem;
+}
+
+.buttons[hidden] {
+  display: none;
 }
 
 .filters {

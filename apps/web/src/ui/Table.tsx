@@ -20,6 +20,8 @@ interface Props {
   partial: Turn;
   /** The player at this screen, or null when both are. */
   you: Player | null;
+  /** The person at this screen only watches. */
+  watching?: boolean;
   /** Nothing can be done now, for example while there is no connection. */
   busy: boolean;
   onRoll: () => void;
@@ -59,7 +61,19 @@ function diceToShow({ phase, state, dice, opening, turns }: MatchPlay, partial: 
 
 /** The board with everything around it, for matches on one device and online. */
 export function Table(props: Props) {
-  const { game, partial, you, busy, after, onRoll, onMove, onUndo, onConfirm, onNextGame } = props;
+  const {
+    game,
+    partial,
+    you,
+    watching = false,
+    busy,
+    after,
+    onRoll,
+    onMove,
+    onUndo,
+    onConfirm,
+    onNextGame,
+  } = props;
   const t = useMessages();
   const { flipped, sound, autoRoll, autoConfirm } = useSettings();
   const primary = useRef<HTMLButtonElement>(null);
@@ -76,7 +90,7 @@ export function Table(props: Props) {
 
   const over = phase === 'gameOver' || phase === 'matchOver';
   const opponentsTurn = !over && you !== null && state.turn !== you;
-  const locked = busy || opponentsTurn;
+  const locked = busy || watching || opponentsTurn;
   const mustPass = phase === 'move' && partial.length === 0 && !canMove;
 
   useEffect(() => {
@@ -99,10 +113,14 @@ export function Table(props: Props) {
     heard.current = { rolls: game.rolls, turns: turns.length };
     if (!sound) return;
     if (game.rolls > before.rolls) playSound('dice');
-    else if (turns.length > before.turns && turns.at(-1)?.before.turn !== you && you !== null) {
+    else if (
+      turns.length > before.turns &&
+      turns.at(-1)?.before.turn !== you &&
+      (you !== null || watching)
+    ) {
       playSound('checker');
     }
-  }, [game.rolls, turns, sound, you]);
+  }, [game.rolls, turns, sound, you, watching]);
 
   const action = {
     opening: { label: t.rollToStart, run: onRoll },
@@ -170,7 +188,7 @@ export function Table(props: Props) {
         <p role="status">{describeStatus(t, game, partial, canMove)}</p>
         {props.notice}
         <Dice key={game.actions.length} dice={diceToShow(game, partial)} />
-        <div className="buttons">
+        <div className="buttons" hidden={watching}>
           <button
             type="button"
             aria-disabled={!canUndo}

@@ -122,7 +122,11 @@ test('explains invitations that cannot be used', async ({ browser }) => {
   const link = await startOnline(host, visitor, ['Portes']);
   const third = await newGuest(browser);
   await third.goto(link);
-  await expect(third.getByRole('alert')).toHaveText('This match already has two players.');
+  // Someone who comes too late can watch, but there is nothing to press.
+  await expect(third.locator('.board')).toBeVisible();
+  await expect(third.getByText('You are watching this match.')).toBeVisible();
+  await expect(primary(third)).toBeHidden();
+  await expect(third.getByRole('button', { name: 'Resign' })).toHaveCount(0);
   await third.goto('/match/000000000000');
   await expect(third.getByRole('alert')).toHaveText('There is no match at this address.');
 

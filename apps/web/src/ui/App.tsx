@@ -1,6 +1,6 @@
 import { APP_NAME, SOURCE_URL } from '@opentavli/protocol';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { useGame } from '../game/store.ts';
 import { catalogs, LocaleContext, useMessages } from '../i18n.ts';
 import { errorCode } from '../online/api.ts';
@@ -11,7 +11,11 @@ import { AccountPage } from './AccountPage.tsx';
 import { BotMatch } from './BotMatch.tsx';
 import { ConfirmPage, ForgotPage, ResetPage, SignInPage, SignUpPage } from './SignInPages.tsx';
 import { Link } from './Link.tsx';
+import { LeaderboardPage } from './LeaderboardPage.tsx';
+import { WatchPage } from './LiveMatches.tsx';
 import { LobbyPage } from './LobbyPage.tsx';
+import { ModerationPage } from './ModerationPage.tsx';
+import { PlayersPage } from './PlayersPage.tsx';
 import { PositionPage } from './PositionPage.tsx';
 import { ProfilePage } from './ProfilePage.tsx';
 import { LocalReplayPage, MatchReplayPage } from './ReplayPages.tsx';
@@ -20,6 +24,9 @@ import { MatchPage } from './MatchPage.tsx';
 import { Message } from './Message.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
 import { Setup } from './Setup.tsx';
+import { describeEnd } from './texts.ts';
+import { TournamentPage } from './TournamentPage.tsx';
+import { TournamentsPage } from './TournamentsPage.tsx';
 import { VerifyPage } from './VerifyPage.tsx';
 
 const queryClient = new QueryClient({
@@ -50,6 +57,18 @@ function Page() {
       return <PositionPage />;
     case 'verify':
       return <VerifyPage key={route.id} id={route.id} />;
+    case 'watch':
+      return <WatchPage />;
+    case 'leaderboard':
+      return <LeaderboardPage />;
+    case 'tournaments':
+      return <TournamentsPage />;
+    case 'tournament':
+      return <TournamentPage key={route.id} id={route.id} />;
+    case 'players':
+      return <PlayersPage />;
+    case 'moderation':
+      return <ModerationPage />;
     case 'lobby':
       return <LobbyPage />;
     case 'signIn':
@@ -75,7 +94,7 @@ function Navigation() {
   const t = useMessages();
   const { data: account, isPending } = useAccount();
   return (
-    <nav>
+    <nav aria-label={t.mainMenu}>
       <Link to="/lobby">{t.lobby}</Link>
       {account ? (
         <Link to={playerPath(account.name)}>{account.name}</Link>
@@ -85,6 +104,38 @@ function Navigation() {
     </nav>
   );
 }
+
+/** The pages about other people. Matches leave this out, to have room for the board. */
+function Community() {
+  const t = useMessages();
+  const locale = use(LocaleContext);
+  const { page } = useRoute();
+  const { game } = useGame();
+  const { data: account } = useAccount();
+  const hasBoard = page === 'home' ? game !== null : BOARD_PAGES.includes(page);
+  if (hasBoard) return null;
+  return (
+    <>
+      <nav className="community links" aria-label={t.community}>
+        <Link to="/watch">{t.watch}</Link>
+        <Link to="/tournaments">{t.tournaments}</Link>
+        <Link to="/leaderboard">{t.leaderboard}</Link>
+        <Link to="/players">{t.players}</Link>
+        {account?.moderator && <Link to="/moderation">{t.moderation}</Link>}
+      </nav>
+      {account?.suspendedUntil && (
+        <p className="banner">
+          {t.accountSuspended(describeEnd(t, locale, account.suspendedUntil))}
+        </p>
+      )}
+      {account?.mutedUntil && (
+        <p className="banner">{t.accountMuted(describeEnd(t, locale, account.mutedUntil))}</p>
+      )}
+    </>
+  );
+}
+
+const BOARD_PAGES: readonly string[] = ['match', 'matchReplay', 'replay', 'position'];
 
 export function App() {
   const { locale, theme, boardTheme, reduceMotion } = useSettings();
@@ -115,6 +166,7 @@ export function App() {
             {catalogs[locale].settings}
           </button>
         </header>
+        <Community />
         <main>
           <Page />
         </main>

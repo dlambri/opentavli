@@ -8,9 +8,10 @@ import { cancelMatch, errorCode, playRematch } from '../online/api.ts';
 import { playedRolls } from '../online/dice-check.ts';
 import { MatchClient, type OnlineState } from '../online/match-client.ts';
 import { other } from '../game/describe.ts';
-import { matchPath, navigate, replayPath, verifyPath } from '../router.ts';
+import { matchPath, navigate, replayPath, tournamentPath, verifyPath } from '../router.ts';
 import { useSettings } from '../settings.ts';
 import { playSound } from '../sound.ts';
+import { Chat } from './Chat.tsx';
 import { Clock } from './Clock.tsx';
 import { DiceCheck } from './DiceCheck.tsx';
 import { Link } from './Link.tsx';
@@ -19,10 +20,10 @@ import { Message } from './Message.tsx';
 import { PlayerName } from './PlayerName.tsx';
 import { ResignDialog } from './ResignDialog.tsx';
 import { Table } from './Table.tsx';
-import { describeError } from './texts.ts';
+import { chatText, describeError, opponentName } from './texts.ts';
 
-/** A match against someone else, from the invitation to the dice check. */
-export function OnlineMatch({ id, slot }: { id: string; slot: Player }) {
+/** An online match, from the invitation to the dice check. Without a slot, one only watches. */
+export function OnlineMatch({ id, slot }: { id: string; slot: Player | null }) {
   const t = useMessages();
   const [client] = useState(() => new MatchClient(id));
   const state = useStore(client.store);
@@ -73,6 +74,7 @@ export function OnlineMatch({ id, slot }: { id: string; slot: Player }) {
         </div>
       );
     default:
+      if (slot === null) return <Watching client={client} state={state} view={view} play={play} />;
       return <Playing client={client} slot={slot} state={state} view={view} play={play} />;
   }
 }
@@ -170,6 +172,108 @@ interface PlayingProps {
   play: MatchPlay;
 }
 
+/** The chat, its unread messages, and the newest of them. */
+function useChat({ client, slot, state, view }: Omit<PlayingProps, 'play'>) {
+  const t = useMessages();
+  const { muteChat } = useSettings();
+  const [open, setOpen] = useState(false);
+  // What was there when the page opened counts as seen.
+  const [seen, setSeen] = useState(view.chat.length);
+  const opponent = view.players[other(slot)];
+  const count = view.chat.length;
+  if (open && seen < count) setSeen(count);
+  const unread = muteChat || open ? [] : view.chat.slice(seen).filter((m) => m.slot !== slot);
+  const latest = unread.at(-1);
+  return {
+    notice: (
+      <p aria-live="polite" className="bubble">
+        {latest && opponent && (
+          <>
+            <strong>{opponentName(t, opponent)}:</strong> {chatText(t, latest.content)}
+          </>
+        )}
+      </p>
+    ),
+    chat: (
+      <Chat
+        matchId={view.id}
+        slot={slot}
+        opponent={opponent}
+        messages={view.chat}
+        refusal={state.chatRefusal}
+        onSend={client.chat}
+        open={open}
+        unread={unread.length}
+        onToggle={(isOpen) => {
+          setOpen(isOpen);
+          setSeen(count);
+        }}
+      />
+    ),
+  };
+}
+
+const nothing = () => {
+  // Someone who watches cannot do anything on the board.
+};
+
+function Watching({ client, state, view, play }: Omit<PlayingProps, 'slot'>) {
+  const t = useMessages();
+  const { connection, time, timeAt, finishedGame } = state;
+  return (
+    <Table
+      game={finishedGame ?? play}
+      partial={[]}
+      you={null}
+      watching
+      busy
+      onRoll={nothing}
+      onMove={nothing}
+      onUndo={nothing}
+      onConfirm={nothing}
+      onNextGame={client.nextGame}
+      after={{ label: '', run: nothing }}
+      playerName={(player) => {
+        const seat = view.players[player];
+        return seat && <PlayerName player={seat} />;
+      }}
+      playerDetails={(player) => (
+        <>
+          {!view.online[player] && view.status === 'playing' && <small>{t.offline}</small>}
+          <Clock player={player} time={time} receivedAt={timeAt} settings={view.clockSettings} />
+        </>
+      )}
+      notice={
+        <>
+          {connection !== 'open' && <p role="alert">{t.reconnecting}</p>}
+          {view.status === 'playing' && (
+            <p className="note">
+              {t.watching} {view.watchers > 1 && t.watchers(view.watchers)}
+            </p>
+          )}
+        </>
+      }
+      buttons={null}
+    >
+      <MatchLinks view={view} />
+      {!view.transcript && <p className="note">{t.onlineDice}</p>}
+    </Table>
+  );
+}
+
+function MatchLinks({ view }: Pick<PlayingProps, 'view'>) {
+  const t = useMessages();
+  const finished = view.status === 'finished';
+  return (
+    <p className="links">
+      {finished && <Link to={replayPath(view.id)}>{t.replayAndAnalysis}</Link>}
+      {view.tournamentId && (
+        <Link to={tournamentPath(view.tournamentId)}>{t.backToTournament}</Link>
+      )}
+    </p>
+  );
+}
+
 function Playing({ client, slot, state, view, play }: PlayingProps) {
   const t = useMessages();
   const { partial, pending, connection, time, timeAt, finishedGame } = state;
@@ -181,6 +285,8 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
     },
   });
 
+  const { chat, notice } = useChat({ client, slot, state, view });
+  const { tournamentId } = view;
   const opponent = other(slot);
   const over = play.phase === 'matchOver';
   const busy =
@@ -226,12 +332,21 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
         onUndo={client.undo}
         onConfirm={client.confirm}
         onNextGame={client.nextGame}
-        after={{
-          label: rematchOffered ? t.acceptRematch : t.rematch,
-          run: () => {
-            rematch.mutate();
-          },
-        }}
+        after={
+          tournamentId === null
+            ? {
+                label: rematchOffered ? t.acceptRematch : t.rematch,
+                run: () => {
+                  rematch.mutate();
+                },
+              }
+            : {
+                label: t.backToTournament,
+                run: () => {
+                  navigate(tournamentPath(tournamentId));
+                },
+              }
+        }
         playerName={(player) => {
           const seat = view.players[player];
           return seat && <PlayerName player={seat} />;
@@ -258,6 +373,7 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
                 {button(t.decline, { type: 'answerResign', accept: false })}
               </div>
             )}
+            {notice}
             {change && <p>{t.newRating(change.after, change.after - change.before)}</p>}
             {rematchOffered && <p role="alert">{t.rematchOffered}</p>}
             {rematch.error && <p role="alert">{describeError(t, errorCode(rematch.error))}</p>}
@@ -276,11 +392,9 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
           )
         }
       >
-        {over && (
-          <p>
-            <Link to={replayPath(view.id)}>{t.replayAndAnalysis}</Link>
-          </p>
-        )}
+        {chat}
+        {view.watchers > 0 && <p className="note">{t.watchers(view.watchers)}</p>}
+        <MatchLinks view={view} />
         {view.transcript ? (
           <section aria-label={t.diceCheck}>
             <OwnDiceCheck view={view} play={play} slot={slot} />

@@ -1,5 +1,14 @@
 import type { Level } from '@opentavli/engine';
-import type { ClockSettings, ErrorCode, Opponent } from '@opentavli/protocol';
+import {
+  FOREVER,
+  type AuditAction,
+  type ChatContent,
+  type ChatRefusal,
+  type ClockSettings,
+  type ErrorCode,
+  type Opponent,
+  type Report,
+} from '@opentavli/protocol';
 import type { MatchFormat, RuleConfig, Variant } from '@opentavli/rules';
 import { variantName, type Locale, type Messages, type TextKey } from '../i18n.ts';
 import type { DiceProblem } from '../online/dice-check.ts';
@@ -39,6 +48,60 @@ export const opponentName = (t: Messages, { kind, name }: Opponent): string =>
 export const formatDate = (locale: Locale, iso: string): string =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(iso));
 
+export const formatDateTime = (locale: Locale, iso: string): string =>
+  new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
+    new Date(iso),
+  );
+
+/** When a mute or suspension ends. */
+export const describeEnd = (t: Messages, locale: Locale, until: string): string =>
+  until === FOREVER ? t.forever : t.untilDate(formatDateTime(locale, until));
+
+const PHRASES = {
+  hello: 'phraseHello',
+  goodLuck: 'phraseGoodLuck',
+  wellPlayed: 'phraseWellPlayed',
+  niceRoll: 'phraseNiceRoll',
+  thanks: 'phraseThanks',
+  oneMoment: 'phraseOneMoment',
+  sorry: 'phraseSorry',
+  goodGame: 'phraseGoodGame',
+  goodbye: 'phraseGoodbye',
+} as const;
+export const chatText = (t: Messages, content: ChatContent): string =>
+  'text' in content ? content.text : t[PHRASES[content.phrase]];
+
+const REFUSALS = {
+  signIn: 'refusedSignIn',
+  muted: 'refusedMuted',
+  tooFast: 'refusedTooFast',
+  off: 'refusedOff',
+  closed: 'refusedClosed',
+} as const;
+export const describeRefusal = (t: Messages, reason: ChatRefusal): string => t[REFUSALS[reason]];
+
+const REASONS = {
+  chat: 'reasonChat',
+  cheating: 'reasonCheating',
+  name: 'reasonName',
+  other: 'reasonOther',
+  engine: 'reasonEngine',
+} as const;
+export const describeReason = (t: Messages, reason: Report['reason']): string => t[REASONS[reason]];
+
+const AUDIT_ACTIONS = {
+  mute: 'auditMute',
+  unmute: 'auditUnmute',
+  suspend: 'auditSuspend',
+  unsuspend: 'auditUnsuspend',
+  upholdReport: 'auditUphold',
+  dismissReport: 'auditDismissReport',
+  cancelTournament: 'auditCancelTournament',
+  appoint: 'auditAppoint',
+  dismiss: 'auditDismiss',
+} as const;
+export const describeAudit = (t: Messages, action: AuditAction): string => t[AUDIT_ACTIONS[action]];
+
 export const levelName = (t: Messages, level: Level): string => t[`level${level}`];
 
 export const formatPoints = (points: number): string => points.toFixed(2);
@@ -70,6 +133,8 @@ const ERRORS: Record<ErrorCode, TextKey> = {
   badLink: 'errorBadLink',
   noPlayer: 'errorNoPlayer',
   inMatch: 'errorInMatch',
+  suspended: 'errorSuspended',
+  hasTournament: 'errorHasTournament',
 };
 export const describeError = (t: Messages, code: ErrorCode): string => t[ERRORS[code]];
 

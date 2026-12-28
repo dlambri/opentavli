@@ -16,8 +16,8 @@ export function MatchPage({ id }: { id: string }) {
   if (!data) return <p role="status">{t.loading}</p>;
   if (data.slot !== null) return <OnlineMatch id={id} slot={data.slot} />;
   if (data.status === 'cancelled') return <Message error="closed" />;
-  if (data.status !== 'waiting') return <Message error="full" />;
-  return <Invitation match={data} />;
+  if (data.status === 'waiting') return <Invitation match={data} />;
+  return <OnlineMatch id={id} slot={null} />;
 }
 
 export function MatchTerms({ match }: { match: MatchInfo }) {

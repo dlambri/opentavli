@@ -17,6 +17,8 @@ const settingsSchema = z.object({
   flipped: z.boolean(),
   autoRoll: z.boolean(),
   autoConfirm: z.boolean(),
+  /** Hides what opponents write. */
+  muteChat: z.boolean(),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
@@ -31,6 +33,7 @@ function load(): Settings {
     flipped: false,
     autoRoll: false,
     autoConfirm: false,
+    muteChat: false,
   };
   try {
     const saved = settingsSchema.partial().parse(JSON.parse(readStorage(STORAGE_KEY) ?? '{}'));
