@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node --watch src/main.ts",
     "start": "node src/main.ts",
+    "moderator": "node src/tools/moderator.ts",
     "typecheck": "tsc",
     "test": "vitest run --root ../.. apps/server"
   },
@@ -16,6 +17,7 @@
     "@fastify/rate-limit": "^11.3.1",
     "@fastify/websocket": "^11.3.8",
     "@opentavli/dice": "workspace:*",
+    "@opentavli/engine": "workspace:*",
     "@opentavli/protocol": "workspace:*",
     "@opentavli/rules": "workspace:*",
     "drizzle-orm": "^0.45.4",

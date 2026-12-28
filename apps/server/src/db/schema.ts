@@ -1,14 +1,20 @@
 import type {
+  AuditAction,
+  ChatContent,
+  ChatMessage,
   ClockPreset,
   ClockSettings,
   LoggedAction,
   MatchStatus,
   RatingCategory,
+  Report,
+  Signal,
 } from '@opentavli/protocol';
 import type { MatchFormat, RuleConfig } from '@opentavli/rules';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  bigserial,
   boolean,
   doublePrecision,
   index,
@@ -46,6 +52,12 @@ export const users = pgTable(
     createdAt: time('created_at').notNull().defaultNow(),
     /** Null until the email address is confirmed. Such an account cannot be used. */
     verifiedAt: time('verified_at'),
+    /** Set only from the command line of the server. */
+    moderator: boolean('moderator').notNull().default(false),
+    /** Until then the account cannot write in chats. */
+    mutedUntil: time('muted_until'),
+    /** Until then the account cannot play, chat or report. */
+    suspendedUntil: time('suspended_until'),
   },
   (table) => [uniqueIndex('users_name').on(sql`lower(${table.name})`)],
 );
@@ -78,6 +90,45 @@ export const emailTokens = pgTable(
   (table) => [index('email_tokens_user').on(table.userId)],
 );
 
+/** Arena tournaments. Their status and standings follow from the times and the matches. */
+export const tournaments = pgTable(
+  'tournaments',
+  {
+    id: text('id').primaryKey(),
+    format: jsonb('format').$type<MatchFormat>().notNull(),
+    clock: text('clock').$type<ClockPreset>().notNull(),
+    rated: boolean('rated').notNull(),
+    startsAt: time('starts_at').notNull(),
+    endsAt: time('ends_at').notNull(),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: time('created_at').notNull().defaultNow(),
+    cancelledAt: time('cancelled_at'),
+  },
+  (table) => [
+    index('tournaments_end').on(table.endsAt),
+    index('tournaments_creator').on(table.createdBy),
+  ],
+);
+
+export const tournamentPlayers = pgTable(
+  'tournament_players',
+  {
+    tournamentId: text('tournament_id')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    joinedAt: time('joined_at').notNull().defaultNow(),
+    /** False after leaving, or after not appearing for a match. */
+    active: boolean('active').notNull().default(true),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tournamentId, table.userId] }),
+    index('tournament_players_user').on(table.userId),
+  ],
+);
+
 export const matches = pgTable(
   'matches',
   {
@@ -102,6 +153,7 @@ export const matches = pgTable(
     serverSeed: text('server_seed'),
     serverHash: text('server_hash'),
     rematchOf: text('rematch_of').unique(),
+    tournamentId: text('tournament_id').references(() => tournaments.id),
     createdAt: time('created_at').notNull().defaultNow(),
     startedAt: time('started_at'),
     endedAt: time('ended_at'),
@@ -109,8 +161,16 @@ export const matches = pgTable(
     winner: smallint('winner').$type<0 | 1>(),
     scores: jsonb('scores').$type<[number, number]>(),
     endedBy: text('ended_by').$type<'play' | 'resignation' | 'timeout'>(),
+    /** When the choices of a rated match were compared with the engine. */
+    checkedAt: time('checked_at'),
   },
-  (table) => [index('matches_status').on(table.status)],
+  (table) => [
+    index('matches_status').on(table.status),
+    index('matches_tournament').on(table.tournamentId),
+    index('matches_unchecked')
+      .on(table.endedAt)
+      .where(sql`${table.rated} AND ${table.status} = 'finished' AND ${table.checkedAt} IS NULL`),
+  ],
 );
 
 export const matchPlayers = pgTable(
@@ -198,6 +258,122 @@ export const ratingChanges = pgTable(
     index('rating_changes_user').on(table.userId, table.category, table.at),
   ],
 );
+
+export const chatMessages = pgTable(
+  'chat_messages',
+  {
+    /** Chosen by the client, so that a repetition is recognized. */
+    id: uuid('id').primaryKey(),
+    matchId: text('match_id')
+      .notNull()
+      .references(() => matches.id, { onDelete: 'cascade' }),
+    slot: smallint('slot').$type<0 | 1>().notNull(),
+    /** Null for a guest. */
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    content: jsonb('content').$type<ChatContent>().notNull(),
+    at: time('at').notNull(),
+  },
+  (table) => [
+    index('chat_messages_match').on(table.matchId, table.at),
+    index('chat_messages_user').on(table.userId),
+  ],
+);
+
+const between = () => ({
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  targetId: uuid('target_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  at: time('at').notNull().defaultNow(),
+});
+
+export const follows = pgTable('follows', between(), (table) => [
+  primaryKey({ columns: [table.userId, table.targetId] }),
+  index('follows_target').on(table.targetId),
+]);
+
+export const blocks = pgTable('blocks', between(), (table) => [
+  primaryKey({ columns: [table.userId, table.targetId] }),
+  index('blocks_target').on(table.targetId),
+]);
+
+export const reports = pgTable(
+  'reports',
+  {
+    id: uuid('id').primaryKey(),
+    at: time('at').notNull().defaultNow(),
+    reason: text('reason').$type<Report['reason']>().notNull(),
+    text: text('text').notNull(),
+    /** Null for a report by the server. */
+    reporterId: uuid('reporter_id').references(() => users.id, { onDelete: 'set null' }),
+    targetId: uuid('target_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    matchId: text('match_id').references(() => matches.id, { onDelete: 'set null' }),
+    slot: smallint('slot').$type<0 | 1>(),
+    /** The chat as it was when the report was made. */
+    chat: jsonb('chat').$type<ChatMessage[]>().notNull(),
+    signal: jsonb('signal').$type<Signal>(),
+    closedAt: time('closed_at'),
+  },
+  (table) => [
+    index('reports_open')
+      .on(table.at)
+      .where(sql`${table.closedAt} IS NULL`),
+    index('reports_target').on(table.targetId),
+    index('reports_reporter').on(table.reporterId),
+  ],
+);
+
+/** What moderators did. Rows are only ever added. */
+export const auditLog = pgTable(
+  'audit_log',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    at: time('at').notNull().defaultNow(),
+    /** Null for the person who runs the server. */
+    moderatorId: uuid('moderator_id').references(() => users.id, { onDelete: 'set null' }),
+    action: text('action').$type<AuditAction>().notNull(),
+    targetId: uuid('target_id').references(() => users.id, { onDelete: 'set null' }),
+    until: time('until'),
+    note: text('note').notNull().default(''),
+  },
+  (table) => [index('audit_log_target').on(table.targetId)],
+);
+
+/** How closely a player's choices in a rated match follow the engine. */
+export const matchSignals = pgTable(
+  'match_signals',
+  {
+    matchId: text('match_id')
+      .notNull()
+      .references(() => matches.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    at: time('at').notNull().defaultNow(),
+    decisions: integer('decisions').notNull(),
+    agreed: integer('agreed').notNull(),
+    /** The sum of the points given away. */
+    loss: doublePrecision('loss').notNull(),
+    turns: integer('turns').notNull(),
+    /** Sums over the turns, for their average and variation. */
+    seconds: doublePrecision('seconds').notNull(),
+    squaredSeconds: doublePrecision('squared_seconds').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.matchId, table.userId] }),
+    index('match_signals_user').on(table.userId, table.at),
+  ],
+);
+
+/** Addresses of suspended accounts that were deleted, as hashes, until the suspension ends. */
+export const suspendedEmails = pgTable('suspended_emails', {
+  emailHash: text('email_hash').primaryKey(),
+  until: time('until').notNull(),
+});
 
 /** A single row saying when the server last ran, to stop the clocks while it is down. */
 export const serverState = pgTable('server_state', {

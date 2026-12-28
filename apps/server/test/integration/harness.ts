@@ -1,6 +1,7 @@
 import { commitSeed, createSeed } from '@opentavli/dice';
 import {
   serverMessageSchema,
+  type ChatContent,
   type ClientAction,
   type ClientMessage,
   type ClockSettings,
@@ -34,7 +35,7 @@ const config = loadConfig(process.env);
  * Each test file counts its requests in a Redis database of its own. Otherwise the rate limits of
  * one file, or of a running development server, would stop another.
  */
-type RedisIndex = 1 | 2 | 3 | 4 | 5;
+type RedisIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export function redisUrl(index: RedisIndex): string {
   const url = new URL(config.REDIS_URL);
@@ -119,6 +120,9 @@ export async function startServer(
     attemptsPerMinute: 100_000,
     joinsPerMinute: 100_000,
     messagesPerSecond: 1000,
+    changesPerMinute: 100_000,
+    reportsPerHour: 100_000,
+    pairingMs: 50,
     clockFor: () => FAST_CLOCK,
     ...options,
   });
@@ -267,6 +271,21 @@ export class Guest {
         .find((m) => (m.type === 'accepted' || m.type === 'rejected') && m.key === key),
     );
     return answer.type === 'rejected' ? answer.reason : 'accepted';
+  }
+
+  /** Sends a chat message and returns "sent" or the reason why it was refused. */
+  async chat(content: ChatContent, id = randomUUID()): Promise<string> {
+    const start = this.messages.length;
+    this.send({ type: 'chat', id, content });
+    const answer = await until('the message is answered', () =>
+      this.messages
+        .slice(start)
+        .find(
+          (m) =>
+            (m.type === 'chat' && m.message.id === id) || (m.type === 'chatRefused' && m.id === id),
+        ),
+    );
+    return answer.type === 'chatRefused' ? answer.reason : 'sent';
   }
 
   disconnect(): void {

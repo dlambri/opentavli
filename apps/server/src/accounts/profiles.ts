@@ -9,7 +9,20 @@ import {
 import { and, asc, desc, eq, isNotNull, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from '../db/database.ts';
-import { matches, matchPlayers, ratingChanges, ratings, sessions, users } from '../db/schema.ts';
+import {
+  blocks,
+  chatMessages,
+  follows,
+  matches,
+  matchPlayers,
+  matchSignals,
+  ratingChanges,
+  ratings,
+  reports,
+  sessions,
+  tournamentPlayers,
+  users,
+} from '../db/schema.ts';
 import { AppError } from '../errors.ts';
 import { viewOpponent } from '../matches/match-store.ts';
 import { NEW_RATING } from '../ratings/glicko2.ts';
@@ -146,6 +159,9 @@ export class Profiles {
         email: users.email,
         createdAt: users.createdAt,
         emailConfirmedAt: users.verifiedAt,
+        moderator: users.moderator,
+        mutedUntil: users.mutedUntil,
+        suspendedUntil: users.suspendedUntil,
       })
       .from(users)
       .where(eq(users.id, userId));
@@ -171,6 +187,41 @@ export class Profiles {
       .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
       .where(eq(matchPlayers.userId, userId))
       .orderBy(asc(matches.createdAt));
+    const names = (table: typeof follows | typeof blocks) =>
+      this.#db
+        .select({ name: users.name, at: table.at })
+        .from(table)
+        .innerJoin(users, eq(users.id, table.targetId))
+        .where(eq(table.userId, userId));
+    const [following, blocked, chat, reported, joined, signals] = await Promise.all([
+      names(follows),
+      names(blocks),
+      this.#db
+        .select({
+          matchId: chatMessages.matchId,
+          at: chatMessages.at,
+          content: chatMessages.content,
+        })
+        .from(chatMessages)
+        .where(eq(chatMessages.userId, userId))
+        .orderBy(asc(chatMessages.at)),
+      this.#db
+        .select({
+          at: reports.at,
+          reason: reports.reason,
+          text: reports.text,
+          matchId: reports.matchId,
+        })
+        .from(reports)
+        .where(eq(reports.reporterId, userId))
+        .orderBy(asc(reports.at)),
+      this.#db
+        .select({ id: tournamentPlayers.tournamentId, joinedAt: tournamentPlayers.joinedAt })
+        .from(tournamentPlayers)
+        .where(eq(tournamentPlayers.userId, userId))
+        .orderBy(asc(tournamentPlayers.joinedAt)),
+      this.#db.select().from(matchSignals).where(eq(matchSignals.userId, userId)),
+    ]);
     const [current, changes, signedIn] = await Promise.all([
       this.#db.select().from(ratings).where(eq(ratings.userId, userId)),
       this.#db
@@ -189,6 +240,12 @@ export class Profiles {
       ratings: current.map((row) => ({ ...row, userId: undefined })),
       ratingHistory: changes.map((row) => ({ ...row, userId: undefined })),
       matches: played,
+      following,
+      blocked,
+      chat,
+      reports: reported,
+      tournaments: joined,
+      engineComparisons: signals.map((row) => ({ ...row, userId: undefined })),
     };
   }
 

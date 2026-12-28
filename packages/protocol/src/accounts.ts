@@ -40,7 +40,13 @@ export const forgotPasswordSchema = z.object({ email: emailSchema, locale });
 export const resetPasswordSchema = z.object({ token, password: newPassword });
 export const deleteAccountSchema = z.object({ password: anyPassword });
 
-export const accountSchema = z.object({ name: z.string(), email: z.string() });
+export const accountSchema = z.object({
+  name: z.string(),
+  email: z.string(),
+  moderator: z.boolean(),
+  suspendedUntil: z.iso.datetime().nullable(),
+  mutedUntil: z.iso.datetime().nullable(),
+});
 export type Account = z.infer<typeof accountSchema>;
 export const meSchema = z.object({ account: accountSchema.nullable() });
 export type Me = z.infer<typeof meSchema>;

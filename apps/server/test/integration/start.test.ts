@@ -63,7 +63,11 @@ describe('guests and invitations', () => {
     const third = new Guest(server.url);
     const answer = await third.request('POST', `/api/matches/${id}/join`);
     expect(answer).toEqual({ status: 409, body: { error: 'full' } });
-    await expect(third.connect(id)).rejects.toThrow('403');
+    // There is no seat for a third person, who can only watch.
+    await third.connect(id);
+    expect(third.view?.slot).toBeNull();
+    third.send({ type: 'commit', hash: 'a'.repeat(64) });
+    await until('the connection is closed', () => third.closeCode === 1008);
   });
 
   it('seat one of two guests who join together', async () => {

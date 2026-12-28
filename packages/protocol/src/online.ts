@@ -14,6 +14,7 @@ import {
 
 const hex32 = z.string().regex(/^[0-9a-f]{64}$/);
 const milliseconds = z.number();
+const moment = z.iso.datetime();
 const pair = <T extends z.ZodType>(item: T) => z.tuple([item, item]);
 
 export const matchIdSchema = z.string().regex(/^[0-9A-Za-z]{12}$/);
@@ -66,6 +67,8 @@ export const matchInfoSchema = createMatchSchema.extend({
   slot: playerSchema.nullable(),
   /** By slot. The second is null while nobody has joined. */
   players: pair(opponentSchema.nullable()),
+  /** The tournament that the match belongs to. */
+  tournamentId: matchIdSchema.nullable(),
 });
 export type MatchInfo = z.infer<typeof matchInfoSchema>;
 
@@ -103,6 +106,10 @@ export const errorCodeSchema = z.enum([
   'noPlayer',
   /** An account cannot be deleted in the middle of a match. */
   'inMatch',
+  /** A moderator has suspended the account. */
+  'suspended',
+  /** Everyone can plan one tournament at a time. */
+  'hasTournament',
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 export const errorSchema = z.object({ error: errorCodeSchema });
@@ -130,6 +137,66 @@ export type Transcript = z.infer<typeof transcriptSchema>;
 export const matchRecordSchema = z.object({ actions: z.array(playActionSchema) });
 export type MatchRecord = z.infer<typeof matchRecordSchema>;
 
+// Chat between the two players
+
+export const CHAT_PHRASES = [
+  'hello',
+  'goodLuck',
+  'wellPlayed',
+  'niceRoll',
+  'thanks',
+  'oneMoment',
+  'sorry',
+  'goodGame',
+  'goodbye',
+] as const;
+export const MAX_CHAT_LENGTH = 200;
+
+/** Removes what could disturb other text: line breaks, control characters and direction marks. */
+export const cleanText = (text: string): string =>
+  text
+    .replace(/[\p{Cc}\p{Zl}\p{Zp}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** A phrase that everyone sees in their own language, or free text, which needs an account. */
+export const chatContentSchema = z.union([
+  z.object({ phrase: z.enum(CHAT_PHRASES) }),
+  z.object({
+    text: z
+      .string()
+      .max(4 * MAX_CHAT_LENGTH)
+      .transform(cleanText)
+      .pipe(z.string().min(1).max(MAX_CHAT_LENGTH)),
+  }),
+]);
+export type ChatContent = z.infer<typeof chatContentSchema>;
+
+export const chatMessageSchema = z.object({
+  id: z.uuid(),
+  slot: playerSchema,
+  at: moment,
+  content: chatContentSchema,
+});
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
+
+/** off: one of the two blocks the other. closed: the match ended a while ago. */
+export const chatRefusalSchema = z.enum(['signIn', 'muted', 'tooFast', 'off', 'closed']);
+export type ChatRefusal = z.infer<typeof chatRefusalSchema>;
+
+// Watching
+
+/** A match that is being played and that everyone may find. */
+export const liveMatchSchema = z.object({
+  id: matchIdSchema,
+  format: matchFormatSchema,
+  clock: z.enum(CLOCK_PRESETS),
+  rated: z.boolean(),
+  players: pair(opponentSchema),
+});
+export type LiveMatchInfo = z.infer<typeof liveMatchSchema>;
+export const liveMatchesSchema = z.object({ matches: z.array(liveMatchSchema) });
+
 // WebSocket, client to server
 
 export const clientActionSchema = z.discriminatedUnion('type', [
@@ -153,6 +220,8 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
     seq: z.int().min(0),
     action: clientActionSchema,
   }),
+  /** The id is chosen by the client. Sending it again never repeats the message. */
+  z.object({ type: z.literal('chat'), id: z.uuid(), content: chatContentSchema }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 
@@ -188,6 +257,9 @@ export const matchViewSchema = matchInfoSchema.extend({
   ratingChanges: pair(ratingChangeSchema).nullable(),
   /** A new match between the same players, if one has been offered. */
   rematch: z.object({ id: matchIdSchema, by: playerSchema }).nullable(),
+  /** Empty for people who only watch. */
+  chat: z.array(chatMessageSchema),
+  watchers: z.int(),
 });
 export type MatchView = z.infer<typeof matchViewSchema>;
 
@@ -205,7 +277,9 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('accepted'), key: z.uuid() }),
   z.object({ type: z.literal('rejected'), key: z.uuid(), reason: rejectionSchema }),
-  z.object({ type: z.literal('presence'), online: pair(z.boolean()) }),
+  z.object({ type: z.literal('presence'), online: pair(z.boolean()), watchers: z.int() }),
+  z.object({ type: z.literal('chat'), message: chatMessageSchema }),
+  z.object({ type: z.literal('chatRefused'), id: z.uuid(), reason: chatRefusalSchema }),
   z.object({
     type: z.literal('rematch'),
     rematch: z.object({ id: matchIdSchema, by: playerSchema }),

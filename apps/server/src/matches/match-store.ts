@@ -1,6 +1,9 @@
 import type {
+  ChatMessage,
+  ChatRefusal,
   ClockPreset,
   ClockSettings,
+  LiveMatchInfo,
   MatchStatus,
   Opponent,
   Rating,
@@ -8,15 +11,18 @@ import type {
   RatingChange,
 } from '@opentavli/protocol';
 import type { MatchFormat, Player, RuleConfig } from '@opentavli/rules';
-import { and, asc, count, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
 import type { Database, Transaction } from '../db/database.ts';
 import {
+  blocks,
+  chatMessages,
   matchActions,
   matches,
   matchPlayers,
   ratingChanges,
   ratings,
   serverState,
+  tournamentPlayers,
   users,
 } from '../db/schema.ts';
 import { applyRatings, viewRating } from '../ratings/rating-store.ts';
@@ -46,11 +52,14 @@ export interface StoredMatch {
   serverSeed: string | null;
   serverHash: string | null;
   createdAt: Date;
+  endedAt: Date | null;
+  tournamentId: string | null;
   /** By slot. The second player is missing while the match waits for one. */
   players: StoredPlayer[];
   log: LogEntry[];
   ratingChanges: [RatingChange, RatingChange] | null;
   rematch: { id: string; by: Player } | null;
+  chat: ChatMessage[];
 }
 
 /** How a match ended, as it is written with the last action. */
@@ -67,16 +76,21 @@ export type NewMatch = Omit<
   | 'serverSeed'
   | 'serverHash'
   | 'createdAt'
+  | 'endedAt'
+  | 'tournamentId'
   | 'players'
   | 'log'
   | 'ratingChanges'
   | 'rematch'
+  | 'chat'
 > & {
   host: Identity;
   rematchOf: string | null;
 };
 
-const LIVE: MatchStatus[] = ['committing', 'revealing', 'playing'];
+export const LIVE: MatchStatus[] = ['committing', 'revealing', 'playing'];
+
+const MAX_WATCHABLE = 50;
 
 export function viewOpponent(player: {
   guestId: string | null;
@@ -155,6 +169,24 @@ export class MatchStore {
     });
   }
 
+  /** Creates a match of a tournament with both players in their seats. */
+  async createSeated(
+    match: Omit<NewMatch, 'host' | 'rematchOf'> & {
+      tournamentId: string;
+      serverSeed: string;
+      serverHash: string;
+    },
+    userIds: readonly [string, string],
+  ): Promise<void> {
+    await this.#db.transaction(async (tx) => {
+      await tx.insert(matches).values({ ...match, status: 'committing' });
+      await tx.insert(matchPlayers).values([
+        { matchId: match.id, slot: 0, userId: userIds[0] },
+        { matchId: match.id, slot: 1, userId: userIds[1] },
+      ]);
+    });
+  }
+
   async load(id: string): Promise<StoredMatch | null> {
     // One snapshot for all four reads, so that they fit together.
     return this.#db.transaction(
@@ -167,6 +199,11 @@ export class MatchStore {
           .from(matchActions)
           .where(eq(matchActions.matchId, id))
           .orderBy(asc(matchActions.seq));
+        const chat = await tx
+          .select()
+          .from(chatMessages)
+          .where(eq(chatMessages.matchId, id))
+          .orderBy(asc(chatMessages.at));
         const [next] = await tx
           .select({
             id: matches.id,
@@ -184,6 +221,12 @@ export class MatchStore {
           players,
           ratingChanges: changes,
           log: log.map(({ key, at, action }) => ({ key, at, action })),
+          chat: chat.map(({ id: messageId, slot, at, content }) => ({
+            id: messageId,
+            slot,
+            at: at.toISOString(),
+            content,
+          })),
           rematch: next
             ? {
                 id: next.id,
@@ -286,15 +329,31 @@ export class MatchStore {
   /** Cancels a match before its start. `failed` lists who made the seed exchange fail. */
   async cancel(id: string, failed: Player[]): Promise<void> {
     await this.#db.transaction(async (tx) => {
-      await tx
+      const [match] = await tx
         .update(matches)
         .set({ status: 'cancelled', endedAt: sql`now()` })
-        .where(eq(matches.id, id));
+        .where(eq(matches.id, id))
+        .returning({ tournamentId: matches.tournamentId });
       if (failed.length === 0) return;
-      await tx
+      const missing = await tx
         .update(matchPlayers)
         .set({ seedFailedAt: sql`now()` })
-        .where(and(eq(matchPlayers.matchId, id), inArray(matchPlayers.slot, failed)));
+        .where(and(eq(matchPlayers.matchId, id), inArray(matchPlayers.slot, failed)))
+        .returning({ userId: matchPlayers.userId });
+      if (!match?.tournamentId) return;
+      // Someone who does not appear gets no more matches until they come back by themselves.
+      await tx
+        .update(tournamentPlayers)
+        .set({ active: false })
+        .where(
+          and(
+            eq(tournamentPlayers.tournamentId, match.tournamentId),
+            inArray(
+              tournamentPlayers.userId,
+              missing.flatMap(({ userId }) => userId ?? []),
+            ),
+          ),
+        );
     });
   }
 
@@ -312,6 +371,100 @@ export class MatchStore {
       .from(ratings)
       .where(and(eq(ratings.userId, userId), eq(ratings.category, category)));
     return viewRating(row).value;
+  }
+
+  /** Returns why the message was refused, or null once it is stored. */
+  async saveChat(matchId: string, message: ChatMessage): Promise<ChatRefusal | null> {
+    return this.#db.transaction(async (tx) => {
+      const seats = await tx
+        .select({
+          slot: matchPlayers.slot,
+          userId: matchPlayers.userId,
+          mutedUntil: users.mutedUntil,
+          suspendedUntil: users.suspendedUntil,
+        })
+        .from(matchPlayers)
+        .leftJoin(users, eq(users.id, matchPlayers.userId))
+        .where(eq(matchPlayers.matchId, matchId));
+      const own = seats.find(({ slot }) => slot === message.slot);
+      const other = seats.find(({ slot }) => slot !== message.slot);
+      const userId = own?.userId ?? null;
+      if ('text' in message.content && userId === null) return 'signIn';
+      const now = new Date();
+      const silent = [own?.mutedUntil, own?.suspendedUntil].some((until) => until && until > now);
+      if (silent) return 'muted';
+      if (userId && other?.userId && (await this.blocked(userId, tx)).includes(other.userId)) {
+        return 'off';
+      }
+      await tx
+        .insert(chatMessages)
+        .values({ ...message, at: new Date(message.at), matchId, userId })
+        .onConflictDoNothing();
+      return null;
+    });
+  }
+
+  /** The accounts that this one has blocked or is blocked by. */
+  async blocked(userId: string, db: Database | Transaction = this.#db): Promise<string[]> {
+    const rows = await db
+      .select()
+      .from(blocks)
+      .where(or(eq(blocks.userId, userId), eq(blocks.targetId, userId)));
+    return rows.map((row) => (row.userId === userId ? row.targetId : row.userId));
+  }
+
+  /** The matches that someone waits for or plays. */
+  async unfinishedOf(userId: string): Promise<string[]> {
+    const rows = await this.#db
+      .select({ id: matches.id })
+      .from(matchPlayers)
+      .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+      .where(and(eq(matchPlayers.userId, userId), inArray(matches.status, ['waiting', ...LIVE])));
+    return rows.map(({ id }) => id);
+  }
+
+  /** Matches in play that everyone may find, or only those of one tournament. Newest first. */
+  async watchable(tournamentId?: string): Promise<LiveMatchInfo[]> {
+    const isPublic: SQL | undefined =
+      tournamentId === undefined
+        ? or(matches.lobby, isNotNull(matches.tournamentId))
+        : eq(matches.tournamentId, tournamentId);
+    const rows = await this.#db
+      .select()
+      .from(matches)
+      .where(and(eq(matches.status, 'playing'), isPublic))
+      .orderBy(desc(matches.startedAt))
+      .limit(MAX_WATCHABLE);
+    if (rows.length === 0) return [];
+    const seats = await this.#db
+      .select({ player: matchPlayers, name: users.name, rating: ratings })
+      .from(matchPlayers)
+      .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+      .leftJoin(users, eq(users.id, matchPlayers.userId))
+      .leftJoin(
+        ratings,
+        and(eq(ratings.userId, matchPlayers.userId), eq(ratings.category, matches.category)),
+      )
+      .where(
+        inArray(
+          matchPlayers.matchId,
+          rows.map(({ id }) => id),
+        ),
+      );
+    return rows.flatMap(({ id, format, clock, rated }) => {
+      const [first, second] = ([0, 1] as const).map((slot) => {
+        const seat = seats.find(({ player }) => player.matchId === id && player.slot === slot);
+        return (
+          seat &&
+          viewOpponent({
+            guestId: seat.player.guestId,
+            name: seat.name,
+            rating: viewRating(seat.rating ?? undefined),
+          })
+        );
+      });
+      return first && second ? [{ id, format, clock, rated, players: [first, second] }] : [];
+    });
   }
 
   async liveIds(): Promise<string[]> {

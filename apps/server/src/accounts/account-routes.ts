@@ -16,7 +16,8 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { AppError } from '../errors.ts';
 import type { MatchService } from '../matches/match-service.ts';
-import { hashToken, type Sessions, type User } from '../sessions.ts';
+import { active } from '../moderation/moderation.ts';
+import { hashToken, type Sessions } from '../sessions.ts';
 import type { Accounts } from './accounts.ts';
 import type { Profiles } from './profiles.ts';
 
@@ -60,11 +61,6 @@ export function registerAccountRoutes(app: FastifyInstance, options: Options): v
   const limitSignIns = limitPerEmail('sign-in', SIGN_INS_PER_QUARTER, 15 * MINUTE);
   const limitMails = limitPerEmail('mail', MAILS_PER_ADDRESS_AND_HOUR, HOUR);
 
-  const needUser = async (request: FastifyRequest): Promise<User> => {
-    const { user } = await sessions.find(request);
-    if (!user) throw new AppError('signIn');
-    return user;
-  };
   const done = (reply: FastifyReply) => {
     void reply.code(202);
     return {};
@@ -73,7 +69,17 @@ export function registerAccountRoutes(app: FastifyInstance, options: Options): v
   app.get('/api/account', async (request, reply): Promise<Me> => {
     void reply.header('cache-control', 'no-store');
     const { user } = await sessions.find(request, reply);
-    return { account: user && { name: user.name, email: user.email } };
+    if (!user) return { account: null };
+    const { name, email, moderator, mutedUntil, suspendedUntil } = user;
+    return {
+      account: {
+        name,
+        email,
+        moderator,
+        mutedUntil: active(mutedUntil),
+        suspendedUntil: active(suspendedUntil),
+      },
+    };
   });
 
   app.post('/api/account/sign-up', mailing, async (request, reply) => {
@@ -115,7 +121,7 @@ export function registerAccountRoutes(app: FastifyInstance, options: Options): v
   });
 
   app.get('/api/account/export', limited, async (request, reply) => {
-    const { id } = await needUser(request);
+    const { id } = await sessions.needUser(request);
     void reply
       .header('cache-control', 'no-store')
       .header('content-disposition', 'attachment; filename="account.json"')
@@ -125,7 +131,7 @@ export function registerAccountRoutes(app: FastifyInstance, options: Options): v
 
   app.post('/api/account/delete', limited, async (request, reply) => {
     const { password } = deleteAccountSchema.parse(request.body);
-    const { id } = await needUser(request);
+    const { id } = await sessions.needUser(request);
     await accounts.checkPassword(id, password);
     await service.withdraw(await accounts.openInvitations(id));
     await accounts.delete(id);

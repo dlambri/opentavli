@@ -3,6 +3,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { Database } from './db/database.ts';
 import { guests, sessions, users } from './db/schema.ts';
+import { AppError } from './errors.ts';
 
 const GUEST_COOKIE = 'guest';
 const SESSION_COOKIE = 'session';
@@ -24,6 +25,9 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  moderator: boolean;
+  mutedUntil: Date | null;
+  suspendedUntil: Date | null;
 }
 
 /**
@@ -33,6 +37,11 @@ export interface User {
 export interface Viewer {
   user: User | null;
   guestId: string | null;
+}
+
+/** Fails for a suspended account. Call it before anything that involves other people. */
+export function checkSuspension({ user }: Viewer): void {
+  if (user?.suspendedUntil && user.suspendedUntil > new Date()) throw new AppError('suspended');
 }
 
 /** All ids under which the viewer can have a seat. */
@@ -65,9 +74,24 @@ export class Sessions {
     return { user, guestId };
   }
 
+  /** The account that sent a request. Fails for everyone else. */
+  async needUser(request: FastifyRequest): Promise<User> {
+    const { user } = await this.find(request);
+    if (!user) throw new AppError('signIn');
+    return user;
+  }
+
+  /** Like `needUser`, but a suspended account fails too. */
+  async needMember(request: FastifyRequest): Promise<User> {
+    const user = await this.needUser(request);
+    checkSuspension({ user, guestId: null });
+    return user;
+  }
+
   /** The identity for a new match. A stranger becomes a guest. */
   async identify(request: FastifyRequest, reply: FastifyReply): Promise<[Identity, Viewer]> {
     const viewer = await this.find(request, reply);
+    checkSuspension(viewer);
     const known = identityOf(viewer);
     if (known) return [known, viewer];
     const id = randomUUID();
@@ -105,6 +129,9 @@ export class Sessions {
         id: users.id,
         name: users.name,
         email: users.email,
+        moderator: users.moderator,
+        mutedUntil: users.mutedUntil,
+        suspendedUntil: users.suspendedUntil,
         expiresAt: sessions.expiresAt,
       })
       .from(sessions)

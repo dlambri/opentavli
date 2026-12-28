@@ -1,5 +1,7 @@
 import { commitSeed, createSeed, deriveRoll } from '@opentavli/dice';
 import type {
+  ChatMessage,
+  ChatRefusal,
   ClientAction,
   ClientMessage,
   LoggedAction,
@@ -23,7 +25,7 @@ import {
 } from './match-state.ts';
 import type { MatchStore, StoredMatch } from './match-store.ts';
 
-/** One connected browser window of a player. */
+/** One connected browser window of a player or a spectator. */
 export interface Connection {
   send: (message: ServerMessage) => void;
   close: () => void;
@@ -54,6 +56,15 @@ const ARRIVAL_MS = 10_000;
 /** How long the host of a match in the lobby may be away before it is withdrawn. */
 const ABSENCE_MS = 60_000;
 
+/** How long people can write to each other after a match. */
+const CHAT_AFTER_MS = 60 * 60 * 1000;
+/** A player can send this many messages in this time. */
+const CHAT_BURST = 5;
+const CHAT_WINDOW_MS = 10_000;
+const MAX_CHAT_MESSAGES = 300;
+/** More people than this cannot watch one match. */
+const MAX_WATCHERS = 200;
+
 export function invitationExpired({ status, createdAt }: StoredMatch): boolean {
   return status === 'waiting' && Date.now() - createdAt.getTime() > INVITATION_MS;
 }
@@ -71,6 +82,9 @@ export class LiveMatch {
   #match: StoredMatch;
   #state: MatchState;
   readonly #connections: [Set<Connection>, Set<Connection>] = [new Set(), new Set()];
+  readonly #watchers = new Set<Connection>();
+  /** When each player sent the latest messages. */
+  readonly #chatTimes: [number[], number[]] = [[], []];
   #queue: Promise<unknown> = Promise.resolve();
   #timer: NodeJS.Timeout | undefined;
   #closed = false;
@@ -102,7 +116,25 @@ export class LiveMatch {
     const { id, status, format, config, clock, clockSettings, rated, lobby } = this.#match;
     const [host = null, visitor = null] = this.#match.players.map(({ view }) => view);
     const players: MatchInfo['players'] = [host, visitor];
-    return { id, status, format, config, clock, clockSettings, rated, lobby, slot, players };
+    const { tournamentId } = this.#match;
+    return {
+      id,
+      status,
+      format,
+      config,
+      clock,
+      clockSettings,
+      rated,
+      lobby,
+      slot,
+      players,
+      tournamentId,
+    };
+  }
+
+  /** The accounts or guests by slot. */
+  playerIds(): (string | null)[] {
+    return this.#match.players.map(({ playerId }) => playerId);
   }
 
   /** The actions of a finished match, or null before that. */
@@ -161,20 +193,28 @@ export class LiveMatch {
     return this.#match.lobby && this.#match.status === 'waiting';
   }
 
-  connect(slot: Player, connection: Connection): void {
+  /** Whether one more person can watch. Before the second player has joined there is nothing to see. */
+  canBeWatched(): boolean {
+    const { status } = this.#match;
+    return status !== 'waiting' && status !== 'cancelled' && this.#watchers.size < MAX_WATCHERS;
+  }
+
+  /** Follows the match, for a player or, without a slot, for someone who only watches. */
+  connect(slot: Player | null, connection: Connection): void {
     if (this.#closed) {
       connection.close();
       return;
     }
-    this.#connections[slot].add(connection);
-    this.#broadcast({ type: 'presence', online: this.#online() });
+    (slot === null ? this.#watchers : this.#connections[slot]).add(connection);
+    this.#broadcast(this.#presence());
     connection.send({ type: 'snapshot', match: this.#view(slot) });
     if (this.#waitsInLobby()) this.#options.onInvitation();
   }
 
-  disconnect(slot: Player, connection: Connection): void {
-    if (!this.#connections[slot].delete(connection) || this.#closed) return;
-    this.#broadcast({ type: 'presence', online: this.#online() });
+  disconnect(slot: Player | null, connection: Connection): void {
+    const group = slot === null ? this.#watchers : this.#connections[slot];
+    if (!group.delete(connection) || this.#closed) return;
+    this.#broadcast(this.#presence());
     if (slot === 0) this.#hostLeftAt = Date.now();
     if (this.#waitsInLobby()) this.#options.onInvitation();
   }
@@ -220,6 +260,12 @@ export class LiveMatch {
           connection.send(
             rejection ? { type: 'rejected', key, reason: rejection } : { type: 'accepted', key },
           );
+          return;
+        }
+        case 'chat': {
+          const { id, content } = message;
+          const reason = await this.#chat(slot, { id, slot, content });
+          if (reason) connection.send({ type: 'chatRefused', id, reason });
         }
       }
     });
@@ -228,6 +274,25 @@ export class LiveMatch {
   offerRematch(rematch: { id: string; by: Player }): void {
     this.#match = { ...this.#match, rematch };
     this.#broadcast({ type: 'rematch', rematch });
+  }
+
+  /** Ends the match for someone who may not play any more. */
+  forfeit(slot: Player): Promise<void> {
+    return this.#enqueue(async () => {
+      switch (this.#match.status) {
+        case 'waiting':
+          await this.#cancel([]);
+          if (this.#match.lobby) this.#options.onInvitation();
+          return;
+        case 'committing':
+        case 'revealing':
+          return this.#cancel([slot]);
+        case 'playing':
+          await this.#append([
+            { key: null, at: Date.now(), action: { type: 'resignMatch', player: slot } },
+          ]);
+      }
+    });
   }
 
   /** Stops the clock for the time the server was down. */
@@ -248,7 +313,7 @@ export class LiveMatch {
       status === 'revealing' ||
       status === 'playing' ||
       this.#waitsInLobby();
-    const idle = !live && this.#connections[0].size + this.#connections[1].size === 0;
+    const idle = !live && this.#everyone().length === 0;
     if (idle && this.#wasIdle) this.#closed = true;
     this.#wasIdle = idle;
     return this.#closed;
@@ -263,7 +328,7 @@ export class LiveMatch {
     this.#closed = true;
     clearTimeout(this.#timer);
     await this.#queue;
-    for (const connection of [...this.#connections[0], ...this.#connections[1]]) connection.close();
+    for (const connection of this.#everyone()) connection.close();
   }
 
   #enqueue<T>(task: () => Promise<T>): Promise<T> {
@@ -303,6 +368,28 @@ export class LiveMatch {
     this.#state = state;
     this.#match = { ...this.#match, players, status: 'playing', log: entries };
     this.#changed();
+  }
+
+  /** Returns why the message was refused, or null if everyone has it. */
+  async #chat(slot: Player, message: Omit<ChatMessage, 'at'>): Promise<ChatRefusal | null> {
+    const { id, status, endedAt, chat } = this.#match;
+    if (chat.some((known) => known.id === message.id)) return null;
+    const now = Date.now();
+    const open =
+      status === 'playing' ||
+      (status === 'finished' && now - (endedAt?.getTime() ?? 0) < CHAT_AFTER_MS);
+    if (!open || chat.length >= MAX_CHAT_MESSAGES) return 'closed';
+    const recent = this.#chatTimes[slot].filter((at) => now - at < CHAT_WINDOW_MS);
+    if (recent.length >= CHAT_BURST) return 'tooFast';
+    this.#chatTimes[slot] = [...recent, now];
+    const saved = { ...message, at: new Date(now).toISOString() };
+    const refusal = await this.#options.store.saveChat(id, saved);
+    if (refusal) return refusal;
+    this.#match = { ...this.#match, chat: [...chat, saved] };
+    for (const connection of [...this.#connections[0], ...this.#connections[1]]) {
+      connection.send({ type: 'chat', message: saved });
+    }
+    return null;
   }
 
   /** Returns why the action was rejected, or null if it holds. */
@@ -387,6 +474,7 @@ export class LiveMatch {
     this.#match = {
       ...this.#match,
       status: outcome ? 'finished' : 'playing',
+      endedAt: outcome ? new Date() : null,
       ratingChanges: changes,
       log: [...this.#match.log, ...entries],
     };
@@ -423,10 +511,10 @@ export class LiveMatch {
   /** Tells everyone about a new stage of the match and sets the timer for it. */
   #changed(reschedule = true): void {
     if (reschedule) this.#schedule();
-    for (const slot of [0, 1] as const) {
+    for (const slot of [0, 1, null] as const) {
       const match = this.#view(slot);
-      for (const connection of this.#connections[slot])
-        connection.send({ type: 'snapshot', match });
+      const group = slot === null ? this.#watchers : this.#connections[slot];
+      for (const connection of group) connection.send({ type: 'snapshot', match });
     }
   }
 
@@ -476,7 +564,15 @@ export class LiveMatch {
     return [this.#connections[0].size > 0, this.#connections[1].size > 0];
   }
 
-  #view(slot: Player): MatchView {
+  #presence(): ServerMessage {
+    return { type: 'presence', online: this.#online(), watchers: this.#watchers.size };
+  }
+
+  #everyone(): Connection[] {
+    return [...this.#connections[0], ...this.#connections[1], ...this.#watchers];
+  }
+
+  #view(slot: Player | null): MatchView {
     const { status, players, serverHash, log, rematch } = this.#match;
     const done = ({ seedHash, seed }: { seedHash: string | null; seed: string | null }) =>
       status === 'committing' ? seedHash !== null : seed !== null;
@@ -497,12 +593,12 @@ export class LiveMatch {
       transcript: this.transcript(),
       ratingChanges: this.#match.ratingChanges,
       rematch,
+      chat: slot === null ? [] : this.#match.chat,
+      watchers: this.#watchers.size,
     };
   }
 
   #broadcast(message: ServerMessage): void {
-    for (const connection of [...this.#connections[0], ...this.#connections[1]]) {
-      connection.send(message);
-    }
+    for (const connection of this.#everyone()) connection.send(message);
   }
 }

@@ -1,15 +1,16 @@
-import { DICE_PROTOCOL_VERSION } from '@opentavli/dice';
+import { commitSeed, createSeed, DICE_PROTOCOL_VERSION } from '@opentavli/dice';
 import {
   categoryOf,
   isStandardRules,
   type ClockPreset,
   type ClockSettings,
   type CreateMatch,
+  type LiveMatchInfo,
 } from '@opentavli/protocol';
-import { RULES_VERSION, RulesError, type MatchFormat } from '@opentavli/rules';
+import { DEFAULT_CONFIG, RULES_VERSION, RulesError, type MatchFormat } from '@opentavli/rules';
 import { randomInt } from 'node:crypto';
 import { AppError } from '../errors.ts';
-import { identityOf, idsOf, type Identity, type Viewer } from '../sessions.ts';
+import { checkSuspension, identityOf, idsOf, type Identity, type Viewer } from '../sessions.ts';
 import { invitationExpired, LiveMatch } from './live-match.ts';
 import type { LobbyStore } from './lobby.ts';
 import type { MatchStore } from './match-store.ts';
@@ -27,7 +28,8 @@ const MAX_SEED_FAILURES = 3;
 const FAILURE_WINDOW_MS = 60 * 60 * 1000;
 
 const ID_CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-const createId = (): string =>
+/** For matches and tournaments. */
+export const createId = (): string =>
   Array.from({ length: 12 }, () => ID_CHARACTERS[randomInt(ID_CHARACTERS.length)]).join('');
 
 /** Finds, creates and connects matches. One server process owns all live matches. */
@@ -91,6 +93,59 @@ export class MatchService {
     return created ? id : null;
   }
 
+  /** Starts a match of a tournament. Both players must appear within the time for their seeds. */
+  async startTournamentMatch(
+    terms: { id: string; format: MatchFormat; clock: ClockPreset; rated: boolean },
+    userIds: readonly [string, string],
+  ): Promise<string> {
+    const { format, clock, rated } = terms;
+    const id = createId();
+    const serverSeed = createSeed();
+    await this.#options.store.createSeated(
+      {
+        id,
+        format,
+        config: DEFAULT_CONFIG,
+        rated,
+        lobby: false,
+        clock,
+        clockSettings: this.#options.clockFor(clock, format),
+        rulesVersion: RULES_VERSION,
+        diceVersion: DICE_PROTOCOL_VERSION,
+        tournamentId: terms.id,
+        serverSeed,
+        serverHash: commitSeed(serverSeed),
+      },
+      userIds,
+    );
+    await this.get(id);
+    return id;
+  }
+
+  /** Matches that everyone may find and watch, or those of one tournament. */
+  watchable(tournamentId?: string): Promise<LiveMatchInfo[]> {
+    return this.#options.store.watchable(tournamentId);
+  }
+
+  /** The accounts that this person has blocked or is blocked by. */
+  async blocked({ kind, id }: Identity): Promise<string[]> {
+    return kind === 'account' ? this.#options.store.blocked(id) : [];
+  }
+
+  /** Ends everything that an account waits for or plays. */
+  async forfeitAll(userId: string): Promise<void> {
+    for (const id of await this.#options.store.unfinishedOf(userId)) {
+      try {
+        const match = await this.get(id);
+        const slot = match.slotOf([userId]);
+        if (slot !== null) await match.forfeit(slot);
+      } catch (error) {
+        // The match has ended by itself, or its rules are too old to continue.
+        if (!(error instanceof AppError || error instanceof RulesError)) throw error;
+      }
+    }
+  }
+
   async get(id: string): Promise<LiveMatch> {
     const known = this.#live.get(id);
     if (known) return known;
@@ -108,6 +163,10 @@ export class MatchService {
     const match = await this.get(id);
     if (match.slotOf(idsOf(viewer)) !== null) return match;
     await this.checkFailures(visitor);
+    const blocked = await this.blocked(visitor);
+    if (match.playerIds().some((host) => host !== null && blocked.includes(host))) {
+      throw new AppError('notAllowed');
+    }
     await match.join(visitor);
     return match;
   }
@@ -129,12 +188,13 @@ export class MatchService {
 
   /** Offers a new match to the same opponent, or returns the one already offered. */
   async rematch(id: string, viewer: Viewer): Promise<string> {
+    checkSuspension(viewer);
     const match = await this.get(id);
     const slot = match.slotOf(idsOf(viewer));
     const host = identityOf(viewer);
     if (slot === null || !host) throw new AppError('notAllowed');
-    const { status, format, config, clock, rated } = match.info(slot);
-    if (status !== 'finished') throw new AppError('invalid');
+    const { status, format, config, clock, rated, tournamentId } = match.info(slot);
+    if (status !== 'finished' || tournamentId !== null) throw new AppError('invalid');
     const created = await this.#create(host, { format, config, clock, rated, lobby: false }, id);
     if (created) {
       match.offerRematch({ id: created, by: slot });

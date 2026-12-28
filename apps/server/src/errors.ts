@@ -15,6 +15,8 @@ const STATUS: Record<ErrorCode, number> = {
   badLink: 410,
   noPlayer: 404,
   inMatch: 409,
+  suspended: 403,
+  hasTournament: 409,
 };
 
 /** An expected failure that is reported to the client by its code. */

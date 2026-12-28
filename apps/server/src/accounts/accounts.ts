@@ -2,7 +2,15 @@ import type { MailLocale, SignIn, SignUp } from '@opentavli/protocol';
 import { and, count, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import type { Database, Transaction } from '../db/database.ts';
-import { emailTokens, guests, matches, matchPlayers, sessions, users } from '../db/schema.ts';
+import {
+  emailTokens,
+  guests,
+  matches,
+  matchPlayers,
+  sessions,
+  suspendedEmails,
+  users,
+} from '../db/schema.ts';
 import { AppError } from '../errors.ts';
 import { createToken, hashToken } from '../sessions.ts';
 import { writeMail, type Mail, type Mailer } from './mail.ts';
@@ -46,7 +54,7 @@ export class Accounts {
     const passwordHash = await hashPassword(password);
     const id = randomUUID();
     const expired = new Date(Date.now() - CONFIRM_MS);
-    let mail: Mail;
+    let mail: Mail | null;
     try {
       mail = await this.#db.transaction(async (tx) => {
         // An account that was never confirmed does not keep its name or address for ever.
@@ -62,6 +70,17 @@ export class Accounts {
         if (taken) throw new AppError('nameTaken');
         const [known] = await tx.select().from(users).where(eq(users.email, email));
         if (known) return writeMail('exists', locale, known, this.#link('/sign-in'));
+        const [suspended] = await tx
+          .select()
+          .from(suspendedEmails)
+          .where(
+            and(
+              eq(suspendedEmails.emailHash, hashToken(email)),
+              gt(suspendedEmails.until, new Date()),
+            ),
+          );
+        // The answer stays the same, but no email comes, so the account cannot be confirmed.
+        if (suspended) return null;
         await tx.insert(users).values({ id, name, email, passwordHash });
         return this.#confirmMail(tx, { id, name, email }, locale);
       });
@@ -70,7 +89,7 @@ export class Accounts {
       if (isUniqueViolation(error)) throw new AppError('nameTaken');
       throw error;
     }
-    this.#send(mail);
+    if (mail) this.#send(mail);
   }
 
   /** Confirms the address. Returns the id of the account. */
@@ -141,17 +160,27 @@ export class Accounts {
     return rows.map(({ id }) => id);
   }
 
-  /** Deletes everything about the account. Its opponents keep their matches, without its name. */
+  /**
+   * Deletes everything about the account. Its opponents keep their matches, without its name. A
+   * suspension continues for the email address, of which only a hash stays until it ends.
+   */
   async delete(userId: string): Promise<void> {
     await this.#db.transaction(async (tx) => {
       // Taking a seat needs this row too, so no match can begin before the account is gone.
-      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
+      const [user] = await tx.select().from(users).where(eq(users.id, userId)).for('update');
       const [row] = await tx
         .select({ n: count() })
         .from(matchPlayers)
         .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
         .where(and(eq(matchPlayers.userId, userId), inArray(matches.status, [...UNFINISHED])));
       if (row && row.n > 0) throw new AppError('inMatch');
+      if (user?.suspendedUntil && user.suspendedUntil > new Date()) {
+        const until = user.suspendedUntil;
+        await tx
+          .insert(suspendedEmails)
+          .values({ emailHash: hashToken(user.email), until })
+          .onConflictDoUpdate({ target: suspendedEmails.emailHash, set: { until } });
+      }
       await tx.delete(users).where(eq(users.id, userId));
     });
   }
@@ -161,6 +190,7 @@ export class Accounts {
     const now = new Date();
     await this.#db.delete(sessions).where(lt(sessions.expiresAt, now));
     await this.#db.delete(emailTokens).where(lt(emailTokens.expiresAt, now));
+    await this.#db.delete(suspendedEmails).where(lt(suspendedEmails.until, now));
     await this.#db
       .delete(users)
       .where(

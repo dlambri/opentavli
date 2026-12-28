@@ -2,7 +2,7 @@ import { isStandardRules, type OpenMatch, type Opponent, type Pairing } from '@o
 import { DEFAULT_CONFIG, type MatchFormat } from '@opentavli/rules';
 import type { Redis } from 'ioredis';
 import { AppError } from '../errors.ts';
-import { idsOf, type Identity, type Viewer } from '../sessions.ts';
+import { identityOf, idsOf, type Identity, type Viewer } from '../sessions.ts';
 import type { OpenInvitation } from './live-match.ts';
 import type { MatchService } from './match-service.ts';
 
@@ -77,7 +77,10 @@ export class Lobby {
 
   async list(viewer: Viewer): Promise<OpenMatch[]> {
     const ids = idsOf(viewer);
-    return (await this.#store.all()).map((entry) => {
+    const identity = identityOf(viewer);
+    const blocked = identity ? await this.#service.blocked(identity) : [];
+    const entries = (await this.#store.all()).filter(({ hostId }) => !blocked.includes(hostId));
+    return entries.map((entry) => {
       const { id, format, clock, rated, standardRules, host, hostId } = entry;
       return { id, format, clock, rated, standardRules, host, own: ids.includes(hostId) };
     });
@@ -107,13 +110,15 @@ export class Lobby {
     await this.#service.checkFailures(identity);
     await this.withdrawOwn(viewer);
     const ids = idsOf(viewer);
+    const blocked = await this.#service.blocked(identity);
     const candidates = (await this.#store.all()).filter(
       (entry) =>
         entry.standardRules &&
         entry.rated === terms.rated &&
         entry.clock === terms.clock &&
         formatKey(entry.format) === formatKey(terms.format) &&
-        !ids.includes(entry.hostId),
+        !ids.includes(entry.hostId) &&
+        !blocked.includes(entry.hostId),
     );
     if (terms.rated) {
       const own = await this.#service.ratingOf(identity, terms.format);

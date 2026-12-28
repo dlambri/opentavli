@@ -21,12 +21,17 @@ import { registerAccountRoutes } from './accounts/account-routes.ts';
 import { Accounts } from './accounts/accounts.ts';
 import type { Mailer } from './accounts/mail.ts';
 import { Profiles } from './accounts/profiles.ts';
+import { registerCommunityRoutes } from './community/community-routes.ts';
+import { Social } from './community/social.ts';
 import { AppError, safeError } from './errors.ts';
 import { registerMatchRoutes } from './match-routes.ts';
 import { Lobby, LobbyStore } from './matches/lobby.ts';
 import { MatchService } from './matches/match-service.ts';
 import { MatchStore } from './matches/match-store.ts';
+import { Moderation } from './moderation/moderation.ts';
+import { Signals } from './moderation/signals.ts';
 import { Sessions } from './sessions.ts';
+import { Tournaments } from './tournaments/tournaments.ts';
 
 export interface AppOptions {
   logLevel: string;
@@ -43,12 +48,18 @@ export interface AppOptions {
   seedTimeoutMs?: number;
   joinsPerMinute?: number;
   messagesPerSecond?: number;
+  changesPerMinute?: number;
+  reportsPerHour?: number;
+  /** How often free players of tournaments get opponents. */
+  pairingMs?: number;
   clockFor?: (preset: ClockPreset, format: MatchFormat) => ClockSettings;
 }
 
 /** How often the server notes that it is running. A crash costs players at most this much time. */
 const ALIVE_MS = 2000;
 const RETRY_MS = 2000;
+/** How often to look for rated matches that were not compared with the engine yet. */
+const SIGNALS_MS = 10_000;
 const CLEAN_UP_MS = 60 * 60 * 1000;
 
 async function check(probe: () => Promise<unknown>, timeoutMs: number): Promise<DependencyStatus> {
@@ -105,6 +116,16 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     },
   });
 
+  const tournaments = new Tournaments({ db, service, onError });
+  const signals = new Signals(db, onError);
+  const moderation = new Moderation({
+    db,
+    onSuspend: async (userId) => {
+      await tournaments.leaveAll(userId);
+      await service.forfeitAll(userId);
+    },
+  });
+
   let prepared = false;
   let closing = false;
   const timers: NodeJS.Timeout[] = [];
@@ -127,6 +148,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         service.heartbeat().catch(onError);
       }, ALIVE_MS),
       setInterval(() => void service.sweep(), HEARTBEAT_MS / 2),
+      setInterval(() => void tournaments.pair(), options.pairingMs ?? 2000),
+      setInterval(() => void signals.run(), SIGNALS_MS),
       setInterval(() => {
         accounts.cleanUp().catch(onError);
       }, CLEAN_UP_MS),
@@ -142,6 +165,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     // A database that hangs must not keep the server from stopping.
     await check(() => preparing ?? Promise.resolve(), probeTimeoutMs);
     timers.forEach(clearTimeout);
+    await check(() => tournaments.close(), probeTimeoutMs);
+    await check(() => signals.close(), probeTimeoutMs);
     await service.close();
     await check(() => accounts.close(), probeTimeoutMs);
     if (prepared) await service.heartbeat().catch(onError);
@@ -205,6 +230,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     service,
     attemptsPerMinute: options.attemptsPerMinute ?? 20,
     mailsPerHour: options.mailsPerHour ?? 30,
+  });
+
+  registerCommunityRoutes(app, {
+    social: new Social(db),
+    tournaments,
+    moderation,
+    sessions,
+    changesPerMinute: options.changesPerMinute ?? 60,
+    reportsPerHour: options.reportsPerHour ?? 20,
   });
 
   return app;

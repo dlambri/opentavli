@@ -4,6 +4,7 @@ import {
   createMatchSchema,
   matchIdSchema,
   pairingSchema,
+  type LiveMatchInfo,
   type MatchInfo,
   type MatchRecord,
   type OpenMatch,
@@ -66,6 +67,10 @@ export function registerMatchRoutes(app: FastifyInstance, options: Options): voi
     return { id: await lobby.pair(identity, viewer, terms) };
   });
 
+  app.get('/api/live', async (): Promise<{ matches: LiveMatchInfo[] }> => ({
+    matches: await service.watchable(),
+  }));
+
   app.get('/api/matches/:id', async (request: MatchRequest, reply): Promise<MatchInfo> => {
     const match = await service.get(idOf(request));
     return match.info(match.slotOf(idsOf(await sessions.find(request, reply))));
@@ -104,7 +109,7 @@ export function registerMatchRoutes(app: FastifyInstance, options: Options): voi
     return record;
   });
 
-  const seats = new WeakMap<FastifyRequest, { match: LiveMatch; slot: Player }>();
+  const seats = new WeakMap<FastifyRequest, { match: LiveMatch; slot: Player | null }>();
   app.get(
     '/api/matches/:id/socket',
     {
@@ -113,7 +118,7 @@ export function registerMatchRoutes(app: FastifyInstance, options: Options): voi
         const viewer = await sessions.find(request);
         const match = await service.get(idOf(request));
         const slot = match.slotOf(idsOf(viewer));
-        if (slot === null) throw new AppError('notAllowed');
+        if (slot === null && !match.canBeWatched()) throw new AppError('notAllowed');
         seats.set(request, { match, slot });
       },
     },
@@ -128,7 +133,7 @@ export function registerMatchRoutes(app: FastifyInstance, options: Options): voi
 function serveSocket(
   socket: WebSocket,
   match: LiveMatch,
-  slot: Player,
+  slot: Player | null,
   request: FastifyRequest,
   messagesPerSecond: number,
 ): void {
@@ -160,7 +165,8 @@ function serveSocket(
     } catch {
       parsed = null;
     }
-    if (!parsed?.success || !allowed()) {
+    // Someone who watches has nothing to say.
+    if (slot === null || !parsed?.success || !allowed()) {
       socket.close(CLOSE_POLICY);
       return;
     }
