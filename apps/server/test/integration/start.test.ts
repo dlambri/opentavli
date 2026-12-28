@@ -2,6 +2,7 @@ import { commitSeed } from '@opentavli/dice';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import {
+  clearRedis,
   createDatabase,
   GAME,
   Guest,
@@ -16,6 +17,7 @@ import {
 let database: Awaited<ReturnType<typeof createDatabase>>;
 let server: TestServer;
 beforeAll(async () => {
+  await clearRedis(2);
   database = await createDatabase();
   server = await startServer(database.url, 2, {
     seedTimeoutMs: 300,

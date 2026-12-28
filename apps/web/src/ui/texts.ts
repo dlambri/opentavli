@@ -1,6 +1,6 @@
-import type { ClockSettings, ErrorCode } from '@opentavli/protocol';
+import type { ClockSettings, ErrorCode, Opponent } from '@opentavli/protocol';
 import type { MatchFormat, RuleConfig, Variant } from '@opentavli/rules';
-import { variantName, type Messages, type TextKey } from '../i18n.ts';
+import { variantName, type Locale, type Messages, type TextKey } from '../i18n.ts';
 import type { DiceProblem } from '../online/dice-check.ts';
 
 export const RULE_KEYS = [
@@ -31,6 +31,13 @@ export function describeFormat(t: Messages, format: MatchFormat): string {
   return `${name}, ${length}`;
 }
 
+/** The name of an opponent, for places that only take plain text. */
+export const opponentName = (t: Messages, { kind, name }: Opponent): string =>
+  name ?? (kind === 'guest' ? t.guest : t.deletedPlayer);
+
+export const formatDate = (locale: Locale, iso: string): string =>
+  new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(iso));
+
 export function formatTime(ms: number): string {
   const seconds = Math.ceil(Math.max(0, ms) / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -47,6 +54,13 @@ const ERRORS: Record<ErrorCode, TextKey> = {
   notAllowed: 'errorNotAllowed',
   tooMany: 'errorTooMany',
   unavailable: 'errorUnavailable',
+  signIn: 'errorSignIn',
+  wrongLogin: 'errorWrongLogin',
+  confirmEmail: 'errorConfirmEmail',
+  nameTaken: 'errorNameTaken',
+  badLink: 'errorBadLink',
+  noPlayer: 'errorNoPlayer',
+  inMatch: 'errorInMatch',
 };
 export const describeError = (t: Messages, code: ErrorCode): string => t[ERRORS[code]];
 

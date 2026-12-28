@@ -2,11 +2,16 @@ import { APP_NAME, SOURCE_URL } from '@opentavli/protocol';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useGame } from '../game/store.ts';
-import { catalogs, LocaleContext } from '../i18n.ts';
+import { catalogs, LocaleContext, useMessages } from '../i18n.ts';
 import { errorCode } from '../online/api.ts';
-import { useRoute } from '../router.ts';
+import { playerPath, useRoute } from '../router.ts';
 import { useSettings } from '../settings.ts';
+import { useAccount } from './account.ts';
+import { AccountPage } from './AccountPage.tsx';
+import { ConfirmPage, ForgotPage, ResetPage, SignInPage, SignUpPage } from './SignInPages.tsx';
 import { Link } from './Link.tsx';
+import { LobbyPage } from './LobbyPage.tsx';
+import { ProfilePage } from './ProfilePage.tsx';
 import { LocalMatch } from './LocalMatch.tsx';
 import { MatchPage } from './MatchPage.tsx';
 import { Message } from './Message.tsx';
@@ -35,9 +40,40 @@ function Page() {
       return <MatchPage key={route.id} id={route.id} />;
     case 'verify':
       return <VerifyPage key={route.id} id={route.id} />;
+    case 'lobby':
+      return <LobbyPage />;
+    case 'signIn':
+      return <SignInPage />;
+    case 'signUp':
+      return <SignUpPage />;
+    case 'confirm':
+      return <ConfirmPage />;
+    case 'forgot':
+      return <ForgotPage />;
+    case 'reset':
+      return <ResetPage />;
+    case 'account':
+      return <AccountPage />;
+    case 'player':
+      return <ProfilePage key={route.name} name={route.name} />;
     case 'notFound':
       return <Message text={t.notFoundPage} />;
   }
+}
+
+function Navigation() {
+  const t = useMessages();
+  const { data: account, isPending } = useAccount();
+  return (
+    <nav>
+      <Link to="/lobby">{t.lobby}</Link>
+      {account ? (
+        <Link to={playerPath(account.name)}>{account.name}</Link>
+      ) : (
+        !isPending && <Link to="/sign-in">{t.signIn}</Link>
+      )}
+    </nav>
+  );
 }
 
 export function App() {
@@ -59,6 +95,7 @@ export function App() {
           <h1>
             <Link to="/">{APP_NAME}</Link>
           </h1>
+          <Navigation />
           <button
             type="button"
             onClick={() => {

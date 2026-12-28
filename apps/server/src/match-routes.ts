@@ -3,19 +3,23 @@ import {
   clientMessageSchema,
   createMatchSchema,
   matchIdSchema,
+  pairingSchema,
   type MatchInfo,
+  type OpenMatch,
   type Transcript,
 } from '@opentavli/protocol';
 import type { Player } from '@opentavli/rules';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { AppError } from './errors.ts';
 import type { Connection, LiveMatch } from './matches/live-match.ts';
+import type { Lobby } from './matches/lobby.ts';
 import type { MatchService } from './matches/match-service.ts';
-import type { GuestSessions } from './sessions.ts';
+import { idsOf, type Sessions } from './sessions.ts';
 
 interface Options {
   service: MatchService;
-  sessions: GuestSessions;
+  lobby: Lobby;
+  sessions: Sessions;
   /** Requests per minute and address that create or join matches. */
   joinsPerMinute: number;
   /** Messages per second and connection, on average. */
@@ -33,7 +37,7 @@ const CLOSE_RESTART = 1012;
 const MAX_BUFFERED_BYTES = 1_000_000;
 
 export function registerMatchRoutes(app: FastifyInstance, options: Options): void {
-  const { service, sessions, joinsPerMinute, messagesPerSecond } = options;
+  const { service, lobby, sessions, joinsPerMinute, messagesPerSecond } = options;
   const limited = { config: { rateLimit: { max: joinsPerMinute, timeWindow: 60_000 } } };
   const idOf = (request: MatchRequest): string => {
     const id = matchIdSchema.safeParse(request.params.id);
@@ -43,38 +47,48 @@ export function registerMatchRoutes(app: FastifyInstance, options: Options): voi
 
   app.post('/api/matches', limited, async (request, reply): Promise<{ id: string }> => {
     const body = createMatchSchema.parse(request.body);
-    const guestId = await sessions.findOrCreate(request, reply);
-    const id = await service.create(guestId, body);
-    if (id === null) throw new AppError('unavailable');
+    const [identity, viewer] = await sessions.identify(request, reply);
+    if (body.lobby) await lobby.withdrawOwn(viewer);
+    const id = await service.create(identity, body);
     void reply.code(201);
     return { id };
   });
 
+  app.get('/api/lobby', async (request): Promise<{ matches: OpenMatch[] }> => ({
+    matches: await lobby.list(await sessions.find(request)),
+  }));
+
+  /** Quick pairing: seats the person in a match that waits, or in a new one that others can join. */
+  app.post('/api/lobby/pair', limited, async (request, reply): Promise<{ id: string }> => {
+    const terms = pairingSchema.parse(request.body);
+    const [identity, viewer] = await sessions.identify(request, reply);
+    return { id: await lobby.pair(identity, viewer, terms) };
+  });
+
   app.get('/api/matches/:id', async (request: MatchRequest, reply): Promise<MatchInfo> => {
     const match = await service.get(idOf(request));
-    return match.info(match.slotOf(await sessions.find(request, reply)));
+    return match.info(match.slotOf(idsOf(await sessions.find(request, reply))));
   });
 
   app.post('/api/matches/:id/join', limited, async (request: MatchRequest, reply) => {
     const id = idOf(request);
     await service.get(id);
-    const guestId = await sessions.findOrCreate(request, reply);
-    const match = await service.join(id, guestId);
-    return match.info(match.slotOf(guestId));
+    const [identity, viewer] = await sessions.identify(request, reply);
+    const match = await service.join(id, identity, viewer);
+    await lobby.withdrawOwn(viewer, id);
+    return match.info(match.slotOf(idsOf(viewer)));
   });
 
   app.post('/api/matches/:id/cancel', async (request: MatchRequest) => {
     const match = await service.get(idOf(request));
-    const slot = match.slotOf(await sessions.find(request));
+    const slot = match.slotOf(idsOf(await sessions.find(request)));
     if (slot === null) throw new AppError('notAllowed');
     await match.cancelInvitation();
     return match.info(slot);
   });
 
   app.post('/api/matches/:id/rematch', limited, async (request: MatchRequest) => {
-    const guestId = await sessions.find(request);
-    if (guestId === null) throw new AppError('notAllowed');
-    return { id: await service.rematch(idOf(request), guestId) };
+    return { id: await service.rematch(idOf(request), await sessions.find(request)) };
   });
 
   app.get('/api/matches/:id/transcript', async (request: MatchRequest): Promise<Transcript> => {
@@ -89,9 +103,9 @@ export function registerMatchRoutes(app: FastifyInstance, options: Options): voi
     {
       websocket: true,
       preValidation: async (request: MatchRequest) => {
-        const guestId = await sessions.find(request);
+        const viewer = await sessions.find(request);
         const match = await service.get(idOf(request));
-        const slot = match.slotOf(guestId);
+        const slot = match.slotOf(idsOf(viewer));
         if (slot === null) throw new AppError('notAllowed');
         seats.set(request, { match, slot });
       },

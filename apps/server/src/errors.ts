@@ -8,6 +8,13 @@ const STATUS: Record<ErrorCode, number> = {
   closed: 410,
   tooMany: 429,
   unavailable: 503,
+  signIn: 401,
+  wrongLogin: 401,
+  confirmEmail: 403,
+  nameTaken: 409,
+  badLink: 410,
+  noPlayer: 404,
+  inMatch: 409,
 };
 
 /** An expected failure that is reported to the client by its code. */

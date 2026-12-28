@@ -1,12 +1,32 @@
-import type { ClockPreset, ClockSettings, MatchStatus } from '@opentavli/protocol';
+import type {
+  ClockPreset,
+  ClockSettings,
+  MatchStatus,
+  Opponent,
+  Rating,
+  RatingCategory,
+  RatingChange,
+} from '@opentavli/protocol';
 import type { MatchFormat, Player, RuleConfig } from '@opentavli/rules';
 import { and, asc, count, eq, gt, inArray, sql } from 'drizzle-orm';
-import type { Database } from '../db/database.ts';
-import { matchActions, matches, matchPlayers, serverState } from '../db/schema.ts';
+import type { Database, Transaction } from '../db/database.ts';
+import {
+  matchActions,
+  matches,
+  matchPlayers,
+  ratingChanges,
+  ratings,
+  serverState,
+  users,
+} from '../db/schema.ts';
+import { applyRatings, viewRating } from '../ratings/rating-store.ts';
+import type { Identity } from '../sessions.ts';
 import type { LogEntry } from './match-state.ts';
 
 export interface StoredPlayer {
-  guestId: string;
+  /** The id of the guest or the account, or null after the account has been deleted. */
+  playerId: string | null;
+  view: Opponent;
   seedHash: string | null;
   seed: string | null;
 }
@@ -16,6 +36,9 @@ export interface StoredMatch {
   status: MatchStatus;
   format: MatchFormat;
   config: RuleConfig;
+  category: RatingCategory;
+  rated: boolean;
+  lobby: boolean;
   clock: ClockPreset;
   clockSettings: ClockSettings;
   rulesVersion: number;
@@ -26,18 +49,89 @@ export interface StoredMatch {
   /** By slot. The second player is missing while the match waits for one. */
   players: StoredPlayer[];
   log: LogEntry[];
+  ratingChanges: [RatingChange, RatingChange] | null;
   rematch: { id: string; by: Player } | null;
+}
+
+/** How a match ended, as it is written with the last action. */
+export interface Outcome {
+  winner: Player | null;
+  scores: readonly [number, number];
+  endedBy: 'play' | 'resignation' | 'timeout';
 }
 
 export type NewMatch = Omit<
   StoredMatch,
-  'status' | 'serverSeed' | 'serverHash' | 'createdAt' | 'players' | 'log' | 'rematch'
+  | 'status'
+  | 'category'
+  | 'serverSeed'
+  | 'serverHash'
+  | 'createdAt'
+  | 'players'
+  | 'log'
+  | 'ratingChanges'
+  | 'rematch'
 > & {
-  guestId: string;
+  host: Identity;
   rematchOf: string | null;
 };
 
 const LIVE: MatchStatus[] = ['committing', 'revealing', 'playing'];
+
+export function viewOpponent(player: {
+  guestId: string | null;
+  name: string | null;
+  rating: Rating | null;
+}): Opponent {
+  const { guestId, name, rating } = player;
+  if (name !== null) return { kind: 'account', name, rating };
+  return { kind: guestId === null ? 'deleted' : 'guest', name: null, rating: null };
+}
+
+const seatOf = ({ kind, id }: Identity) => (kind === 'guest' ? { guestId: id } : { userId: id });
+const isSeat = (identity: Identity) =>
+  eq(identity.kind === 'guest' ? matchPlayers.guestId : matchPlayers.userId, identity.id);
+
+/** The players by slot, with their names and ratings. */
+async function loadPlayers(tx: Transaction, id: string) {
+  const rows = await tx
+    .select({ player: matchPlayers, name: users.name, rating: ratings, change: ratingChanges })
+    .from(matchPlayers)
+    .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+    .leftJoin(users, eq(users.id, matchPlayers.userId))
+    .leftJoin(
+      ratings,
+      and(eq(ratings.userId, matchPlayers.userId), eq(ratings.category, matches.category)),
+    )
+    .leftJoin(
+      ratingChanges,
+      and(
+        eq(ratingChanges.matchId, matchPlayers.matchId),
+        eq(ratingChanges.slot, matchPlayers.slot),
+      ),
+    )
+    .where(eq(matchPlayers.matchId, id))
+    .orderBy(asc(matchPlayers.slot));
+  const players = rows.map(({ player, name, rating, change }): StoredPlayer => {
+    const { guestId, userId, seedHash, seed } = player;
+    // After a rated match, the rating that the player had in it.
+    const shown = change
+      ? { value: Math.round(change.before), provisional: change.provisional }
+      : viewRating(rating ?? undefined);
+    return {
+      playerId: userId ?? guestId,
+      view: viewOpponent({ guestId, name, rating: shown }),
+      seedHash,
+      seed,
+    };
+  });
+  const [first, second] = rows.map(
+    ({ change }) =>
+      change && { before: Math.round(change.before), after: Math.round(change.after) },
+  );
+  const changes: StoredMatch['ratingChanges'] = first && second ? [first, second] : null;
+  return { players, ratingChanges: changes };
+}
 
 /** All reading and writing of matches. Each method is one transaction. */
 export class MatchStore {
@@ -48,7 +142,7 @@ export class MatchStore {
   }
 
   /** Returns false if the old match already has a rematch. */
-  async create({ guestId, ...match }: NewMatch): Promise<boolean> {
+  async create({ host, ...match }: NewMatch): Promise<boolean> {
     return this.#db.transaction(async (tx) => {
       const created = await tx
         .insert(matches)
@@ -56,7 +150,7 @@ export class MatchStore {
         .onConflictDoNothing({ target: matches.rematchOf })
         .returning({ id: matches.id });
       if (created.length === 0) return false;
-      await tx.insert(matchPlayers).values({ matchId: match.id, slot: 0, guestId });
+      await tx.insert(matchPlayers).values({ matchId: match.id, slot: 0, ...seatOf(host) });
       return true;
     });
   }
@@ -67,18 +161,18 @@ export class MatchStore {
       async (tx) => {
         const [match] = await tx.select().from(matches).where(eq(matches.id, id));
         if (!match) return null;
-        const players = await tx
-          .select()
-          .from(matchPlayers)
-          .where(eq(matchPlayers.matchId, id))
-          .orderBy(asc(matchPlayers.slot));
+        const { players, ratingChanges: changes } = await loadPlayers(tx, id);
         const log = await tx
           .select()
           .from(matchActions)
           .where(eq(matchActions.matchId, id))
           .orderBy(asc(matchActions.seq));
         const [next] = await tx
-          .select({ id: matches.id, guestId: matchPlayers.guestId })
+          .select({
+            id: matches.id,
+            guestId: matchPlayers.guestId,
+            userId: matchPlayers.userId,
+          })
           .from(matches)
           .innerJoin(
             matchPlayers,
@@ -87,9 +181,15 @@ export class MatchStore {
           .where(eq(matches.rematchOf, id));
         return {
           ...match,
-          players: players.map(({ guestId, seedHash, seed }) => ({ guestId, seedHash, seed })),
+          players,
+          ratingChanges: changes,
           log: log.map(({ key, at, action }) => ({ key, at, action })),
-          rematch: next ? { id: next.id, by: next.guestId === players[0]?.guestId ? 0 : 1 } : null,
+          rematch: next
+            ? {
+                id: next.id,
+                by: (next.userId ?? next.guestId) === players[0]?.playerId ? 0 : 1,
+              }
+            : null,
         };
       },
       { isolationLevel: 'repeatable read', accessMode: 'read only' },
@@ -97,13 +197,19 @@ export class MatchStore {
   }
 
   /** Seats the second player and fixes the server's seed. */
-  async join(id: string, guestId: string, serverSeed: string, serverHash: string): Promise<void> {
-    await this.#db.transaction(async (tx) => {
-      await tx.insert(matchPlayers).values({ matchId: id, slot: 1, guestId });
+  async join(
+    id: string,
+    visitor: Identity,
+    serverSeed: string,
+    serverHash: string,
+  ): Promise<StoredPlayer[]> {
+    return this.#db.transaction(async (tx) => {
+      await tx.insert(matchPlayers).values({ matchId: id, slot: 1, ...seatOf(visitor) });
       await tx
         .update(matches)
         .set({ status: 'committing', serverSeed, serverHash })
         .where(eq(matches.id, id));
+      return (await loadPlayers(tx, id)).players;
     });
   }
 
@@ -135,23 +241,45 @@ export class MatchStore {
     });
   }
 
-  /** Fails if another process has already written an action with the same number. */
+  /**
+   * Writes new actions. The last ones come with the outcome, which also updates the ratings, all
+   * or nothing. Fails if an action with the same number exists or the match has finished already.
+   */
   async append(
     id: string,
     firstSeq: number,
     entries: LogEntry[],
-    finished: boolean,
-  ): Promise<void> {
-    await this.#db.transaction(async (tx) => {
+    outcome: Outcome | null,
+  ): Promise<StoredMatch['ratingChanges']> {
+    return this.#db.transaction(async (tx) => {
       await tx
         .insert(matchActions)
         .values(entries.map((entry, i) => ({ ...entry, seq: firstSeq + i, matchId: id })));
-      if (finished) {
-        await tx
-          .update(matches)
-          .set({ status: 'finished', endedAt: sql`now()` })
-          .where(eq(matches.id, id));
-      }
+      if (!outcome) return null;
+      const { winner, scores, endedBy } = outcome;
+      const [match] = await tx
+        .update(matches)
+        .set({
+          status: 'finished',
+          endedAt: sql`now()`,
+          winner,
+          scores: [scores[0], scores[1]],
+          endedBy,
+        })
+        .where(and(eq(matches.id, id), eq(matches.status, 'playing')))
+        .returning({ rated: matches.rated, category: matches.category });
+      if (!match) throw new Error('The match is not being played');
+      if (!match.rated) return null;
+      const seats = await tx
+        .select({ userId: matchPlayers.userId })
+        .from(matchPlayers)
+        .where(eq(matchPlayers.matchId, id))
+        .orderBy(asc(matchPlayers.slot));
+      const [first, second] = seats;
+      if (!first?.userId || !second?.userId) throw new Error('A rated match needs two accounts');
+      const userIds = [first.userId, second.userId] as const;
+      await applyRatings(tx, { matchId: id, category: match.category, userIds, winner });
+      return (await loadPlayers(tx, id)).ratingChanges;
     });
   }
 
@@ -170,12 +298,20 @@ export class MatchStore {
     });
   }
 
-  async seedFailuresSince(guestId: string, since: Date): Promise<number> {
+  async seedFailuresSince(identity: Identity, since: Date): Promise<number> {
     const [row] = await this.#db
       .select({ n: count() })
       .from(matchPlayers)
-      .where(and(eq(matchPlayers.guestId, guestId), gt(matchPlayers.seedFailedAt, since)));
+      .where(and(isSeat(identity), gt(matchPlayers.seedFailedAt, since)));
     return row?.n ?? 0;
+  }
+
+  async rating(userId: string, category: RatingCategory): Promise<number> {
+    const [row] = await this.#db
+      .select()
+      .from(ratings)
+      .where(and(eq(ratings.userId, userId), eq(ratings.category, category)));
+    return viewRating(row).value;
   }
 
   async liveIds(): Promise<string[]> {

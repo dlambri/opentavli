@@ -11,6 +11,7 @@ import type {
 } from '@opentavli/protocol';
 import { RulesError, type Dice, type PlayAction, type Player } from '@opentavli/rules';
 import { AppError } from '../errors.ts';
+import type { Identity } from '../sessions.ts';
 import {
   applyEntry,
   clockDeadline,
@@ -35,10 +36,22 @@ export interface LiveMatchOptions {
   onError: (error: unknown) => void;
   /** Called when this copy must not be used any more, because a write failed. */
   onAbandon: () => void;
+  /** Called when `openInvitation` may have changed. */
+  onInvitation: () => void;
 }
+
+/** A match in the lobby that can be joined now. */
+export type OpenInvitation = Pick<
+  StoredMatch,
+  'id' | 'format' | 'config' | 'clock' | 'rated' | 'players' | 'createdAt'
+>;
 
 /** How long an invitation can be accepted. */
 const INVITATION_MS = 24 * 60 * 60 * 1000;
+/** How long the host of a new match in the lobby may take to connect. */
+const ARRIVAL_MS = 10_000;
+/** How long the host of a match in the lobby may be away before it is withdrawn. */
+const ABSENCE_MS = 60_000;
 
 export function invitationExpired({ status, createdAt }: StoredMatch): boolean {
   return status === 'waiting' && Date.now() - createdAt.getTime() > INVITATION_MS;
@@ -61,6 +74,9 @@ export class LiveMatch {
   #timer: NodeJS.Timeout | undefined;
   #closed = false;
   #wasIdle = false;
+  /** When the host was last seen, or this copy was loaded. Null before the host has connected. */
+  #hostLeftAt: number | null = null;
+  readonly #loadedAt = Date.now();
 
   constructor(match: StoredMatch, options: LiveMatchOptions) {
     this.#match = match;
@@ -72,14 +88,20 @@ export class LiveMatch {
     this.#schedule();
   }
 
-  slotOf(guestId: string | null): Player | null {
-    const slot = this.#match.players.findIndex((player) => player.guestId === guestId);
-    return slot === 0 || slot === 1 ? slot : null;
+  /** The seat of someone with these ids, the most important first. */
+  slotOf(ids: readonly string[]): Player | null {
+    for (const id of ids) {
+      const slot = this.#match.players.findIndex((player) => player.playerId === id);
+      if (slot === 0 || slot === 1) return slot;
+    }
+    return null;
   }
 
   info(slot: Player | null): MatchInfo {
-    const { id, status, format, config, clock, clockSettings } = this.#match;
-    return { id, status, format, config, clock, clockSettings, slot };
+    const { id, status, format, config, clock, clockSettings, rated, lobby } = this.#match;
+    const [host = null, visitor = null] = this.#match.players.map(({ view }) => view);
+    const players: MatchInfo['players'] = [host, visitor];
+    return { id, status, format, config, clock, clockSettings, rated, lobby, slot, players };
   }
 
   /** The seeds and rolls of a finished match, or null before that. */
@@ -112,6 +134,25 @@ export class LiveMatch {
     };
   }
 
+  /** The match as the lobby lists it, or null if it is not open there. */
+  openInvitation(): OpenInvitation | null {
+    const { status, lobby, createdAt } = this.#match;
+    if (this.#closed || !lobby || status !== 'waiting') return null;
+    const arriving = this.#hostLeftAt === null && Date.now() - createdAt.getTime() < ARRIVAL_MS;
+    return arriving || this.#connections[0].size > 0 ? this.#match : null;
+  }
+
+  /** Withdraws a match from the lobby whose host has not come back. */
+  async withdrawIfAbandoned(): Promise<void> {
+    if (!this.#waitsInLobby() || this.#connections[0].size > 0) return;
+    if (Date.now() - (this.#hostLeftAt ?? this.#loadedAt) < ABSENCE_MS) return;
+    await this.cancelInvitation();
+  }
+
+  #waitsInLobby(): boolean {
+    return this.#match.lobby && this.#match.status === 'waiting';
+  }
+
   connect(slot: Player, connection: Connection): void {
     if (this.#closed) {
       connection.close();
@@ -120,26 +161,32 @@ export class LiveMatch {
     this.#connections[slot].add(connection);
     this.#broadcast({ type: 'presence', online: this.#online() });
     connection.send({ type: 'snapshot', match: this.#view(slot) });
+    if (this.#waitsInLobby()) this.#options.onInvitation();
   }
 
   disconnect(slot: Player, connection: Connection): void {
     if (!this.#connections[slot].delete(connection) || this.#closed) return;
     this.#broadcast({ type: 'presence', online: this.#online() });
+    if (slot === 0) this.#hostLeftAt = Date.now();
+    if (this.#waitsInLobby()) this.#options.onInvitation();
   }
 
   /** Seats the second player and starts the seed exchange. */
-  join(guestId: string): Promise<void> {
+  join(visitor: Identity): Promise<void> {
     return this.#enqueue(async () => {
-      if (this.slotOf(guestId) !== null) return;
+      if (this.slotOf([visitor.id]) !== null) return;
       if (this.#match.status === 'cancelled') throw new AppError('closed');
       if (this.#match.status !== 'waiting') throw new AppError('full');
       if (invitationExpired(this.#match)) throw new AppError('closed');
+      if (this.#match.lobby && !this.openInvitation()) throw new AppError('closed');
+      if (this.#match.rated && visitor.kind !== 'account') throw new AppError('signIn');
       const serverSeed = createSeed();
       const serverHash = commitSeed(serverSeed);
-      await this.#options.store.join(this.#match.id, guestId, serverSeed, serverHash);
-      const players = [...this.#match.players, { guestId, seedHash: null, seed: null }];
+      const { store } = this.#options;
+      const players = await store.join(this.#match.id, visitor, serverSeed, serverHash);
       this.#match = { ...this.#match, status: 'committing', serverSeed, serverHash, players };
       this.#changed();
+      if (this.#match.lobby) this.#options.onInvitation();
     });
   }
 
@@ -148,6 +195,7 @@ export class LiveMatch {
     return this.#enqueue(async () => {
       if (this.#match.status !== 'waiting') throw new AppError('closed');
       await this.#cancel([]);
+      if (this.#match.lobby) this.#options.onInvitation();
     });
   }
 
@@ -187,7 +235,11 @@ export class LiveMatch {
   /** Closes this copy if nobody has used it since the last call. Returns whether it did. */
   retire(): boolean {
     const { status } = this.#match;
-    const live = status === 'committing' || status === 'revealing' || status === 'playing';
+    const live =
+      status === 'committing' ||
+      status === 'revealing' ||
+      status === 'playing' ||
+      this.#waitsInLobby();
     const idle = !live && this.#connections[0].size + this.#connections[1].size === 0;
     if (idle && this.#wasIdle) this.#closed = true;
     this.#wasIdle = idle;
@@ -319,12 +371,15 @@ export class LiveMatch {
   async #append(given: LogEntry[]): Promise<void> {
     const seq = this.#match.log.length;
     const { entries, state } = this.#withFollowUps(this.#state, given, given[0]?.at ?? Date.now());
-    const finished = state.play.phase === 'matchOver';
-    await this.#options.store.append(this.#match.id, seq, entries, finished);
+    const { match, endedBy } = state.play;
+    const outcome =
+      match?.over && endedBy ? { winner: match.winner, scores: match.scores, endedBy } : null;
+    const changes = await this.#options.store.append(this.#match.id, seq, entries, outcome);
     this.#state = state;
     this.#match = {
       ...this.#match,
-      status: finished ? 'finished' : 'playing',
+      status: outcome ? 'finished' : 'playing',
+      ratingChanges: changes,
       log: [...this.#match.log, ...entries],
     };
     this.#schedule();
@@ -334,7 +389,7 @@ export class LiveMatch {
       actions: entries.map((entry) => entry.action),
       time: viewClock(state.clock, Date.now()),
     });
-    if (finished) this.#changed();
+    if (outcome) this.#changed();
   }
 
   async #timeout(): Promise<void> {
@@ -432,6 +487,7 @@ export class LiveMatch {
       time: viewClock(this.#state.clock, Date.now()),
       online: this.#online(),
       transcript: this.transcript(),
+      ratingChanges: this.#match.ratingChanges,
       rematch,
     };
   }

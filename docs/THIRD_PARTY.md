@@ -66,6 +66,7 @@ containers and are not distributed with this project.
 | json-schema-traverse | 1.0.0 | MIT |
 | light-my-request | 6.8.4 | BSD-3-Clause |
 | ms | 2.1.3 | MIT |
+| nodemailer | 11.4.1 | MIT-0 |
 | on-exit-leak-free | 2.1.2 | MIT |
 | once | 1.4.0 | ISC |
 | pg | 8.23.1 | MIT |
@@ -170,6 +171,7 @@ containers and are not distributed with this project.
 | @types/deep-eql | 4.0.2 | MIT |
 | @types/estree | 1.0.11 | MIT |
 | @types/json-schema | 7.0.15 | MIT |
+| @types/nodemailer | 8.0.2 | MIT |
 | @types/react-dom | 19.3.0 | MIT |
 | @types/ws | 8.18.2 | MIT |
 | @typescript-eslint/eslint-plugin | 8.77.0 | MIT |

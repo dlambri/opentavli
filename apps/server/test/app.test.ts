@@ -21,6 +21,7 @@ describe('without its services', () => {
       redis: { ping: probe, defineCommand: () => undefined } as unknown as Redis,
       cookieSecret: 'x'.repeat(32),
       origins: ['http://web.test'],
+      mailer: { send: down },
       probeTimeoutMs: 20,
     });
     return app;

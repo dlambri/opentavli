@@ -4,6 +4,7 @@ import { DEFAULT_CONFIG } from '@opentavli/rules';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  clearRedis,
   createDatabase,
   GAME,
   mover,
@@ -18,6 +19,7 @@ import {
 let database: Awaited<ReturnType<typeof createDatabase>>;
 let server: TestServer;
 beforeAll(async () => {
+  await clearRedis(1);
   database = await createDatabase();
   server = await startServer(database.url, 1);
 });

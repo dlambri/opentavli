@@ -23,6 +23,7 @@ import type { AddressInfo } from 'node:net';
 import { Writable } from 'node:stream';
 import pg from 'pg';
 import WebSocket from 'ws';
+import type { Mail } from '../../src/accounts/mail.ts';
 import { buildApp, type AppOptions } from '../../src/app.ts';
 import { loadConfig } from '../../src/config.ts';
 
@@ -33,10 +34,22 @@ const config = loadConfig(process.env);
  * Each test file counts its requests in a Redis database of its own. Otherwise the rate limits of
  * one file, or of a running development server, would stop another.
  */
-export function redisUrl(index: 1 | 2 | 3): string {
+type RedisIndex = 1 | 2 | 3 | 4 | 5;
+
+export function redisUrl(index: RedisIndex): string {
   const url = new URL(config.REDIS_URL);
   url.pathname = String(index);
   return url.href;
+}
+
+/**
+ * Forgets what an earlier run counted. Some limits last an hour, and the tests use the same email
+ * addresses every time.
+ */
+export async function clearRedis(index: RedisIndex): Promise<void> {
+  const redis = new Redis(redisUrl(index));
+  await redis.flushdb();
+  redis.disconnect();
 }
 
 export const FAST_CLOCK: ClockSettings = { bankMs: 60_000, delayMs: 5000, pauseMs: 0 };
@@ -70,17 +83,19 @@ export interface TestServer {
   pool: pg.Pool;
   url: string;
   logs: string[];
+  mails: Mail[];
   stop: () => Promise<void>;
 }
 
 export async function startServer(
   databaseUrl: string,
-  redisIndex: 1 | 2 | 3,
+  redisIndex: RedisIndex,
   options: Partial<AppOptions> = {},
 ): Promise<TestServer> {
   const pool = new pg.Pool({ connectionString: databaseUrl });
   const redis = new Redis(redisUrl(redisIndex));
   const logs: string[] = [];
+  const mails: Mail[] = [];
   const logStream = new Writable({
     write: (chunk: Buffer, _encoding, done) => {
       logs.push(chunk.toString());
@@ -94,6 +109,14 @@ export async function startServer(
     redis,
     cookieSecret: config.COOKIE_SECRET,
     origins: [ORIGIN],
+    mailer: {
+      send: (mail) => {
+        mails.push(mail);
+        return Promise.resolve();
+      },
+    },
+    mailsPerHour: 100_000,
+    attemptsPerMinute: 100_000,
     joinsPerMinute: 100_000,
     messagesPerSecond: 1000,
     clockFor: () => FAST_CLOCK,
@@ -107,6 +130,7 @@ export async function startServer(
     pool,
     url,
     logs,
+    mails,
     stop: async () => {
       await app.close();
       redis.disconnect();
@@ -119,12 +143,15 @@ export const GAME: CreateMatch = {
   format: { type: 'game', variant: 'portes' },
   config: DEFAULT_CONFIG,
   clock: 'blitz',
+  rated: false,
+  lobby: false,
 };
 
 /** A guest's browser: keeps its cookie and follows one match like the web client. */
 export class Guest {
   url: string;
-  cookie: string | null = null;
+  /** The cookies by name, each as name=value. */
+  readonly cookies = new Map<string, string>();
   socket: WebSocket | undefined;
   readonly messages: ServerMessage[] = [];
   view: MatchView | undefined;
@@ -139,8 +166,20 @@ export class Guest {
     this.url = url;
   }
 
+  /** The guest cookie. */
+  get cookie(): string | null {
+    return this.cookies.get('guest') ?? null;
+  }
+  set cookie(cookie: string | null) {
+    if (cookie === null) this.cookies.delete('guest');
+    else this.cookies.set('guest', cookie);
+  }
+
   headers(origin = ORIGIN): Record<string, string> {
-    return { origin, ...(this.cookie !== null && { cookie: this.cookie }) };
+    return {
+      origin,
+      ...(this.cookies.size > 0 && { cookie: [...this.cookies.values()].join('; ') }),
+    };
   }
 
   async request(method: string, path: string, body?: unknown) {
@@ -152,8 +191,12 @@ export class Guest {
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
-    const [cookie] = response.headers.getSetCookie();
-    if (cookie !== undefined) this.cookie = cookie.split(';')[0] ?? null;
+    for (const header of response.headers.getSetCookie()) {
+      const [cookie = ''] = header.split(';');
+      const [name = '', value] = cookie.split('=');
+      if (value) this.cookies.set(name, cookie);
+      else this.cookies.delete(name);
+    }
     return { status: response.status, body: (await response.json()) as Record<string, unknown> };
   }
 
@@ -231,6 +274,30 @@ export class Guest {
   }
 }
 
+export const PASSWORD = 'correct horse battery';
+
+/** The secret in the latest email to an address. */
+export async function mailedToken(server: TestServer, email: string): Promise<string> {
+  const mail = await until('an email arrives', () => server.mails.findLast((m) => m.to === email));
+  return /#([0-9A-Za-z_-]{43})/.exec(mail.text)?.[1] ?? '';
+}
+
+/** A browser that is signed in to a new account. */
+export async function signedUp(server: TestServer, name: string): Promise<Guest> {
+  const member = new Guest(server.url);
+  const email = `${name}@example.org`.toLowerCase();
+  const details = { name, email, password: PASSWORD, locale: 'en' };
+  const { status } = await member.request('POST', '/api/account/sign-up', details);
+  if (status !== 202) throw new Error(`Could not sign up: ${status}`);
+  const token = await mailedToken(server, email);
+  const answer = await member.request('POST', '/api/account/confirm', {
+    token,
+    password: PASSWORD,
+  });
+  if (answer.status !== 200) throw new Error(`Could not confirm: ${answer.status}`);
+  return member;
+}
+
 export interface Pair {
   id: string;
   /** By slot. */
@@ -246,6 +313,18 @@ export async function seatPair(url: string, match = GAME, exchangesSeeds = true)
   await host.connect(id);
   await visitor.request('POST', `/api/matches/${id}/join`);
   await visitor.connect(id);
+  return { id, guests };
+}
+
+/** Seats these two in a new match and waits until it starts. */
+export async function startBetween(host: Guest, visitor: Guest, match: CreateMatch): Promise<Pair> {
+  const id = await host.create(match);
+  await host.connect(id);
+  const { status } = await visitor.request('POST', `/api/matches/${id}/join`);
+  if (status !== 200) throw new Error(`Could not join: ${status}`);
+  await visitor.connect(id);
+  const guests: [Guest, Guest] = [host, visitor];
+  await until('the match starts', () => guests.every((g) => g.view?.status === 'playing'));
   return { id, guests };
 }
 

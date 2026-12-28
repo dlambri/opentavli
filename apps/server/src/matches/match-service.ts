@@ -1,13 +1,22 @@
 import { DICE_PROTOCOL_VERSION } from '@opentavli/dice';
-import type { ClockPreset, ClockSettings, CreateMatch } from '@opentavli/protocol';
+import {
+  categoryOf,
+  isStandardRules,
+  type ClockPreset,
+  type ClockSettings,
+  type CreateMatch,
+} from '@opentavli/protocol';
 import { RULES_VERSION, RulesError, type MatchFormat } from '@opentavli/rules';
 import { randomInt } from 'node:crypto';
 import { AppError } from '../errors.ts';
+import { identityOf, idsOf, type Identity, type Viewer } from '../sessions.ts';
 import { invitationExpired, LiveMatch } from './live-match.ts';
+import type { LobbyStore } from './lobby.ts';
 import type { MatchStore } from './match-store.ts';
 
 export interface MatchServiceOptions {
   store: MatchStore;
+  lobby: LobbyStore;
   clockFor: (preset: ClockPreset, format: MatchFormat) => ClockSettings;
   seedTimeoutMs: number;
   onError: (error: unknown) => void;
@@ -48,19 +57,35 @@ export class MatchService {
     await store.markAlive(now);
   }
 
-  async create(guestId: string, request: CreateMatch, rematchOf: string | null = null) {
-    await this.#checkFailures(guestId);
+  async create(host: Identity, request: CreateMatch): Promise<string> {
+    const id = await this.#create(host, request, null);
+    if (id === null) throw new AppError('unavailable');
+    if (request.lobby) await this.#list(await this.get(id));
+    return id;
+  }
+
+  /** Returns null if the old match already has a rematch. */
+  async #create(
+    host: Identity,
+    request: CreateMatch,
+    rematchOf: string | null,
+  ): Promise<string | null> {
+    const { format, config, clock, rated, lobby } = request;
+    if (rated && host.kind !== 'account') throw new AppError('signIn');
+    if (rated && !isStandardRules(config)) throw new AppError('invalid');
+    await this.checkFailures(host);
     const id = createId();
-    const { format, config, clock } = request;
     const created = await this.#options.store.create({
       id,
       format,
       config,
+      rated,
+      lobby,
       clock,
       clockSettings: this.#options.clockFor(clock, format),
       rulesVersion: RULES_VERSION,
       diceVersion: DICE_PROTOCOL_VERSION,
-      guestId,
+      host,
       rematchOf,
     });
     return created ? id : null;
@@ -79,22 +104,38 @@ export class MatchService {
     }
   }
 
-  async join(id: string, guestId: string): Promise<LiveMatch> {
+  async join(id: string, visitor: Identity, viewer: Viewer): Promise<LiveMatch> {
     const match = await this.get(id);
-    if (match.slotOf(guestId) !== null) return match;
-    await this.#checkFailures(guestId);
-    await match.join(guestId);
+    if (match.slotOf(idsOf(viewer)) !== null) return match;
+    await this.checkFailures(visitor);
+    await match.join(visitor);
     return match;
   }
 
+  /** Withdraws invitations, except those that someone has just accepted. */
+  async withdraw(ids: readonly string[]): Promise<void> {
+    for (const id of ids) {
+      try {
+        await (await this.get(id)).cancelInvitation();
+      } catch (error) {
+        if (!(error instanceof AppError)) throw error;
+      }
+    }
+  }
+
+  async ratingOf({ id }: Identity, format: MatchFormat): Promise<number> {
+    return this.#options.store.rating(id, categoryOf(format));
+  }
+
   /** Offers a new match to the same opponent, or returns the one already offered. */
-  async rematch(id: string, guestId: string): Promise<string> {
+  async rematch(id: string, viewer: Viewer): Promise<string> {
     const match = await this.get(id);
-    const slot = match.slotOf(guestId);
-    if (slot === null) throw new AppError('notAllowed');
-    const { status, format, config, clock } = match.info(slot);
+    const slot = match.slotOf(idsOf(viewer));
+    const host = identityOf(viewer);
+    if (slot === null || !host) throw new AppError('notAllowed');
+    const { status, format, config, clock, rated } = match.info(slot);
     if (status !== 'finished') throw new AppError('invalid');
-    const created = await this.create(guestId, { format, config, clock }, id);
+    const created = await this.#create(host, { format, config, clock, rated, lobby: false }, id);
     if (created) {
       match.offerRematch({ id: created, by: slot });
       return created;
@@ -112,6 +153,8 @@ export class MatchService {
   async sweep(): Promise<void> {
     for (const [id, loading] of [...this.#live]) {
       const match = await loading.catch(() => null);
+      if (match?.openInvitation()) await this.#list(match);
+      else await match?.withdrawIfAbandoned().catch(this.#options.onError);
       if (match?.retire()) this.#live.delete(id);
       else match?.heartbeat();
     }
@@ -139,6 +182,7 @@ export class MatchService {
       onAbandon: () => {
         void this.#forget(id, match);
       },
+      onInvitation: () => void this.#list(match),
     });
     return match;
   }
@@ -150,9 +194,21 @@ export class MatchService {
     }
   }
 
-  async #checkFailures(guestId: string): Promise<void> {
+  /** Brings the lobby up to date with a match. The next sweep makes up for a failure. */
+  async #list(match: LiveMatch): Promise<void> {
+    const { lobby, onError } = this.#options;
+    const invitation = match.openInvitation();
+    try {
+      if (invitation) await lobby.put(invitation);
+      else await lobby.remove(match.info(null).id);
+    } catch (error) {
+      onError(error);
+    }
+  }
+
+  async checkFailures(identity: Identity): Promise<void> {
     const since = new Date(Date.now() - FAILURE_WINDOW_MS);
-    const failures = await this.#options.store.seedFailuresSince(guestId, since);
+    const failures = await this.#options.store.seedFailuresSince(identity, since);
     if (failures >= MAX_SEED_FAILURES) throw new AppError('tooMany');
   }
 }

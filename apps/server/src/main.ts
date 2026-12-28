@@ -1,5 +1,6 @@
 import { Redis } from 'ioredis';
 import pg from 'pg';
+import { smtpMailer } from './accounts/mail.ts';
 import { buildApp } from './app.ts';
 import { loadConfig } from './config.ts';
 
@@ -13,6 +14,8 @@ const app = await buildApp({
   redis,
   cookieSecret: config.COOKIE_SECRET,
   origins: config.ORIGINS,
+  mailer: smtpMailer(config.SMTP_URL, config.MAIL_FROM),
+  mailsPerHour: config.MAILS_PER_HOUR,
 });
 
 // Both clients reconnect by themselves. Without a listener, an idle error would end the process.

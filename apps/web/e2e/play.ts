@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { AxeBuilder } from '@axe-core/playwright';
+import { expect, type Browser, type Page } from '@playwright/test';
 
 /** Makes the browser's dice repeatable, so that a failing test can be repeated. */
 export async function seedDice(page: Page, seed: number): Promise<void> {
@@ -55,4 +56,28 @@ export async function playByClicking(page: Page, until: string[]): Promise<void>
     return 'The game did not end';
   }, until);
   expect(problem).toBeNull();
+}
+
+export async function expectAccessible(page: Page): Promise<void> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(violations).toEqual([]);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+}
+
+/** A guest in a browser of their own, with separate cookies and storage. */
+export async function newGuest(browser: Browser, settings: object = {}): Promise<Page> {
+  const context = await browser.newContext();
+  await context.addInitScript((saved) => {
+    localStorage.setItem('settings', JSON.stringify({ locale: 'en', ...saved }));
+  }, settings);
+  const page = await context.newPage();
+  page.on('pageerror', (error) => {
+    throw error;
+  });
+  return page;
 }

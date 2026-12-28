@@ -2,8 +2,11 @@ import type { MatchInfo } from '@opentavli/protocol';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMessages } from '../i18n.ts';
 import { errorCode, getMatch, joinMatch } from '../online/api.ts';
+import { useAccount } from './account.ts';
 import { Message } from './Message.tsx';
 import { OnlineMatch } from './OnlineMatch.tsx';
+import { PlayerName } from './PlayerName.tsx';
+import { SignInNote } from './SignInNote.tsx';
 import { describeClock, describeError, describeFormat, enabledRules } from './texts.ts';
 
 export function MatchPage({ id }: { id: string }) {
@@ -24,6 +27,7 @@ export function MatchTerms({ match }: { match: MatchInfo }) {
     <>
       <ul>
         <li>{describeFormat(t, match.format)}</li>
+        <li>{match.rated ? t.rated : t.casual}</li>
         <li>
           {t[match.clock]}: {describeClock(t, match.clockSettings)}
         </li>
@@ -51,20 +55,31 @@ function Invitation({ match }: { match: MatchInfo }) {
       queryClient.setQueryData(['match', match.id], joined);
     },
   });
+  const { data: account } = useAccount();
+  const [host] = match.players;
   return (
     <div className="page">
       <h2>{t.invited}</h2>
+      {host && (
+        <p>
+          <PlayerName player={host} />
+        </p>
+      )}
       <MatchTerms match={match} />
-      <button
-        type="button"
-        className="primary"
-        aria-disabled={join.isPending}
-        onClick={() => {
-          if (!join.isPending) join.mutate();
-        }}
-      >
-        {t.join}
-      </button>
+      {match.rated && account === null ? (
+        <SignInNote />
+      ) : (
+        <button
+          type="button"
+          className="primary"
+          aria-disabled={join.isPending}
+          onClick={() => {
+            if (!join.isPending) join.mutate();
+          }}
+        >
+          {t.join}
+        </button>
+      )}
       {join.error && <p role="alert">{describeError(t, errorCode(join.error))}</p>}
     </div>
   );

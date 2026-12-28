@@ -1,0 +1,236 @@
+import type { MailLocale, SignIn, SignUp } from '@opentavli/protocol';
+import { and, count, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import type { Database, Transaction } from '../db/database.ts';
+import { emailTokens, guests, matches, matchPlayers, sessions, users } from '../db/schema.ts';
+import { AppError } from '../errors.ts';
+import { createToken, hashToken } from '../sessions.ts';
+import { writeMail, type Mail, type Mailer } from './mail.ts';
+import { hashPassword, verifyPassword } from './passwords.ts';
+
+export interface AccountsOptions {
+  db: Database;
+  mailer: Mailer;
+  /** The web address that links in emails lead to. */
+  webUrl: string;
+  onMailError: (error: unknown) => void;
+}
+
+const CONFIRM_MS = 24 * 60 * 60 * 1000;
+const RESET_MS = 60 * 60 * 1000;
+const UNFINISHED = ['waiting', 'committing', 'revealing', 'playing'] as const;
+
+const UNIQUE_VIOLATION = '23505';
+function isUniqueViolation(error: unknown): boolean {
+  let inner = error;
+  while (inner instanceof Error && inner.cause instanceof Error) inner = inner.cause;
+  return inner instanceof Error && 'code' in inner && inner.code === UNIQUE_VIOLATION;
+}
+
+/**
+ * Accounts and their emails. The answers never tell whether an email address has an account,
+ * except to someone who knows the password.
+ */
+export class Accounts {
+  readonly #options: AccountsOptions;
+  readonly #db: Database;
+  readonly #sending = new Set<Promise<void>>();
+
+  constructor(options: AccountsOptions) {
+    this.#options = options;
+    this.#db = options.db;
+  }
+
+  /** Creates an account that waits for its email address to be confirmed. */
+  async signUp({ name, email, password, locale }: SignUp): Promise<void> {
+    const passwordHash = await hashPassword(password);
+    const id = randomUUID();
+    const expired = new Date(Date.now() - CONFIRM_MS);
+    let mail: Mail;
+    try {
+      mail = await this.#db.transaction(async (tx) => {
+        // An account that was never confirmed does not keep its name or address for ever.
+        await tx
+          .delete(users)
+          .where(
+            and(isNull(users.verifiedAt), or(eq(users.email, email), lt(users.createdAt, expired))),
+          );
+        const [taken] = await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(sql`lower(${users.name})`, name.toLowerCase()));
+        if (taken) throw new AppError('nameTaken');
+        const [known] = await tx.select().from(users).where(eq(users.email, email));
+        if (known) return writeMail('exists', locale, known, this.#link('/sign-in'));
+        await tx.insert(users).values({ id, name, email, passwordHash });
+        return this.#confirmMail(tx, { id, name, email }, locale);
+      });
+    } catch (error) {
+      // Someone else took the name at the same moment.
+      if (isUniqueViolation(error)) throw new AppError('nameTaken');
+      throw error;
+    }
+    this.#send(mail);
+  }
+
+  /** Confirms the address. Returns the id of the account. */
+  async confirm(token: string, password: string): Promise<string> {
+    const user = await this.#userOf(token, 'confirm');
+    // Without this, someone could sign up with another person's address and share the account.
+    if (!(await verifyPassword(password, user.passwordHash))) throw new AppError('wrongLogin');
+    await this.#db.transaction(async (tx) => {
+      await tx.update(users).set({ verifiedAt: new Date() }).where(eq(users.id, user.id));
+      await tx.delete(emailTokens).where(eq(emailTokens.userId, user.id));
+    });
+    return user.id;
+  }
+
+  /** Returns the id of the account. */
+  async signIn({ email, password, locale }: SignIn): Promise<string> {
+    const [user] = await this.#db.select().from(users).where(eq(users.email, email));
+    const right = await verifyPassword(password, user?.passwordHash ?? null);
+    if (!user || !right) throw new AppError('wrongLogin');
+    if (!user.verifiedAt) {
+      this.#send(await this.#confirmMail(this.#db, user, locale));
+      throw new AppError('confirmEmail');
+    }
+    return user.id;
+  }
+
+  async forgotPassword(email: string, locale: MailLocale): Promise<void> {
+    const [user] = await this.#db
+      .select()
+      .from(users)
+      .where(and(eq(users.email, email), isNotNull(users.verifiedAt)));
+    if (!user) return;
+    const token = await this.#createToken(this.#db, user.id, 'reset', RESET_MS);
+    this.#send(writeMail('reset', locale, user, this.#link('/reset', token)));
+  }
+
+  /** Changes the password and signs out every device. Returns the id of the account. */
+  async resetPassword(token: string, password: string): Promise<string> {
+    const { id } = await this.#userOf(token, 'reset');
+    const passwordHash = await hashPassword(password);
+    await this.#db.transaction(async (tx) => {
+      const used = await tx
+        .delete(emailTokens)
+        .where(and(eq(emailTokens.userId, id), eq(emailTokens.purpose, 'reset')))
+        .returning({ tokenHash: emailTokens.tokenHash });
+      if (!used.some(({ tokenHash }) => tokenHash === hashToken(token))) {
+        throw new AppError('badLink');
+      }
+      await tx.update(users).set({ passwordHash }).where(eq(users.id, id));
+      await tx.delete(sessions).where(eq(sessions.userId, id));
+    });
+    return id;
+  }
+
+  async checkPassword(userId: string, password: string): Promise<void> {
+    const [user] = await this.#db.select().from(users).where(eq(users.id, userId));
+    const right = await verifyPassword(password, user?.passwordHash ?? null);
+    if (!right) throw new AppError('wrongLogin');
+  }
+
+  /** The invitations that this account has open. */
+  async openInvitations(userId: string): Promise<string[]> {
+    const rows = await this.#db
+      .select({ id: matches.id })
+      .from(matches)
+      .innerJoin(matchPlayers, eq(matchPlayers.matchId, matches.id))
+      .where(and(eq(matchPlayers.userId, userId), eq(matches.status, 'waiting')));
+    return rows.map(({ id }) => id);
+  }
+
+  /** Deletes everything about the account. Its opponents keep their matches, without its name. */
+  async delete(userId: string): Promise<void> {
+    await this.#db.transaction(async (tx) => {
+      // Taking a seat needs this row too, so no match can begin before the account is gone.
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
+      const [row] = await tx
+        .select({ n: count() })
+        .from(matchPlayers)
+        .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+        .where(and(eq(matchPlayers.userId, userId), inArray(matches.status, [...UNFINISHED])));
+      if (row && row.n > 0) throw new AppError('inMatch');
+      await tx.delete(users).where(eq(users.id, userId));
+    });
+  }
+
+  /** Removes what has expired. Guests who played stay, because matches refer to them. */
+  async cleanUp(): Promise<void> {
+    const now = new Date();
+    await this.#db.delete(sessions).where(lt(sessions.expiresAt, now));
+    await this.#db.delete(emailTokens).where(lt(emailTokens.expiresAt, now));
+    await this.#db
+      .delete(users)
+      .where(
+        and(isNull(users.verifiedAt), lt(users.createdAt, new Date(now.getTime() - CONFIRM_MS))),
+      );
+    await this.#db
+      .delete(guests)
+      .where(
+        and(
+          lt(guests.expiresAt, now),
+          sql`NOT EXISTS (SELECT 1 FROM ${matchPlayers} WHERE ${matchPlayers.guestId} = ${guests.id})`,
+        ),
+      );
+  }
+
+  /** Waits for emails on their way. */
+  async close(): Promise<void> {
+    await Promise.all(this.#sending);
+  }
+
+  async #userOf(token: string, purpose: 'confirm' | 'reset') {
+    const [row] = await this.#db
+      .select({ user: users })
+      .from(emailTokens)
+      .innerJoin(users, eq(users.id, emailTokens.userId))
+      .where(
+        and(
+          eq(emailTokens.tokenHash, hashToken(token)),
+          eq(emailTokens.purpose, purpose),
+          gt(emailTokens.expiresAt, new Date()),
+        ),
+      );
+    if (!row) throw new AppError('badLink');
+    return row.user;
+  }
+
+  async #confirmMail(
+    db: Database | Transaction,
+    user: { id: string; name: string; email: string },
+    locale: MailLocale,
+  ): Promise<Mail> {
+    const token = await this.#createToken(db, user.id, 'confirm', CONFIRM_MS);
+    return writeMail('confirm', locale, user, this.#link('/confirm', token));
+  }
+
+  async #createToken(
+    db: Database | Transaction,
+    userId: string,
+    purpose: 'confirm' | 'reset',
+    lifetimeMs: number,
+  ): Promise<string> {
+    const token = createToken();
+    const expiresAt = new Date(Date.now() + lifetimeMs);
+    await db
+      .insert(emailTokens)
+      .values({ tokenHash: hashToken(token), userId, purpose, expiresAt });
+    return token;
+  }
+
+  /** The token is behind a #, which browsers do not send to servers or other sites. */
+  #link(path: string, token?: string): string {
+    return new URL(token === undefined ? path : `${path}#${token}`, this.#options.webUrl).href;
+  }
+
+  /** Nobody waits for the email, because the time it takes would show that there is one. */
+  #send(mail: Mail): void {
+    const sending = this.#options.mailer
+      .send(mail)
+      .catch(this.#options.onMailError)
+      .finally(() => this.#sending.delete(sending));
+    this.#sending.add(sending);
+  }
+}

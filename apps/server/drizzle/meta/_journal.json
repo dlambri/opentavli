@@ -8,6 +8,13 @@
       "when": 1798472241720,
       "tag": "0000_online_play",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798479029721,
+      "tag": "0001_accounts",
+      "breakpoints": true
     }
   ]
 }

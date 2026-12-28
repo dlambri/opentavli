@@ -3,6 +3,7 @@ import { createServer, type AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
+  clearRedis,
   createDatabase,
   GAME,
   mover,
@@ -17,6 +18,7 @@ import {
 
 let database: Awaited<ReturnType<typeof createDatabase>>;
 beforeAll(async () => {
+  await clearRedis(3);
   database = await createDatabase();
 });
 afterAll(() => database.drop());

@@ -1,5 +1,7 @@
+import { DEFAULT_CONFIG, type RuleConfig } from '@opentavli/rules';
 import { z } from 'zod';
 import { CLOCK_PRESETS } from './clock.ts';
+import { opponentSchema, ratingChangeSchema } from './ratings.ts';
 import {
   diceSchema,
   matchFormatSchema,
@@ -22,8 +24,21 @@ export const createMatchSchema = z.object({
   format: matchFormatSchema,
   config: ruleConfigSchema,
   clock: z.enum(CLOCK_PRESETS),
+  /** Rated matches need an account on both sides and the standard rules. */
+  rated: z.boolean(),
+  /** Whether everyone can see the invitation, or only those who get the link. */
+  lobby: z.boolean(),
 });
 export type CreateMatch = z.infer<typeof createMatchSchema>;
+
+export const isStandardRules = (config: RuleConfig): boolean =>
+  (Object.keys(DEFAULT_CONFIG) as (keyof RuleConfig)[]).every(
+    (key) => config[key] === DEFAULT_CONFIG[key],
+  );
+
+/** Quick pairing always plays by the standard rules. */
+export const pairingSchema = createMatchSchema.pick({ format: true, clock: true, rated: true });
+export type Pairing = z.infer<typeof pairingSchema>;
 
 /**
  * waiting: for a second player. committing: for the hashes of the players' seeds. revealing: for
@@ -49,8 +64,25 @@ export const matchInfoSchema = createMatchSchema.extend({
   }),
   /** The slot of the person asking, or null for someone who is not playing. */
   slot: playerSchema.nullable(),
+  /** By slot. The second is null while nobody has joined. */
+  players: pair(opponentSchema.nullable()),
 });
 export type MatchInfo = z.infer<typeof matchInfoSchema>;
+
+/** An invitation in the lobby whose host is waiting. */
+export const openMatchSchema = z.object({
+  id: matchIdSchema,
+  format: matchFormatSchema,
+  clock: z.enum(CLOCK_PRESETS),
+  rated: z.boolean(),
+  /** Whether the standard rules apply. */
+  standardRules: z.boolean(),
+  host: opponentSchema,
+  /** Whether the person asking is the host. */
+  own: z.boolean(),
+});
+export type OpenMatch = z.infer<typeof openMatchSchema>;
+export const lobbySchema = z.object({ matches: z.array(openMatchSchema) });
 
 export const errorCodeSchema = z.enum([
   'invalid',
@@ -60,6 +92,17 @@ export const errorCodeSchema = z.enum([
   'notAllowed',
   'tooMany',
   'unavailable',
+  /** This needs an account. */
+  'signIn',
+  'wrongLogin',
+  /** The password is right, but the email address has not been confirmed. */
+  'confirmEmail',
+  'nameTaken',
+  /** A link from an email that is too old, used or incomplete. */
+  'badLink',
+  'noPlayer',
+  /** An account cannot be deleted in the middle of a match. */
+  'inMatch',
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 export const errorSchema = z.object({ error: errorCodeSchema });
@@ -137,6 +180,8 @@ export const matchViewSchema = matchInfoSchema.extend({
   online: pair(z.boolean()),
   /** Present once the match has finished. */
   transcript: transcriptSchema.nullable(),
+  /** By slot, once a rated match has finished. */
+  ratingChanges: pair(ratingChangeSchema).nullable(),
   /** A new match between the same players, if one has been offered. */
   rematch: z.object({ id: matchIdSchema, by: playerSchema }).nullable(),
 });

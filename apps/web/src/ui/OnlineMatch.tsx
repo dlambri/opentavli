@@ -1,7 +1,7 @@
 import type { ClientAction, MatchInfo } from '@opentavli/protocol';
 import type { MatchPlay, Player } from '@opentavli/rules';
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { useMessages } from '../i18n.ts';
 import { cancelMatch, errorCode, playRematch } from '../online/api.ts';
@@ -9,11 +9,14 @@ import { playedRolls } from '../online/dice-check.ts';
 import { MatchClient, type OnlineState } from '../online/match-client.ts';
 import { other } from '../game/describe.ts';
 import { matchPath, navigate, verifyPath } from '../router.ts';
+import { useSettings } from '../settings.ts';
+import { playSound } from '../sound.ts';
 import { Clock } from './Clock.tsx';
 import { DiceCheck } from './DiceCheck.tsx';
 import { Link } from './Link.tsx';
 import { MatchTerms } from './MatchPage.tsx';
 import { Message } from './Message.tsx';
+import { PlayerName } from './PlayerName.tsx';
 import { ResignDialog } from './ResignDialog.tsx';
 import { Table } from './Table.tsx';
 import { describeError } from './texts.ts';
@@ -39,6 +42,16 @@ export function OnlineMatch({ id, slot }: { id: string; slot: Player }) {
   }, [client]);
 
   const { view, play, connection } = state;
+  const status = view?.status;
+  const waited = useRef(false);
+  useEffect(() => {
+    // Someone who waits may be looking at something else.
+    if (waited.current && status === 'committing' && useSettings.getState().sound) {
+      playSound('dice');
+    }
+    waited.current = status === 'waiting';
+  }, [status]);
+
   const offline = connection === 'lost' && <p role="alert">{t.reconnecting}</p>;
   if (!view || !play) return offline || <p role="status">{t.loading}</p>;
   switch (view.status) {
@@ -47,7 +60,7 @@ export function OnlineMatch({ id, slot }: { id: string; slot: Player }) {
     case 'waiting':
       return (
         <div className="page">
-          <Invite match={view} />
+          {view.lobby ? <LobbyWait match={view} /> : <Invite match={view} />}
           {offline}
         </div>
       );
@@ -64,17 +77,41 @@ export function OnlineMatch({ id, slot }: { id: string; slot: Player }) {
   }
 }
 
+const useCancel = (match: MatchInfo) =>
+  useMutation({
+    mutationFn: () => cancelMatch(match.id),
+    onSuccess: () => {
+      navigate(match.lobby ? '/lobby' : '/');
+    },
+  });
+
+function LobbyWait({ match }: { match: MatchInfo }) {
+  const t = useMessages();
+  const cancel = useCancel(match);
+  return (
+    <>
+      <h2>{t.lobbyWaitTitle}</h2>
+      <p role="status">{t.lobbyWaitText}</p>
+      <MatchTerms match={match} />
+      <button
+        type="button"
+        onClick={() => {
+          cancel.mutate();
+        }}
+      >
+        {t.stopWaiting}
+      </button>
+      {cancel.error && <p role="alert">{describeError(t, errorCode(cancel.error))}</p>}
+    </>
+  );
+}
+
 function Invite({ match }: { match: MatchInfo }) {
   const t = useMessages();
   const linkId = useId();
   const [copied, setCopied] = useState(false);
   const link = new URL(matchPath(match.id), location.href).href;
-  const cancel = useMutation({
-    mutationFn: () => cancelMatch(match.id),
-    onSuccess: () => {
-      navigate('/');
-    },
-  });
+  const cancel = useCancel(match);
   return (
     <>
       <h2>{t.inviteTitle}</h2>
@@ -165,6 +202,7 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
       {label}
     </button>
   );
+  const change = view.ratingChanges?.[slot];
   const rematchOffered = view.rematch?.by === opponent;
 
   const yourTurn = !over && play.state.turn === slot;
@@ -194,6 +232,10 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
             rematch.mutate();
           },
         }}
+        playerName={(player) => {
+          const seat = view.players[player];
+          return seat && <PlayerName player={seat} />;
+        }}
         playerDetails={(player) => (
           <>
             {player === opponent && !view.online[opponent] && <small>{t.offline}</small>}
@@ -216,6 +258,7 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
                 {button(t.decline, { type: 'answerResign', accept: false })}
               </div>
             )}
+            {change && <p>{t.newRating(change.after, change.after - change.before)}</p>}
             {rematchOffered && <p role="alert">{t.rematchOffered}</p>}
             {rematch.error && <p role="alert">{describeError(t, errorCode(rematch.error))}</p>}
           </>

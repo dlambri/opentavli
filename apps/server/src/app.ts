@@ -17,11 +17,16 @@ import type { Writable } from 'node:stream';
 import type pg from 'pg';
 import { z } from 'zod';
 import { migrateDatabase, openDatabase } from './db/database.ts';
+import { registerAccountRoutes } from './accounts/account-routes.ts';
+import { Accounts } from './accounts/accounts.ts';
+import type { Mailer } from './accounts/mail.ts';
+import { Profiles } from './accounts/profiles.ts';
 import { AppError, safeError } from './errors.ts';
 import { registerMatchRoutes } from './match-routes.ts';
+import { Lobby, LobbyStore } from './matches/lobby.ts';
 import { MatchService } from './matches/match-service.ts';
 import { MatchStore } from './matches/match-store.ts';
-import { GuestSessions } from './sessions.ts';
+import { Sessions } from './sessions.ts';
 
 export interface AppOptions {
   logLevel: string;
@@ -29,8 +34,11 @@ export interface AppOptions {
   pool: pg.Pool;
   redis: Redis;
   cookieSecret: string;
-  /** Web origins that may use the API, such as https://example.org. */
-  origins: string[];
+  /** Web origins that may use the API, such as https://example.org. Emails link to the first. */
+  origins: [string, ...string[]];
+  mailer: Mailer;
+  mailsPerHour?: number;
+  attemptsPerMinute?: number;
   probeTimeoutMs?: number;
   seedTimeoutMs?: number;
   joinsPerMinute?: number;
@@ -41,6 +49,7 @@ export interface AppOptions {
 /** How often the server notes that it is running. A crash costs players at most this much time. */
 const ALIVE_MS = 2000;
 const RETRY_MS = 2000;
+const CLEAN_UP_MS = 60 * 60 * 1000;
 
 async function check(probe: () => Promise<unknown>, timeoutMs: number): Promise<DependencyStatus> {
   let timer: NodeJS.Timeout | undefined;
@@ -77,11 +86,23 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const onError = (error: unknown) => {
     app.log.error({ err: error }, 'Match error');
   };
+  const lobbyStore = new LobbyStore(redis);
   const service = new MatchService({
     store: new MatchStore(db),
+    lobby: lobbyStore,
     clockFor: options.clockFor ?? clockFor,
     seedTimeoutMs: options.seedTimeoutMs ?? 30_000,
     onError,
+  });
+  const accounts = new Accounts({
+    db,
+    mailer: options.mailer,
+    webUrl: origins[0],
+    onMailError: (error) => {
+      // The message of a mail server can contain the address, so only the code is kept.
+      const code = error instanceof Error && 'code' in error ? error.code : undefined;
+      app.log.error({ code }, 'Could not send an email');
+    },
   });
 
   let prepared = false;
@@ -91,6 +112,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     try {
       await migrateDatabase(db);
       await service.resumeAll();
+      // What a crash left behind. Without Redis there is nothing to clear, and matches still work.
+      await lobbyStore.clear().catch(onError);
     } catch (error) {
       if (closing) return;
       app.log.error({ err: error }, 'The database is not ready yet');
@@ -104,6 +127,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         service.heartbeat().catch(onError);
       }, ALIVE_MS),
       setInterval(() => void service.sweep(), HEARTBEAT_MS / 2),
+      setInterval(() => {
+        accounts.cleanUp().catch(onError);
+      }, CLEAN_UP_MS),
     );
   };
   let preparing: Promise<void> | undefined;
@@ -117,6 +143,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     await check(() => preparing ?? Promise.resolve(), probeTimeoutMs);
     timers.forEach(clearTimeout);
     await service.close();
+    await check(() => accounts.close(), probeTimeoutMs);
     if (prepared) await service.heartbeat().catch(onError);
   });
 
@@ -146,7 +173,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     const crossSiteRisk = request.method !== 'GET' || request.headers.upgrade !== undefined;
     if (crossSiteRisk && !origins.includes(request.headers.origin ?? '')) {
       done(new AppError('notAllowed'));
-    } else if (!prepared && request.url.startsWith('/api/matches')) {
+    } else if (!prepared && !request.url.startsWith('/api/health/')) {
       done(new AppError('unavailable'));
     } else done();
   });
@@ -163,11 +190,21 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     return { status: ready ? 'ready' : 'unavailable', checks: { database, redis: cache } };
   });
 
+  const sessions = new Sessions(db);
   registerMatchRoutes(app, {
     service,
-    sessions: new GuestSessions(db),
+    lobby: new Lobby(lobbyStore, service),
+    sessions,
     joinsPerMinute: options.joinsPerMinute ?? 30,
     messagesPerSecond: options.messagesPerSecond ?? 5,
+  });
+  registerAccountRoutes(app, {
+    accounts,
+    profiles: new Profiles(db),
+    sessions,
+    service,
+    attemptsPerMinute: options.attemptsPerMinute ?? 20,
+    mailsPerHour: options.mailsPerHour ?? 30,
   });
 
   return app;

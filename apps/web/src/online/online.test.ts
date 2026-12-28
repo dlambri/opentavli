@@ -60,8 +60,14 @@ function view(change: Partial<MatchView> = {}): MatchView {
     format: { type: 'tavli', target: 3 },
     config: DEFAULT_CONFIG,
     clock: 'rapid',
+    rated: false,
+    lobby: false,
     clockSettings: { bankMs: 60_000, delayMs: 5000, pauseMs: 8000 },
     slot: 0,
+    players: [
+      { kind: 'guest', name: null, rating: null },
+      { kind: 'guest', name: null, rating: null },
+    ],
     serverHash: commitSeed(serverSeed),
     clientHashes: [null, null],
     ready: [false, false],
@@ -69,6 +75,7 @@ function view(change: Partial<MatchView> = {}): MatchView {
     time,
     online: [true, true],
     transcript: null,
+    ratingChanges: null,
     rematch: null,
     ...change,
   };
@@ -269,6 +276,9 @@ describe('parseRoute', () => {
     expect(parseRoute('/')).toEqual({ page: 'home' });
     expect(parseRoute('/match/abcDEF123456')).toEqual({ page: 'match', id: 'abcDEF123456' });
     expect(parseRoute('/match/abcDEF123456/verify')).toMatchObject({ page: 'verify' });
+    expect(parseRoute('/sign-in')).toEqual({ page: 'signIn' });
+    expect(parseRoute('/player/Anna_1')).toEqual({ page: 'player', name: 'Anna_1' });
+    expect(parseRoute('/toString')).toEqual({ page: 'notFound' });
     expect(parseRoute('/match/short')).toEqual({ page: 'notFound' });
   });
 });

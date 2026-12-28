@@ -1,7 +1,16 @@
-import type { ClockPreset, ClockSettings, LoggedAction, MatchStatus } from '@opentavli/protocol';
+import type {
+  ClockPreset,
+  ClockSettings,
+  LoggedAction,
+  MatchStatus,
+  RatingCategory,
+} from '@opentavli/protocol';
 import type { MatchFormat, RuleConfig } from '@opentavli/rules';
+import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -11,6 +20,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -24,6 +34,50 @@ export const guests = pgTable('guests', {
   expiresAt: time('expires_at').notNull(),
 });
 
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey(),
+    name: text('name').notNull(),
+    /** Always in lower case. */
+    email: text('email').notNull().unique(),
+    /** Argon2id with its parameters and salt. */
+    passwordHash: text('password_hash').notNull(),
+    createdAt: time('created_at').notNull().defaultNow(),
+    /** Null until the email address is confirmed. Such an account cannot be used. */
+    verifiedAt: time('verified_at'),
+  },
+  (table) => [uniqueIndex('users_name').on(sql`lower(${table.name})`)],
+);
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    /** SHA-256 of the cookie's token. */
+    tokenHash: text('token_hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: time('created_at').notNull().defaultNow(),
+    expiresAt: time('expires_at').notNull(),
+  },
+  (table) => [index('sessions_user').on(table.userId)],
+);
+
+/** Links that were sent by email. */
+export const emailTokens = pgTable(
+  'email_tokens',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    purpose: text('purpose').$type<'confirm' | 'reset'>().notNull(),
+    expiresAt: time('expires_at').notNull(),
+  },
+  (table) => [index('email_tokens_user').on(table.userId)],
+);
+
 export const matches = pgTable(
   'matches',
   {
@@ -31,6 +85,15 @@ export const matches = pgTable(
     status: text('status').$type<MatchStatus>().notNull(),
     format: jsonb('format').$type<MatchFormat>().notNull(),
     config: jsonb('config').$type<RuleConfig>().notNull(),
+    /** Follows from the format, for searching. */
+    category: text('category')
+      .$type<RatingCategory>()
+      .notNull()
+      .generatedAlwaysAs(
+        sql`CASE WHEN format->>'type' = 'tavli' THEN 'tavli' ELSE format->>'variant' END`,
+      ),
+    rated: boolean('rated').notNull().default(false),
+    lobby: boolean('lobby').notNull().default(false),
     clock: text('clock').$type<ClockPreset>().notNull(),
     clockSettings: jsonb('clock_settings').$type<ClockSettings>().notNull(),
     rulesVersion: integer('rules_version').notNull(),
@@ -42,6 +105,10 @@ export const matches = pgTable(
     createdAt: time('created_at').notNull().defaultNow(),
     startedAt: time('started_at'),
     endedAt: time('ended_at'),
+    /** How a finished match ended. No winner means a draw. */
+    winner: smallint('winner').$type<0 | 1>(),
+    scores: jsonb('scores').$type<[number, number]>(),
+    endedBy: text('ended_by').$type<'play' | 'resignation' | 'timeout'>(),
   },
   (table) => [index('matches_status').on(table.status)],
 );
@@ -53,9 +120,9 @@ export const matchPlayers = pgTable(
       .notNull()
       .references(() => matches.id, { onDelete: 'cascade' }),
     slot: smallint('slot').$type<0 | 1>().notNull(),
-    guestId: uuid('guest_id')
-      .notNull()
-      .references(() => guests.id),
+    /** A guest or an account. Both are null after the account has been deleted. */
+    guestId: uuid('guest_id').references(() => guests.id),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     seedHash: text('seed_hash'),
     /** Secret until the match has finished, like the server seed. */
     seed: text('seed'),
@@ -66,6 +133,8 @@ export const matchPlayers = pgTable(
     primaryKey({ columns: [table.matchId, table.slot] }),
     unique('match_players_once').on(table.matchId, table.guestId),
     index('match_players_guest').on(table.guestId),
+    unique('match_players_user_once').on(table.matchId, table.userId),
+    index('match_players_user').on(table.userId),
   ],
 );
 
@@ -86,6 +155,47 @@ export const matchActions = pgTable(
   (table) => [
     primaryKey({ columns: [table.matchId, table.seq] }),
     unique('match_actions_key').on(table.matchId, table.key),
+  ],
+);
+
+/** The current Glicko-2 rating of an account. A missing row means the starting values. */
+export const ratings = pgTable(
+  'ratings',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    category: text('category').$type<RatingCategory>().notNull(),
+    value: doublePrecision('value').notNull(),
+    deviation: doublePrecision('deviation').notNull(),
+    volatility: doublePrecision('volatility').notNull(),
+    matches: integer('matches').notNull(),
+    updatedAt: time('updated_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.category] })],
+);
+
+/** What a rated match did to a rating. The key makes a second change impossible. */
+export const ratingChanges = pgTable(
+  'rating_changes',
+  {
+    matchId: text('match_id')
+      .notNull()
+      .references(() => matches.id, { onDelete: 'cascade' }),
+    slot: smallint('slot').$type<0 | 1>().notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    category: text('category').$type<RatingCategory>().notNull(),
+    before: doublePrecision('before').notNull(),
+    /** Whether the rating was provisional before the match. */
+    provisional: boolean('provisional').notNull(),
+    after: doublePrecision('after').notNull(),
+    at: time('at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.matchId, table.slot] }),
+    index('rating_changes_user').on(table.userId, table.category, table.at),
   ],
 );
 

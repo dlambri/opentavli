@@ -14,6 +14,8 @@ import { useGame } from '../game/store.ts';
 import { useMessages, variantName } from '../i18n.ts';
 import { createMatch, errorCode } from '../online/api.ts';
 import { matchPath, navigate } from '../router.ts';
+import { useAccount } from './account.ts';
+import { RatedChoice } from './SignInNote.tsx';
 import { describeClock, describeError, RULE_KEYS } from './texts.ts';
 
 const TARGETS: readonly MatchTarget[] = [3, 5, 7];
@@ -22,7 +24,11 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
   const t = useMessages();
   const [kind, setKind] = useState<'tavli' | Variant>('tavli');
   const [length, setLength] = useState<MatchTarget | 1>(DEFAULT_MATCH_TARGET);
-  const [online, setOnline] = useState(false);
+  const [where, setWhere] = useState<'device' | 'link' | 'lobby'>('device');
+  const online = where !== 'device';
+  const { data: account } = useAccount();
+  const [wantsRated, setWantsRated] = useState(false);
+  const rated = online && wantsRated && !!account;
   const [clock, setClock] = useState<ClockPreset>('rapid');
   const [config, setConfig] = useState<RuleConfig>(DEFAULT_CONFIG);
 
@@ -66,7 +72,15 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
       onSubmit={(event) => {
         event.preventDefault();
         if (!online) onStart(format(), config);
-        else if (!create.isPending) create.mutate({ format: format(), config, clock });
+        else if (!create.isPending) {
+          create.mutate({
+            format: format(),
+            config: rated ? DEFAULT_CONFIG : config,
+            clock,
+            rated,
+            lobby: where === 'lobby',
+          });
+        }
       }}
     >
       <p>{t.tagline}</p>
@@ -75,17 +89,17 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
       </h2>
       <fieldset>
         <legend>{t.where}</legend>
-        {[false, true].map((option) => (
-          <label className="check" key={String(option)}>
+        {(['device', 'link', 'lobby'] as const).map((option) => (
+          <label className="check" key={option}>
             <input
               type="radio"
               name="where"
-              checked={online === option}
+              checked={where === option}
               onChange={() => {
-                setOnline(option);
+                setWhere(option);
               }}
             />
-            <span>{option ? t.online : t.thisDevice}</span>
+            <span>{{ device: t.thisDevice, link: t.online, lobby: t.onlineLobby }[option]}</span>
           </label>
         ))}
       </fieldset>
@@ -142,7 +156,8 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
           ))}
         </fieldset>
       )}
-      <details>
+      {online && <RatedChoice checked={rated} onChange={setWantsRated} />}
+      <details hidden={rated}>
         <summary>{t.houseRules}</summary>
         {RULE_KEYS.map((key) => checkbox(t[key], config[key], { [key]: !config[key] }))}
         {checkbox(t.replayDraw, config.afterDraw === 'replay', {
@@ -150,7 +165,7 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
         })}
       </details>
       <button type="submit" className="primary" aria-disabled={create.isPending}>
-        {online ? t.createLink : t.start}
+        {{ device: t.start, link: t.createLink, lobby: t.openMatch }[where]}
       </button>
       {create.error && <p role="alert">{describeError(t, errorCode(create.error))}</p>}
     </form>

@@ -29,6 +29,8 @@ interface Props {
   onNextGame: () => void;
   /** What the main button does after the match. */
   after: { label: string; run: () => void };
+  /** Who plays a color, when that is known. */
+  playerName?: (player: Player) => ReactNode;
   /** Shown beside a player's name, such as the clock. */
   playerDetails?: (player: Player) => ReactNode;
   /** Shown above the main button. */
@@ -135,9 +137,10 @@ export function Table(props: Props) {
             return (
               <li key={player} className={active ? 'active' : undefined}>
                 <span className={`swatch player-${player}`} aria-hidden="true" />
-                <span>
+                <span className="who">
                   {t.player(player)}
                   {you === player && ` (${t.you})`}
+                  <small>{props.playerName?.(player)}</small>
                 </span>
                 {active && <small>{t.toMove}</small>}
                 <span className="details">{props.playerDetails?.(player)}</span>
