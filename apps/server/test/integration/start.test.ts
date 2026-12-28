@@ -51,7 +51,7 @@ describe('guests and invitations', () => {
     expect((await host.request('GET', `/api/matches/${id}`)).body['slot']).toBeNull();
     host.cookie = good;
     await server.pool.query(
-      `UPDATE guests SET expires_at = now() FROM match_players p
+      `UPDATE guests SET expires_at = now() - interval '1 minute' FROM match_players p
        WHERE p.guest_id = guests.id AND p.match_id = $1`,
       [id],
     );

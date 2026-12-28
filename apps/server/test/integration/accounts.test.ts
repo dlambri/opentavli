@@ -166,7 +166,7 @@ describe('sessions', () => {
   it('expire', async () => {
     const person = await signedUp(server, 'Expired');
     await server.pool.query(
-      `UPDATE sessions SET expires_at = now() FROM users u
+      `UPDATE sessions SET expires_at = now() - interval '1 minute' FROM users u
        WHERE u.id = sessions.user_id AND u.name = 'Expired'`,
     );
     expect(await nameOf(person)).toBeNull();
@@ -211,7 +211,7 @@ describe('a forgotten password', () => {
       const mail = server.mails.findLast(({ to }) => to === 'late@example.org');
       return /reset#(.{43})/.exec(mail?.text ?? '')?.[1];
     });
-    await server.pool.query(`UPDATE email_tokens SET expires_at = now()`);
+    await server.pool.query(`UPDATE email_tokens SET expires_at = now() - interval '1 minute'`);
     const answer = await post(person, 'reset-password', { token, password: PASSWORD });
     expect(answer.body).toEqual({ error: 'badLink' });
   });
