@@ -1,9 +1,11 @@
 # Decisions
 
-## Open: needs the owner
+## License
 
-- **Project license.** Undecided. To be asked at the first review pause, after Phase 2. Until
-  then there is no LICENSE file. Dependency licenses are listed in `THIRD_PARTY.md`.
+The owner chose AGPL-3.0 on 2026-12-28. The packages say `AGPL-3.0-only`, since "or later" was not
+asked for. As the only copyright holder, the owner can still change this. The license requires a
+public server to offer its users the source code, so a link to it must be added before launch.
+Dependency licenses are listed in `THIRD_PARTY.md`.
 
 ## Rules interpretations
 

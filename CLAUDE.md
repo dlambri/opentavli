@@ -38,5 +38,5 @@ See `docs/ARCHITECTURE.md`. Dependencies point one way: `apps/*` -> `packages/*`
 - No hard-coded UI strings: add every string to both the English and Greek catalogs.
 - No stubs, fake data or TODOs in a feature marked complete.
 - Record ambiguous choices in `docs/DECISIONS.md` and update `docs/PROGRESS.md` per phase.
-- The project license is undecided. Do not add a LICENSE file or `license` field.
+- The license is AGPL-3.0-only. Add only dependencies whose license is compatible with it.
 - Do not copy Lichess code, branding or assets. No real-money play or purchasable currency.

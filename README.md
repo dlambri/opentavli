@@ -19,4 +19,6 @@ database, so you can skip Docker to try them.
 Run `pnpm check` for lint, types and unit tests, and `pnpm e2e` for browser tests (needs Chrome).
 
 More: [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md),
-[third-party licenses](docs/THIRD_PARTY.md). No license has been chosen for this project yet.
+[third-party licenses](docs/THIRD_PARTY.md).
+
+Licensed under the [GNU AGPL v3](LICENSE).
