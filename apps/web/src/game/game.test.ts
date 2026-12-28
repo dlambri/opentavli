@@ -1,21 +1,23 @@
-import { DEFAULT_CONFIG, legalTurns, parseTurn, type Dice } from '@opentavli/rules';
-import { describe, expect, it } from 'vitest';
 import {
   applyAction,
-  createLocalGame,
-  destinations,
-  diceUsage,
-  type LocalAction,
-  type LocalGame,
-} from './local-game.ts';
+  createPlay,
+  DEFAULT_CONFIG,
+  legalTurns,
+  parseTurn,
+  type Dice,
+  type MatchPlay,
+  type PlayAction,
+} from '@opentavli/rules';
+import { describe, expect, it } from 'vitest';
+import { destinations, diceUsage } from './moves.ts';
 import { restoreGame, serializeGame } from './saved-game.ts';
 
-const play = (game: LocalGame, ...actions: LocalAction[]) => actions.reduce(applyAction, game);
-const opening = (dice: Dice): LocalAction => ({ type: 'opening', dice });
-const roll = (dice: Dice): LocalAction => ({ type: 'roll', dice });
+const play = (game: MatchPlay, ...actions: PlayAction[]) => actions.reduce(applyAction, game);
+const opening = (dice: Dice): PlayAction => ({ type: 'opening', dice });
+const roll = (dice: Dice): PlayAction => ({ type: 'roll', dice });
 
 /** Deterministic play: cycles through dice and always takes the first legal turn. */
-function playOut(start: LocalGame, stop: (game: LocalGame) => boolean): LocalGame {
+function playOut(start: MatchPlay, stop: (game: MatchPlay) => boolean): MatchPlay {
   let game = start;
   for (let i = 0; !stop(game); i++) {
     if (i > 20_000) throw new Error('The match does not end');
@@ -31,32 +33,7 @@ function playOut(start: LocalGame, stop: (game: LocalGame) => boolean): LocalGam
   return game;
 }
 
-const tavli = createLocalGame({ type: 'tavli', target: 3 }, DEFAULT_CONFIG);
-
-describe('a local match', () => {
-  it('rerolls a tied opening and lets the higher die start', () => {
-    const tied = play(tavli, opening([4, 4]));
-    expect(tied).toMatchObject({ phase: 'opening', opening: [4, 4], match: null });
-    const started = play(tied, opening([2, 5]));
-    expect(started).toMatchObject({ phase: 'roll', match: { starter: 1 }, state: { turn: 1 } });
-  });
-
-  it('rejects actions out of order', () => {
-    expect(() => play(tavli, roll([1, 2]))).toThrow(/phase opening/);
-    expect(() => play(tavli, opening([2, 1]), opening([2, 1]))).toThrow(/phase roll/);
-    expect(() => play(tavli, opening([2, 1]), { type: 'next' })).toThrow();
-  });
-
-  it('plays a tavli match to the end through different variants', () => {
-    const afterFirst = playOut(tavli, (game) => game.phase === 'gameOver');
-    expect(afterFirst.result).not.toBeNull();
-    const next = play(afterFirst, { type: 'next' });
-    expect(next.state.variant).toBe('plakoto');
-    expect(next).toMatchObject({ phase: 'roll', turns: [], opening: null, result: null });
-    const end = playOut(next, (game) => game.phase === 'matchOver');
-    expect(Math.max(...(end.match?.scores ?? []))).toBeGreaterThanOrEqual(3);
-  });
-});
+const tavli = createPlay({ type: 'tavli', target: 3 }, DEFAULT_CONFIG);
 
 describe('saving', () => {
   it('restores a match in the middle of a turn', () => {

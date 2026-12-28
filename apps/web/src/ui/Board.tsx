@@ -7,7 +7,7 @@ import {
 } from '@opentavli/rules';
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { describePoint, other } from '../game/describe.ts';
-import { destinations, type Destinations } from '../game/local-game.ts';
+import { destinations, type Destinations } from '../game/moves.ts';
 import { useMessages } from '../i18n.ts';
 import { BoardDrawing, type Drag } from './BoardDrawing.tsx';
 import {

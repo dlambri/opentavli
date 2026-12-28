@@ -1,14 +1,21 @@
 import { rollLocalDice } from '@opentavli/dice';
-import type { MatchFormat, RuleConfig, Turn } from '@opentavli/rules';
+import {
+  applyAction,
+  createPlay,
+  type MatchFormat,
+  type MatchPlay,
+  type PlayAction,
+  type RuleConfig,
+  type Turn,
+} from '@opentavli/rules';
 import { create } from 'zustand';
 import { readStorage, writeStorage } from '../storage.ts';
-import { applyAction, createLocalGame, type LocalAction, type LocalGame } from './local-game.ts';
 import { restoreGame, serializeGame } from './saved-game.ts';
 
 const STORAGE_KEY = 'local-game';
 
 interface GameStore {
-  game: LocalGame | null;
+  game: MatchPlay | null;
   /** The unconfirmed steps of the current turn. */
   partial: Turn;
   /** Whether a match was left since the page loaded. */
@@ -24,7 +31,7 @@ interface GameStore {
 }
 
 export const useGame = create<GameStore>()((set, get) => {
-  const apply = (action: LocalAction) => {
+  const apply = (action: PlayAction) => {
     const { game } = get();
     if (game) set({ game: applyAction(game, action), partial: [] });
   };
@@ -34,7 +41,7 @@ export const useGame = create<GameStore>()((set, get) => {
     hasLeft: false,
     ...restoreGame(readStorage(STORAGE_KEY)),
     start: (format, config) => {
-      set({ game: createLocalGame(format, config), partial: [] });
+      set({ game: createPlay(format, config), partial: [] });
     },
     leave: () => {
       set({ game: null, partial: [], hasLeft: true });

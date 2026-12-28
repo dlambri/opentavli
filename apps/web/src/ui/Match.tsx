@@ -1,7 +1,7 @@
-import { formatTurn, legalNextSteps } from '@opentavli/rules';
+import { formatTurn, legalNextSteps, type MatchPlay } from '@opentavli/rules';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { describePlayer, describeStatus } from '../game/describe.ts';
-import { diceUsage, type LocalGame } from '../game/local-game.ts';
+import { diceUsage } from '../game/moves.ts';
 import { useGame } from '../game/store.ts';
 import { useMessages, variantName } from '../i18n.ts';
 import { useSettings } from '../settings.ts';
@@ -10,7 +10,7 @@ import { Board } from './Board.tsx';
 import { Dialog } from './Dialog.tsx';
 import { Dice, type DieView } from './Dice.tsx';
 
-function diceToShow({ phase, state, dice, opening, turns }: LocalGame, partial: Turnlike) {
+function diceToShow({ phase, state, dice, opening, turns }: MatchPlay, partial: Turnlike) {
   if (dice) return diceUsage(dice, partial).map((die) => ({ ...die, player: state.turn }));
   const last = turns.at(-1);
   if (last) {
@@ -23,7 +23,7 @@ function diceToShow({ phase, state, dice, opening, turns }: LocalGame, partial: 
 }
 type Turnlike = Parameters<typeof diceUsage>[1];
 
-export function Match({ game }: { game: LocalGame }) {
+export function Match({ game }: { game: MatchPlay }) {
   const t = useMessages();
   const { partial, roll, move, undo, confirm, nextGame, leave } = useGame();
   const { flipped, sound } = useSettings();

@@ -2,11 +2,11 @@ import {
   formatTurn,
   opponentPoint,
   type GameState,
+  type MatchPlay,
   type Player,
   type Turn,
 } from '@opentavli/rules';
 import type { Messages } from '../i18n.ts';
-import type { LocalGame } from './local-game.ts';
 
 export const other = (player: Player): Player => (player === 0 ? 1 : 0);
 
@@ -27,7 +27,7 @@ export function describeTurn(t: Messages, before: GameState, steps: Turn): strin
 /** What just happened and what comes next, for the status line and screen readers. */
 export function describeStatus(
   t: Messages,
-  game: LocalGame,
+  game: MatchPlay,
   partial: Turn,
   canMove: boolean,
 ): string {

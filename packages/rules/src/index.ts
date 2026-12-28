@@ -4,3 +4,4 @@ export { applyTurn, legalNextSteps, legalTurns, previewTurn } from './search.ts'
 export { decode, encode } from './position.ts';
 export * from './notation.ts';
 export * from './match.ts';
+export * from './play.ts';
