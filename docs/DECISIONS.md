@@ -56,7 +56,7 @@ incomplete:
 ## Online play
 
 - **One server process** owns all live matches in memory. Redis serves rate limits and health
-  checks for now; matchmaking and more processes come later.
+  checks, and the lobby since Phase 4. More processes come later.
 - **Clocks:** per point of match length, Blitz has 45 seconds and an 8-second delay per turn, Rapid
   90 and 12, Classic 180 and 20. A single game counts as 2 points. The delay does not add up.
 - **Eight seconds before each game** do not count, so that players can see how the last one ended.
@@ -71,3 +71,33 @@ incomplete:
   rolling and confirming are off by default and also work in local games.
 - **A rematch keeps format, rules and clock.** Whoever asks first creates the one new match.
 - **The dice of a finished match can be checked by anyone who has its address.**
+
+## Accounts and pairing
+
+- **An account can be used only after its email address is confirmed**, so every rated player has a
+  working address. The confirmation asks for the password again. Otherwise someone could sign up
+  with another person's address and share the account once that person opens the link. Accounts that
+  are not confirmed within 24 hours are removed.
+- **Names have 3 to 20 Latin letters, digits, `-` or `_`** and are unique in any case. Greek letters
+  are not allowed, because many look the same as Latin ones. Names cannot be changed yet.
+- **Passwords need 10 characters** and have no other rules. Argon2id uses the minimum that OWASP
+  recommends: 19 MiB, 2 passes, 1 lane.
+- **Emails go through SMTP** (`SMTP_URL`), so any provider works. Docker Compose has Mailpit, which
+  catches them in development.
+- **Limits:** 10 sign-ins per email address in 15 minutes, 5 emails per address and hour, and 30
+  emails per internet address and hour (`MAILS_PER_HOUR`).
+- **Rated matches use the standard rules.** Single games and matches of one variant share a rating.
+  The length of a match does not matter for the rating.
+- **Glicko-2 runs after every match**, with 5 days as one rating period, tau 0.5 and a smallest
+  deviation of 45. A rating is provisional above a deviation of 110, which is also where a
+  well-known rating arrives after about a year without a match.
+- **Quick pairing offers four games** (Tavli to 5 points, each variant to 3) with three clocks, so that
+  few players still find each other. Rated pairing takes the closest rating without a limit, casual
+  pairing the longest wait.
+- **Everyone waits in at most one open match.** It leaves the lobby when its host disconnects, and is
+  withdrawn after a minute.
+- **The lobby page asks the server every 3 seconds** instead of using another WebSocket.
+- **Profiles and finished matches are public**, including casual matches by private link. Guests have
+  no profile. Matches played as a guest do not move to an account.
+- **An account in a match cannot be deleted** until the match ends. Opponents keep their matches and
+  ratings, without the name.

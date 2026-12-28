@@ -9,7 +9,7 @@ this file is the working summary. The product name lives in one constant, `APP_N
 | Command                                      | What it does                                                           |
 | -------------------------------------------- | ---------------------------------------------------------------------- |
 | `pnpm install`                               | Install everything (Node 24, pnpm 10)                                  |
-| `docker compose up -d --wait`                | Start PostgreSQL and Redis for development                             |
+| `docker compose up -d --wait`                | Start PostgreSQL, Redis and a mail catcher                             |
 | `pnpm dev`                                   | Run server (3001) and web client (5173) with reload                    |
 | `pnpm check`                                 | Lint, formatting, typecheck and all unit tests: run before each commit |
 | `pnpm test` / `pnpm typecheck` / `pnpm lint` | The same steps one at a time                                           |
@@ -28,6 +28,8 @@ See `docs/ARCHITECTURE.md`. Dependencies point one way: `apps/*` -> `packages/*`
   replay the same list of actions through it.
 - The server is authoritative for dice, legality, clocks and results in online play.
 - Never send or log an unrevealed seed or a future roll. The bot never sees either.
+- Ratings change only in the transaction that finishes a match (`MatchStore.append`).
+- Never log email addresses, passwords, or tokens of sessions and links.
 - Engine work never runs on the server event loop or the browser main thread.
 
 ## Conventions

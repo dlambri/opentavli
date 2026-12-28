@@ -1,16 +1,16 @@
 # Progress
 
-| Phase                           | Status                                           |
-| ------------------------------- | ------------------------------------------------ |
-| 0. Foundation                   | Done, 2026-12-28                                 |
-| 1. Rules and dice               | Done, 2026-12-28                                 |
-| 2. Local board                  | Done, 2026-12-28                                 |
-| 3. Online play                  | Done, 2026-12-28. Waiting for the owner's review |
-| 4. Accounts and pairing         | Not started                                      |
-| 5. Bots and analysis            | Not started (MVP, review pause after)            |
-| 6. Community                    | Not started                                      |
-| 7. Learning and stronger engine | Not started                                      |
-| 8. Launch hardening             | Not started                                      |
+| Phase                           | Status                                |
+| ------------------------------- | ------------------------------------- |
+| 0. Foundation                   | Done, 2026-12-28                      |
+| 1. Rules and dice               | Done, 2026-12-28                      |
+| 2. Local board                  | Done, 2026-12-28                      |
+| 3. Online play                  | Done, 2026-12-28                      |
+| 4. Accounts and pairing         | Done, 2026-12-28                      |
+| 5. Bots and analysis            | Not started (MVP, review pause after) |
+| 6. Community                    | Not started                           |
+| 7. Learning and stronger engine | Not started                           |
+| 8. Launch hardening             | Not started                           |
 
 ## Phase 0
 
@@ -68,3 +68,28 @@ Known limitations:
 - Not tested in Firefox or Safari, or with many matches at once.
 - Someone who clears the browser's data loses their place in a match.
 - The new Greek texts have not been checked by a native speaker.
+
+## Phase 4
+
+- Accounts: sign-up with a confirmed email address, sign-in, password reset, data export, deletion.
+- Quick pairing, a lobby of open matches with any format and rules, and rated or casual play. Guests
+  can do everything except rated matches.
+- Glicko-2 ratings for Tavli, Portes, Plakoto and Fevga.
+- Profiles with ratings, a rating chart, and the match history with filters.
+- Server tests: the published Glicko-2 example, Argon2id, every account flow with expired, used and
+  wrong links, limits, no addresses or links in the log, simultaneous pairing, closest rating,
+  a lobby lost by Redis, history filters and pages. Ratings are not applied twice by simultaneous
+  or repeated endings, or after a restart, and two matches that end together both count.
+- Browser tests in Chrome, at desktop size and at 360 px: two members sign up, find each other, play
+  two rated matches and look at their history; password reset, export and deletion; guests in the
+  lobby in Greek; WCAG checks on the new pages.
+
+Known limitations:
+
+- Real emails need an SMTP provider, which must be chosen before launch.
+- The name, email address and password cannot be changed in the account page. A new password works
+  through the reset link.
+- Behind a proxy, the limits per internet address need the proxy to be trusted. That belongs to the
+  deployment in Phase 8.
+- Leaderboards, follow, block and moderation come in Phase 6, replaying past matches in Phase 5.
+- The new Greek texts and emails have not been checked by a native speaker.

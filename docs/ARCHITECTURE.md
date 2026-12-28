@@ -71,9 +71,24 @@ If a write fails, the copy in memory is dropped and the clients reconnect to a f
   client gets a full snapshot and sends an unanswered action again with the same key.
 - **Restart.** The server notes every 2 seconds that it is alive. On start it resumes unfinished
   matches and gives back the time since the last note.
-- **Sessions.** A guest is a random token in a signed, HttpOnly, Secure, SameSite=Strict cookie. The
+- **Sessions.** `sessions.ts` finds out who asks: a guest, an account, or both. A guest is a random token in a signed, HttpOnly, Secure, SameSite=Strict cookie. The
   database holds only its SHA-256. Requests that change something, and WebSockets, must come from
   a configured origin.
 - **Secrets.** Seeds are never logged. `safeError` removes query parameters from database errors.
+
+## Accounts, ratings and pairing
+
+- **Accounts** (`apps/server/src/accounts`) use Argon2id from Node itself, in its thread pool. Tokens
+  of sessions and email links are stored as SHA-256 hashes. A link carries its token behind `#`, so
+  that it reaches no log. Answers do not tell whether an address has an account.
+- **A seat** in a match belongs to a guest or to an account. Someone who signs in keeps the seats
+  taken as a guest. Deleting an account empties its seats and removes the rest.
+- **Ratings** (`apps/server/src/ratings`) change in the same transaction that writes the last action
+  and marks the match as finished. Only a match that is being played can finish, and
+  `rating_changes` has one row per match and seat, so no repetition can count twice.
+- **The lobby** (`matches/lobby.ts`) is a Redis hash of open matches whose host is connected. Whoever
+  removes an entry has claimed it. Quick pairing joins a fitting entry or opens a new match there.
+  Requests are handled one at a time. The matches themselves are in PostgreSQL, and the server
+  lists them again every 5 seconds, so losing Redis loses nothing.
 
 One server process owns all live matches. Several processes would need match ownership in Redis.

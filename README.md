@@ -17,6 +17,9 @@ Open http://localhost:5173. Local games need no server or
 database, so you can skip Docker to try them. To try online play on one computer, open the link of
 a match in a private window or another browser, because each browser is one guest.
 
+Emails, such as the link that confirms a new account, do not leave your computer in development.
+Read them at http://localhost:8026.
+
 Run `pnpm check` for lint, types and unit tests, `pnpm test:integration` for
 server tests (needs Docker), and `pnpm e2e` for browser tests (needs Docker and Chrome).
 
