@@ -292,15 +292,14 @@ export class TurnSearch {
   }
 }
 
-/** One legal turn for each distinct resulting position. A roll without a move gives a pass. */
-export function legalTurns(state: GameState, dice: Dice): Turn[] {
-  const search = new TurnSearch(state, dice);
-  const turns = new Map<string, Turn>();
+/** One legal turn for each distinct resulting position, with the position it leads to. */
+function distinctTurns(search: TurnSearch): { steps: Turn; node: Node }[] {
+  const turns = new Map<string, { steps: Turn; node: Node }>();
   const visited = new Set<string>();
   const visit = (node: Node, left: readonly number[], steps: Turn): void => {
     if (search.isComplete(node, steps)) {
       const key = search.key({ ...node, frozen: 0 }, []);
-      if (!turns.has(key)) turns.set(key, steps);
+      if (!turns.has(key)) turns.set(key, { steps, node });
       return;
     }
     for (const child of search.legalChildren(node, left, steps.length)) {
@@ -313,6 +312,17 @@ export function legalTurns(state: GameState, dice: Dice): Turn[] {
   visit(search.root, search.dice, []);
   return [...turns.values()];
 }
+
+/** One legal turn for each distinct resulting position. A roll without a move gives a pass. */
+export const legalTurns = (state: GameState, dice: Dice): Turn[] =>
+  distinctTurns(new TurnSearch(state, dice)).map(({ steps }) => steps);
+
+/** The same turns as `legalTurns`, each with the position that `applyTurn` gives. */
+export const legalOutcomes = (state: GameState, dice: Dice): { steps: Turn; state: GameState }[] =>
+  distinctTurns(new TurnSearch(state, dice)).map(({ steps, node }) => ({
+    steps,
+    state: finishTurn(state, node),
+  }));
 
 function follow(search: TurnSearch, steps: Turn): { node: Node; left: readonly number[] } {
   let node = search.root;
@@ -341,6 +351,11 @@ function toState(state: GameState, { own, opp, ownPinned, oppPinned }: Node): Ga
   return { ...state, points: [first[0], second[0]], pinned: [first[1], second[1]] };
 }
 
+function finishTurn(state: GameState, node: Node): GameState {
+  const next = toState(state, node);
+  return result(next) ? next : { ...next, turn: otherPlayer(state.turn) };
+}
+
 /** The position in the middle of a turn, for display. The same player is still to move. */
 export function previewTurn(state: GameState, dice: Dice, partialTurn: Turn): GameState {
   return toState(state, follow(new TurnSearch(state, dice), partialTurn).node);
@@ -353,6 +368,5 @@ export function applyTurn(state: GameState, dice: Dice, turn: Turn): GameState {
   if (!search.isComplete(node, turn)) {
     throw new RulesError('Incomplete turn: more dice must be played');
   }
-  const next = toState(state, node);
-  return result(next) ? next : { ...next, turn: otherPlayer(state.turn) };
+  return finishTurn(state, node);
 }

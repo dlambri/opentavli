@@ -1,5 +1,12 @@
 import { expect } from 'vitest';
-import { applyTurn, encode, legalNextSteps, legalTurns, type Variant } from '../src/index.ts';
+import {
+  applyTurn,
+  encode,
+  legalNextSteps,
+  legalOutcomes,
+  legalTurns,
+  type Variant,
+} from '../src/index.ts';
 import { boardKey, bruteForceTurns } from './brute-force.ts';
 import { pick, rollDice, seededRandom } from './helpers.ts';
 import { playedPosition, scatteredPosition, stackedPosition } from './random-positions.ts';
@@ -19,6 +26,9 @@ export function compareWithBruteForce(variant: Variant, positions: number, seed:
     const expected = bruteForceTurns(state, dice);
 
     const turns = legalTurns(state, dice);
+    expect(legalOutcomes(state, dice)).toEqual(
+      turns.map((steps) => ({ steps, state: applyTurn(state, dice, steps) })),
+    );
     const reached = turns.map((turn) => boardKey(applyTurn(state, dice, turn)));
     // No de-duplication on the left: each position must be reached by exactly one turn.
     expect(reached.toSorted(), context).toEqual(unique(expected.map((turn) => turn.key)));

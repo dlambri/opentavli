@@ -6,6 +6,7 @@ randomness: callers supply the dice.
 ```ts
 initialState(variant, config, starter): GameState
 legalTurns(state, dice): Turn[]            // one turn per distinct resulting position
+legalOutcomes(state, dice)                 // the same turns, each with its resulting position
 legalNextSteps(state, dice, partial): Step[]
 previewTurn(state, dice, partial): GameState  // mid-turn position, same player to move
 applyTurn(state, dice, turn): GameState    // accepts the steps in any legal order
