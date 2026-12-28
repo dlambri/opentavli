@@ -17,7 +17,7 @@ let database: Awaited<ReturnType<typeof createDatabase>>;
 let server: TestServer;
 beforeAll(async () => {
   database = await createDatabase();
-  server = await startServer(database.url, {
+  server = await startServer(database.url, 2, {
     seedTimeoutMs: 300,
     clockFor: () => ({ bankMs: 400, delayMs: 200, pauseMs: 100 }),
   });
@@ -212,7 +212,7 @@ describe('running out of time', () => {
 
 describe('rate limits', () => {
   it('stop a flood of messages', async () => {
-    const strict = await startServer(database.url, { messagesPerSecond: 5 });
+    const strict = await startServer(database.url, 2, { messagesPerSecond: 5 });
     const { guests } = await seatPair(strict.url);
     for (let i = 0; i < 40; i++) guests[1].send({ type: 'commit', hash: '0'.repeat(64) });
     await until('the flood is stopped', () => guests[1].closeCode === 1008);
@@ -220,7 +220,7 @@ describe('rate limits', () => {
   });
 
   it('stop too many new matches', async () => {
-    const strict = await startServer(database.url, { joinsPerMinute: 2 });
+    const strict = await startServer(database.url, 2, { joinsPerMinute: 2 });
     const guest = new Guest(strict.url);
     const statuses: number[] = [];
     for (let i = 0; i < 40 && !statuses.includes(429); i++) {

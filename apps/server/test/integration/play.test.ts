@@ -19,7 +19,7 @@ let database: Awaited<ReturnType<typeof createDatabase>>;
 let server: TestServer;
 beforeAll(async () => {
   database = await createDatabase();
-  server = await startServer(database.url);
+  server = await startServer(database.url, 1);
 });
 afterAll(async () => {
   await server.stop();

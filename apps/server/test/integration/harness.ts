@@ -29,6 +29,16 @@ import { loadConfig } from '../../src/config.ts';
 export const ORIGIN = 'http://web.test';
 const config = loadConfig(process.env);
 
+/**
+ * Each test file counts its requests in a Redis database of its own. Otherwise the rate limits of
+ * one file, or of a running development server, would stop another.
+ */
+export function redisUrl(index: 1 | 2 | 3): string {
+  const url = new URL(config.REDIS_URL);
+  url.pathname = String(index);
+  return url.href;
+}
+
 export const FAST_CLOCK: ClockSettings = { bankMs: 60_000, delayMs: 5000, pauseMs: 0 };
 
 export async function until<T>(what: string, check: () => T | Promise<T>, ms = 5000) {
@@ -65,10 +75,11 @@ export interface TestServer {
 
 export async function startServer(
   databaseUrl: string,
+  redisIndex: 1 | 2 | 3,
   options: Partial<AppOptions> = {},
 ): Promise<TestServer> {
   const pool = new pg.Pool({ connectionString: databaseUrl });
-  const redis = new Redis(config.REDIS_URL);
+  const redis = new Redis(redisUrl(redisIndex));
   const logs: string[] = [];
   const logStream = new Writable({
     write: (chunk: Buffer, _encoding, done) => {

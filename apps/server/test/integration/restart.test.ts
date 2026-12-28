@@ -8,6 +8,7 @@ import {
   mover,
   ORIGIN,
   playTurn,
+  redisUrl,
   seatPair,
   startPair,
   startServer,
@@ -22,7 +23,7 @@ afterAll(() => database.drop());
 
 it('continues a match after the server restarts, without charging the clocks', async () => {
   const clockFor = () => ({ bankMs: 1500, delayMs: 0, pauseMs: 0 });
-  const first = await startServer(database.url, { clockFor });
+  const first = await startServer(database.url, 3, { clockFor });
   const pair = await startPair(first.url);
   await playTurn(pair);
   await first.stop();
@@ -31,7 +32,7 @@ it('continues a match after the server restarts, without charging the clocks', a
   // Longer than the whole time bank.
   await new Promise((resolve) => setTimeout(resolve, 2000));
 
-  const second = await startServer(database.url, { clockFor });
+  const second = await startServer(database.url, 3, { clockFor });
   for (const guest of pair.guests) {
     guest.url = second.url;
     await guest.connect(pair.id);
@@ -43,10 +44,10 @@ it('continues a match after the server restarts, without charging the clocks', a
 });
 
 it('lets a seed exchange finish after a restart', async () => {
-  const first = await startServer(database.url);
+  const first = await startServer(database.url, 3);
   const pair = await seatPair(first.url, GAME, false);
   await first.stop();
-  const second = await startServer(database.url);
+  const second = await startServer(database.url, 3);
   for (const guest of pair.guests) {
     guest.url = second.url;
     guest.exchangesSeeds = true;
@@ -68,7 +69,13 @@ it('survives a crash of the real server process', { timeout: 60_000 }, async () 
   const url = `http://127.0.0.1:${port}`;
   const launch = async (): Promise<ChildProcess> => {
     const child = spawn(process.execPath, [join(import.meta.dirname, '../../src/main.ts')], {
-      env: { ...process.env, PORT: String(port), DATABASE_URL: database.url, ORIGINS: ORIGIN },
+      env: {
+        ...process.env,
+        PORT: String(port),
+        DATABASE_URL: database.url,
+        REDIS_URL: redisUrl(3),
+        ORIGINS: ORIGIN,
+      },
       stdio: 'ignore',
     });
     await until(
