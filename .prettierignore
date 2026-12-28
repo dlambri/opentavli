@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+PROMPT.md
+dist
+coverage
+test-results
+playwright-report
+docs/THIRD_PARTY.md

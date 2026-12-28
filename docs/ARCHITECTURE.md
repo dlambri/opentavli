@@ -1,0 +1,51 @@
+# Architecture
+
+## Layout
+
+| Path                | Role                                                      | Exists from |
+| ------------------- | --------------------------------------------------------- | ----------- |
+| `apps/web`          | React client (Vite, TanStack Query, Zustand, SVG board)   | Phase 0     |
+| `apps/server`       | Fastify HTTP API, WebSockets, matchmaking, clocks         | Phase 0     |
+| `packages/protocol` | Shared Zod schemas, types and product constants           | Phase 0     |
+| `packages/rules`    | Pure rules, position format, game notation, match scoring | Phase 1     |
+| `packages/dice`     | Verifiable dice: commitments, derivation, verification    | Phase 1     |
+| `packages/engine`   | Bot and analysis, in worker threads and Web Workers       | Phase 5     |
+| `tools/training`    | Offline Python/PyTorch self-play and weight export        | Phase 7     |
+
+A directory is created when it has real content, not before.
+
+## Runtime
+
+The browser talks to the server over HTTP for resources and WebSockets for play. PostgreSQL
+is the source of truth. Redis holds only what can be rebuilt: matchmaking queues, presence and
+pub/sub. The server validates every input with a Zod schema from `packages/protocol`.
+
+`GET /api/health/live` says the process runs. `GET /api/health/ready` returns 200 only when
+PostgreSQL and Redis both answer, and 503 otherwise.
+
+## Rules
+
+A `GameState` is a plain JSON value: variant, config, player to move, checker counts per player,
+and which checkers are pinned. It has no turn-in-progress; a partial turn is a list of steps
+passed separately. `packages/rules/README.md` defines the position format and notation.
+
+`legalTurns` searches the steps of a roll with memoization and returns one turn per distinct
+resulting position. Any other order of steps reaching a legal end is also accepted by
+`applyTurn` and offered by `legalNextSteps`. The search runs in this order: configured
+restrictions decide which end positions are acceptable, then the maximum number of dice is
+taken over those, then the larger-die rule applies.
+
+An independent brute-force generator, with a different board representation, lives in the tests
+and is compared with the optimized one.
+
+## Dice
+
+`packages/dice/README.md` specifies commitments, byte layout and derivation. The same
+synchronous code runs in Node and the browser. The server can know future rolls during a match:
+the scheme detects later changes to committed inputs but cannot prove that the server did not
+leak rolls or cancel matches selectively before they started.
+
+## Persistence and online play (Phase 3)
+
+Each match has one serialized action queue. An action is validated, written to PostgreSQL with
+its sequence number and idempotency key, then broadcast. Restart recovery replays stored actions.
