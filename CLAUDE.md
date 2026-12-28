@@ -6,17 +6,18 @@ this file is the working summary. The product name lives in one constant, `APP_N
 
 ## Commands
 
-| Command                                      | What it does                                                           |
-| -------------------------------------------- | ---------------------------------------------------------------------- |
-| `pnpm install`                               | Install everything (Node 24, pnpm 10)                                  |
-| `docker compose up -d --wait`                | Start PostgreSQL, Redis and a mail catcher                             |
-| `pnpm dev`                                   | Run server (3001) and web client (5173) with reload                    |
-| `pnpm check`                                 | Lint, formatting, typecheck and all unit tests: run before each commit |
-| `pnpm test` / `pnpm typecheck` / `pnpm lint` | The same steps one at a time                                           |
-| `pnpm --filter @opentavli/rules test`        | Tests of one package                                                   |
-| `pnpm test:integration`                      | Server tests on the PostgreSQL and Redis of Docker Compose             |
-| `pnpm e2e`                                   | Playwright tests, using the installed Chrome                           |
-| `pnpm licenses:write`                        | Regenerate `docs/THIRD_PARTY.md` after changing dependencies           |
+| Command                                            | What it does                                                           |
+| -------------------------------------------------- | ---------------------------------------------------------------------- |
+| `pnpm install`                                     | Install everything (Node 24, pnpm 10)                                  |
+| `docker compose up -d --wait`                      | Start PostgreSQL, Redis and a mail catcher                             |
+| `pnpm dev`                                         | Run server (3001) and web client (5173) with reload                    |
+| `pnpm check`                                       | Lint, formatting, typecheck and all unit tests: run before each commit |
+| `pnpm test` / `pnpm typecheck` / `pnpm lint`       | The same steps one at a time                                           |
+| `pnpm --filter @opentavli/rules test`              | Tests of one package                                                   |
+| `pnpm test:integration`                            | Server tests on the PostgreSQL and Redis of Docker Compose             |
+| `pnpm e2e`                                         | Playwright tests, using the installed Chrome                           |
+| `pnpm --filter @opentavli/server moderator <name>` | Make an account a moderator (`off` at the end takes it away)           |
+| `pnpm licenses:write`                              | Regenerate `docs/THIRD_PARTY.md` after changing dependencies           |
 
 ## Architecture
 
@@ -30,6 +31,7 @@ See `docs/ARCHITECTURE.md`. Dependencies point one way: `apps/*` -> `packages/*`
 - Never send or log an unrevealed seed or a future roll. The bot never sees either.
 - Ratings change only in the transaction that finishes a match (`MatchStore.append`).
 - Never log email addresses, passwords, or tokens of sessions and links.
+- Engine-use signals only create reports for a person. They never act against an account.
 - Engine work never runs on the server event loop or the browser main thread.
 
 ## Conventions

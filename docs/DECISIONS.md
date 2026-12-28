@@ -123,3 +123,40 @@ incomplete:
 - **Analysis starts with a button** and is not stored, because it takes some seconds of computing.
 - **A finished online match can be replayed by anyone who has its address**, like the dice check. A
   local match can be replayed until the next one starts.
+
+## Community
+
+- **Everyone who has the address can watch a match**, also a private one. The list shows only matches
+  from the lobby and from tournaments. There is no delay: watching shows nothing that the players do
+  not see, and people who want to help a player can do so without it. At most 200 people watch one
+  match. Before Phase 6, a third visitor got an error message.
+- **Chat is only between the two players**, and people who watch cannot read it. Guests have nine preset
+  phrases, which everyone sees in their own language. Free text needs an account, so that a mute or
+  a suspension has an effect. 5 messages in 10 seconds, 200 characters each, until one hour after
+  the match. Messages are kept with the match until the account is deleted.
+- **"Hide messages from opponents"** is a setting of the browser and works for all matches. A block
+  works against one person.
+- **Blocking** keeps two people out of each other's lobby, pairing, matches, chat and following. A
+  match that has begun goes on. They can still meet in tournaments, where avoiding an opponent
+  would be an advantage.
+- **Following is private.** The other person is not told.
+- **Leaderboards** show 100 players per game, with a rating that is not provisional and a rated match in
+  the last 180 days. Suspended accounts are left out.
+- **Tournaments are arenas**: 30 to 180 minutes, 2 points for a win, 1 for a draw, no bonus for series.
+  With equal points, fewer matches are better. Matches that run at the end still count. Every
+  account can plan one at a time, up to 14 days ahead, and cancel it before the start.
+- **Nobody meets the same opponent twice in a row** in a tournament, unless both have waited for 20
+  seconds. Someone who does not appear for a match gets no more until they return by themselves.
+- **There are no rematches in tournaments**, and no prizes.
+- **Reports need an account.** A player can attach the chat of a match, someone else cannot. The reported
+  player is not told who sent a report, and the data export does not mention that there is one.
+- **Mutes and suspensions** last 1, 7 or 30 days or have no end. A suspended account loses its matches,
+  and cannot play online, chat, report or join tournaments. It can still sign in, export its data and
+  be deleted. After that, a hash of the email address stays until the suspension ends, so that a new
+  account with the same address does not avoid it.
+- **Moderators cannot act against each other.** Only the person who runs the server appoints them.
+- **Engine-use signals** count only turns where the second-best choice is worse by 0.02 points. A report
+  needs 5 matches and 150 decisions, of which 92% are the engine's first choice. In 6 test games per
+  variant, the strongest level reached 94% to 100%, the fourth 77% to 91%, and the third 56% to 64%.
+  This was not measured with people, and finds only users of an engine like ours. After a moderator
+  has closed such a report, there is no new one for 30 days.

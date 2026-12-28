@@ -20,6 +20,14 @@ a match in a private window or another browser, because each browser is one gues
 Emails, such as the link that confirms a new account, do not leave your computer in development.
 Read them at http://localhost:8026.
 
+To make an account a moderator, who sees reports and can mute or suspend accounts:
+
+```sh
+pnpm --filter @opentavli/server moderator <name>
+```
+
+Add `off` to take it away again. It uses the same `DATABASE_URL` as the server.
+
 Run `pnpm check` for lint, types and unit tests, `pnpm test:integration` for
 server tests (needs Docker), and `pnpm e2e` for browser tests (needs Docker and Chrome).
 

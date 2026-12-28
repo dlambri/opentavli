@@ -125,3 +125,30 @@ Known limitations:
   verified by the server.
 - Analysis does not consider the match score, and is not saved.
 - The new Greek texts have not been checked by a native speaker.
+
+## Phase 6
+
+- Watching live matches, with a list of the public ones and the number of people watching.
+- Chat between the players: preset phrases for everyone, free text for accounts, hiding, reporting.
+- Following and blocking, a search for players, and a leaderboard per game.
+- Arena tournaments: planning, joining, breaks, automatic pairing, live standings, cancelling.
+- Moderation: a list of reports with the chat as evidence, mute, suspension, a log of every
+  decision, and a comparison with the engine that only points out accounts to a person.
+- `pnpm --filter @opentavli/server moderator <name>` appoints the first moderator.
+- Server tests: no seeds or chat for people who watch, blocked pairs, repeated and refused messages,
+  rank rules, access of moderators, evidence, suspension during a match and after deletion, a
+  tournament across a restart, absent players, times, and signals that change nothing for the player.
+- Browser tests in Chrome, at desktop size and at 360 px: chat with HTML in it, watching, a report
+  up to the suspension, following and blocking, a tournament with two players, all pages in Greek;
+  WCAG checks on the new pages.
+
+Known limitations:
+
+- The database gets new tables and columns (migration 0002). Back it up before updating a server.
+- The limit for engine-use signals comes from test games between computer players, not from people.
+- Someone with a suspended account can sign out and play casual matches as a guest, with preset
+  phrases only. A guest cannot be reported.
+- A chat message is not checked for bad words. Somebody has to report it.
+- Tournaments have been tested with three players at once, not with many. Load tests are in Phase 8.
+- Nobody is told by email or notification that a tournament starts.
+- The new Greek texts have not been checked by a native speaker.

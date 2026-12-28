@@ -49,9 +49,9 @@ on the board, seen from the player at the bottom. All texts are in `i18n.ts`.
 
 ## Engine
 
-`packages/engine` judges positions and chooses turns for the bot and the analysis. It never runs on
-the server. In the browser it runs only in a Web Worker (`apps/web/src/engine`), which is a separate
-file that loads on first use.
+`packages/engine` judges positions and chooses turns for the bot and the analysis. In the browser it runs only in a Web Worker (`apps/web/src/engine`), which is a separate
+file that loads on first use. On the server it only compares finished rated matches, in a worker
+thread (`apps/server/src/moderation/compare-worker.ts`).
 
 - **Evaluators** have one interface and one set of weights per variant. They count features of a
   position, such as the race, blocked dice, blots and pinned checkers, and estimate the average
@@ -112,5 +112,24 @@ If a write fails, the copy in memory is dropped and the clients reconnect to a f
   removes an entry has claimed it. Quick pairing joins a fitting entry or opens a new match there.
   Requests are handled one at a time. The matches themselves are in PostgreSQL, and the server
   lists them again every 5 seconds, so losing Redis loses nothing.
+
+## Community
+
+- **Watching.** The socket of a match also accepts people without a seat. They get the same
+  snapshots and actions, but never seeds or chat, and the server closes the connection if they send
+  anything. The dice secrets become public only with the transcript, after the match.
+- **Chat** goes through the queue of its match and is stored before it is sent. The client chooses the
+  id of a message, so a repetition after a lost connection does not show it twice. Whether someone
+  may write (account, mute, suspension, block) is read from the database for each message.
+- **Social** (`apps/server/src/community`): following, blocking and leaderboards are plain queries.
+- **Tournaments** (`apps/server/src/tournaments`) store only their terms, times and players. The status
+  follows from the times, and the standings from the finished matches, so nothing can be counted
+  twice or lost in a restart. Every 2 seconds, `pairUp` gives opponents to players who are free and
+  whose page has asked for news within 15 seconds.
+- **Moderation** (`apps/server/src/moderation`). Each decision and its entry in the audit log are one
+  transaction. The code never changes or deletes entries. Suspending also ends the matches of the
+  account. The first moderator is appointed on the command line of the server.
+- **Engine-use signals.** After a rated match, a worker thread compares each real choice with the
+  engine's. The sums of the latest 20 matches can create a report, and do nothing else.
 
 One server process owns all live matches. Several processes would need match ownership in Redis.
