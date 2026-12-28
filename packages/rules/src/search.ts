@@ -334,6 +334,18 @@ export function legalNextSteps(state: GameState, dice: Dice, partialTurn: Turn):
   return search.legalChildren(node, left, partialTurn.length).map((child) => child.step);
 }
 
+function toState(state: GameState, { own, opp, ownPinned, oppPinned }: Node): GameState {
+  const mine = [own, toPoints(ownPinned)] as const;
+  const theirs = [opp, toPoints(oppPinned)] as const;
+  const [first, second] = state.turn === 0 ? [mine, theirs] : [theirs, mine];
+  return { ...state, points: [first[0], second[0]], pinned: [first[1], second[1]] };
+}
+
+/** The position in the middle of a turn, for display. The same player is still to move. */
+export function previewTurn(state: GameState, dice: Dice, partialTurn: Turn): GameState {
+  return toState(state, follow(new TurnSearch(state, dice), partialTurn).node);
+}
+
 /** Plays a complete legal turn, given in any legal order of steps. */
 export function applyTurn(state: GameState, dice: Dice, turn: Turn): GameState {
   const search = new TurnSearch(state, dice);
@@ -341,16 +353,6 @@ export function applyTurn(state: GameState, dice: Dice, turn: Turn): GameState {
   if (!search.isComplete(node, turn)) {
     throw new RulesError('Incomplete turn: more dice must be played');
   }
-  const own = node.own;
-  const opp = node.opp;
-  const ownPinned = toPoints(node.ownPinned);
-  const oppPinned = toPoints(node.oppPinned);
-  const next: GameState = {
-    variant: state.variant,
-    config: state.config,
-    turn: state.turn,
-    points: state.turn === 0 ? [own, opp] : [opp, own],
-    pinned: state.turn === 0 ? [ownPinned, oppPinned] : [oppPinned, ownPinned],
-  };
+  const next = toState(state, node);
   return result(next) ? next : { ...next, turn: otherPlayer(state.turn) };
 }

@@ -3,6 +3,7 @@ import {
   applyTurn,
   DEFAULT_CONFIG,
   initialState,
+  previewTurn,
   legalNextSteps,
   legalTurns,
   parseTurn,
@@ -114,6 +115,16 @@ describe('Portes dice usage', () => {
     expect(() => applyTurn(state, [3, 1], parseTurn('8/5 8/5'))).toThrow(/illegal/i);
     expect(() => applyTurn(state, [3, 1], [])).toThrow(/incomplete/i);
     expect(() => legalTurns(state, [0, 7] as unknown as Dice)).toThrow(/dice/i);
+  });
+
+  it('previews a partial turn without passing the move', () => {
+    const state = position('portes', { 20: 1, 6: 14 }, { 8: 1, 1: 14 }, { turn: 0 });
+    const preview = previewTurn(state, [3, 1], parseTurn('20/17*'));
+    expect(preview.turn).toBe(0);
+    expect(preview.points[0][17]).toBe(1);
+    expect(preview.points[1][25]).toBe(1);
+    expect(previewTurn(state, [3, 1], [])).toEqual(state);
+    expect(() => previewTurn(state, [3, 1], parseTurn('20/15'))).toThrow(/illegal/i);
   });
 
   it('accepts the steps in any legal order', () => {
