@@ -101,3 +101,25 @@ incomplete:
   no profile. Matches played as a guest do not move to an account.
 - **An account in a match cannot be deleted** until the match ends. Opponents keep their matches and
   ratings, without the name.
+
+## Bots, replay and analysis
+
+- **The bot plays in the browser, with the browser's dice**, so it needs no server and no
+  connection. These matches are casual and labeled as not verifiable by the server. A bot on the
+  server, with verifiable dice and its own seed service, is not built.
+- **You are White and the computer is Black.** The opening roll decides who starts.
+- **Five levels.** The three weaker ones choose among turns that lose little, more often the better
+  ones. The fourth plays what looks best at once. The fifth also looks at every roll of the opponent.
+- **Weights come from self-play in TypeScript**, not from published ones, so there is no license to
+  respect. Every fifth game uses random house rules. A new set of weights gets a new evaluator ID.
+- **The strongest level is compared with a random player in duplicate**: each dice sequence is played
+  twice with exchanged seats, to reduce luck.
+- **The bot accepts a resignation for 1 point** when more points would not help it or when it
+  expects at most 1 point.
+- **Analysis ignores the match score.** It measures average points per game. A turn that loses 0.05
+  points is an inaccuracy, 0.1 a mistake and 0.2 a blunder.
+- **Luck** is the value of the actual roll minus the average of all 21 rolls. Turns without a choice
+  count for luck but not as decisions.
+- **Analysis starts with a button** and is not stored, because it takes some seconds of computing.
+- **A finished online match can be replayed by anyone who has its address**, like the dice check. A
+  local match can be replayed until the next one starts.

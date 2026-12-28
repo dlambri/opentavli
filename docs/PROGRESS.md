@@ -93,3 +93,35 @@ Known limitations:
   deployment in Phase 8.
 - Leaderboards, follow, block and moderation come in Phase 6, replaying past matches in Phase 5.
 - The new Greek texts and emails have not been checked by a native speaker.
+
+## Phase 5
+
+- A computer opponent with five levels for Portes, Plakoto, Fevga and Tavli, with every house rule. It
+  runs in the browser and also works without a server.
+- Replay of finished matches, online and local: move list, buttons and arrow keys. Links from the
+  match, the profile history and the end of a local match.
+- Analysis of a game: best turns that can be shown on the board, points lost, inaccuracies, mistakes,
+  blunders and luck, with the settings of the search.
+- Links to a position, with the best turns for any roll.
+- Strength in 300 games each, with duplicate dice, as the share of games won:
+
+  | Variant | 2 against 1 | 3 against 2 | 4 against 3 | 5 against 4 | 5 against random |
+  | ------- | ----------- | ----------- | ----------- | ----------- | ---------------- |
+  | Portes  | 86.3%       | 83.3%       | 63.0%       | 59.3%       | 99.7%            |
+  | Plakoto | 65.7%       | 62.0%       | 70.0%       | 75.0%       | 100.0%           |
+  | Fevga   | 71.0%       | 72.0%       | 56.0%       | 59.3%       | 98.0%            |
+
+- Unit tests play the 1,000 games per variant against a random player, compare the levels, and check
+  the search against its plain definition.
+- Browser tests in Chrome, at desktop size and at 360 px: a full game of each variant against the
+  strongest level with analysis, a refresh, resignation, keyboard replay, a shared position, and the
+  replay of an online match by its players and by a stranger; WCAG checks on the new pages.
+
+Known limitations:
+
+- The strength has been measured only against random play and between the levels, not against people
+  or other programs. The analysis has the same limits. Neural evaluators come in Phase 7.
+- Matches against the computer are not rated or kept in the profile, and their dice cannot be
+  verified by the server.
+- Analysis does not consider the match score, and is not saved.
+- The new Greek texts have not been checked by a native speaker.

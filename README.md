@@ -13,7 +13,7 @@ docker compose up -d --wait
 pnpm dev
 ```
 
-Open http://localhost:5173. Local games need no server or
+Open http://localhost:5173. Local games, also against the computer, need no server or
 database, so you can skip Docker to try them. To try online play on one computer, open the link of
 a match in a private window or another browser, because each browser is one guest.
 

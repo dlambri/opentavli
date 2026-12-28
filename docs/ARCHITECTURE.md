@@ -47,6 +47,28 @@ the server: `match-client.ts` owns the WebSocket, takes part in the seed exchang
 what the server has confirmed. `apps/web/src/ui` renders both with the same `Table`. `geometry.ts` maps players' points to places
 on the board, seen from the player at the bottom. All texts are in `i18n.ts`.
 
+## Engine
+
+`packages/engine` judges positions and chooses turns for the bot and the analysis. It never runs on
+the server. In the browser it runs only in a Web Worker (`apps/web/src/engine`), which is a separate
+file that loads on first use.
+
+- **Evaluators** have one interface and one set of weights per variant. They count features of a
+  position, such as the race, blocked dice, blots and pinned checkers, and estimate the average
+  points per game for the player to roll, from -2 to 2.
+- **Search.** Level 5 and the analysis take the turns that look best and average each over the 21
+  distinct rolls of the opponent. The levels differ only in this search and in how much they may
+  give away.
+- **No secrets.** The engine receives a position and the current roll, never seeds or future rolls.
+
+`packages/engine/README.md` explains the levels, the analysis and how the weights were found.
+
+## Replay
+
+`apps/web/src/game/replay.ts` splits a list of actions into games and turns with the same reducer.
+The list comes from the local match, or from `GET /api/matches/:id/record`, which answers only after
+the match has ended. Position links carry the position behind `#`, so the server never sees it.
+
 ## Dice
 
 `packages/dice/README.md` specifies commitments, byte layout and derivation. The same
