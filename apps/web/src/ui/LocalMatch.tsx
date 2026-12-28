@@ -1,12 +1,24 @@
-import type { MatchPlay } from '@opentavli/rules';
-import { useState } from 'react';
+import type { MatchPlay, Player } from '@opentavli/rules';
+import { useState, type ReactNode } from 'react';
 import { useGame } from '../game/store.ts';
 import { useMessages } from '../i18n.ts';
 import { Dialog } from './Dialog.tsx';
+import { Link } from './Link.tsx';
 import { Table } from './Table.tsx';
 
 /** A match between two people at this screen. */
-export function LocalMatch({ game }: { game: MatchPlay }) {
+export const LocalMatch = ({ game }: { game: MatchPlay }) => <LocalTable game={game} you={null} />;
+
+interface Props {
+  game: MatchPlay;
+  you: Player | null;
+  playerName?: (player: Player) => ReactNode;
+  notice?: ReactNode;
+  buttons?: ReactNode;
+}
+
+/** The table of a match that runs in this browser. */
+export function LocalTable({ game, you, playerName, notice, buttons }: Props) {
   const t = useMessages();
   const { partial, roll, move, undo, confirm, nextGame, leave } = useGame();
   const [leaving, setLeaving] = useState(false);
@@ -18,7 +30,7 @@ export function LocalMatch({ game }: { game: MatchPlay }) {
       <Table
         game={game}
         partial={partial}
-        you={null}
+        you={you}
         busy={false}
         onRoll={roll}
         onMove={move}
@@ -26,17 +38,27 @@ export function LocalMatch({ game }: { game: MatchPlay }) {
         onConfirm={confirm}
         onNextGame={nextGame}
         after={{ label: t.newMatch, run: leave }}
+        {...(playerName && { playerName })}
+        notice={notice}
         buttons={
-          <button
-            type="button"
-            onClick={() => {
-              setLeaving(true);
-            }}
-          >
-            {t.leave}
-          </button>
+          <>
+            {buttons}
+            <button
+              type="button"
+              onClick={() => {
+                setLeaving(true);
+              }}
+            >
+              {t.leave}
+            </button>
+          </>
         }
       >
+        {game.phase === 'matchOver' && (
+          <p>
+            <Link to="/replay">{t.replayAndAnalysis}</Link>
+          </p>
+        )}
         <p className="note">{t.localDice}</p>
       </Table>
       {leaving && (

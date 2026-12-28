@@ -1,3 +1,4 @@
+import { LEVELS, type Level } from '@opentavli/engine';
 import { CLOCK_PRESETS, clockFor, type ClockPreset } from '@opentavli/protocol';
 import {
   DEFAULT_CONFIG,
@@ -16,16 +17,21 @@ import { createMatch, errorCode } from '../online/api.ts';
 import { matchPath, navigate } from '../router.ts';
 import { useAccount } from './account.ts';
 import { RatedChoice } from './SignInNote.tsx';
-import { describeClock, describeError, RULE_KEYS } from './texts.ts';
+import { describeClock, describeError, levelName, RULE_KEYS } from './texts.ts';
 
 const TARGETS: readonly MatchTarget[] = [3, 5, 7];
 
-export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfig) => void }) {
+export function Setup({
+  onStart,
+}: {
+  onStart: (f: MatchFormat, config: RuleConfig, bot?: Level) => void;
+}) {
   const t = useMessages();
   const [kind, setKind] = useState<'tavli' | Variant>('tavli');
   const [length, setLength] = useState<MatchTarget | 1>(DEFAULT_MATCH_TARGET);
-  const [where, setWhere] = useState<'device' | 'link' | 'lobby'>('device');
-  const online = where !== 'device';
+  const [where, setWhere] = useState<'bot' | 'device' | 'link' | 'lobby'>('device');
+  const [level, setLevel] = useState<Level>(3);
+  const online = where === 'link' || where === 'lobby';
   const { data: account } = useAccount();
   const [wantsRated, setWantsRated] = useState(false);
   const rated = online && wantsRated && !!account;
@@ -71,7 +77,8 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
       className="setup"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!online) onStart(format(), config);
+        if (where === 'bot') onStart(format(), config, level);
+        else if (!online) onStart(format(), config);
         else if (!create.isPending) {
           create.mutate({
             format: format(),
@@ -89,7 +96,7 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
       </h2>
       <fieldset>
         <legend>{t.where}</legend>
-        {(['device', 'link', 'lobby'] as const).map((option) => (
+        {(['bot', 'device', 'link', 'lobby'] as const).map((option) => (
           <label className="check" key={option}>
             <input
               type="radio"
@@ -99,10 +106,37 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
                 setWhere(option);
               }}
             />
-            <span>{{ device: t.thisDevice, link: t.online, lobby: t.onlineLobby }[option]}</span>
+            <span>
+              {
+                {
+                  bot: t.bot,
+                  device: t.thisDevice,
+                  link: t.online,
+                  lobby: t.onlineLobby,
+                }[option]
+              }
+            </span>
           </label>
         ))}
       </fieldset>
+      {where === 'bot' && (
+        <fieldset>
+          <legend>{t.botLevel}</legend>
+          {LEVELS.map((option) => (
+            <label className="check" key={option}>
+              <input
+                type="radio"
+                name="level"
+                checked={level === option}
+                onChange={() => {
+                  setLevel(option);
+                }}
+              />
+              <span>{levelName(t, option)}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       <fieldset>
         <legend>{t.game}</legend>
         {(['tavli', ...VARIANTS] as const).map((option) => (
@@ -165,7 +199,7 @@ export function Setup({ onStart }: { onStart: (f: MatchFormat, config: RuleConfi
         })}
       </details>
       <button type="submit" className="primary" aria-disabled={create.isPending}>
-        {{ device: t.start, link: t.createLink, lobby: t.openMatch }[where]}
+        {{ bot: t.start, device: t.start, link: t.createLink, lobby: t.openMatch }[where]}
       </button>
       {create.error && <p role="alert">{describeError(t, errorCode(create.error))}</p>}
     </form>

@@ -8,7 +8,7 @@ import { cancelMatch, errorCode, playRematch } from '../online/api.ts';
 import { playedRolls } from '../online/dice-check.ts';
 import { MatchClient, type OnlineState } from '../online/match-client.ts';
 import { other } from '../game/describe.ts';
-import { matchPath, navigate, verifyPath } from '../router.ts';
+import { matchPath, navigate, replayPath, verifyPath } from '../router.ts';
 import { useSettings } from '../settings.ts';
 import { playSound } from '../sound.ts';
 import { Clock } from './Clock.tsx';
@@ -276,6 +276,11 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
           )
         }
       >
+        {over && (
+          <p>
+            <Link to={replayPath(view.id)}>{t.replayAndAnalysis}</Link>
+          </p>
+        )}
         {view.transcript ? (
           <section aria-label={t.diceCheck}>
             <OwnDiceCheck view={view} play={play} slot={slot} />

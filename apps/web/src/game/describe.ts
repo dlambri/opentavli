@@ -32,6 +32,22 @@ function describeEnd(t: Messages, end: GameEnd): string {
   return end.reason === 'resignation' ? `${t.resigned(other(end.winner))} ${won}` : won;
 }
 
+/** How a finished game ended, and the match with it. */
+export function describeEnding(t: Messages, { result, match, endedBy }: MatchPlay): string {
+  const parts: string[] = result ? [describeEnd(t, result)] : [];
+  if (match?.winner != null) {
+    const { winner, scores, format } = match;
+    if (!result) {
+      const loser = other(winner);
+      parts.push(endedBy === 'timeout' ? t.outOfTime(loser) : t.resigned(loser));
+      parts.push(t.wonWholeMatch(winner));
+    } else if (format.type !== 'game') {
+      parts.push(t.wonMatch(winner, scores[winner], scores[other(winner)]));
+    }
+  }
+  return parts.join(' ');
+}
+
 /** What just happened and what comes next, for the status line and screen readers. */
 export function describeStatus(
   t: Messages,
@@ -39,7 +55,7 @@ export function describeStatus(
   partial: Turn,
   canMove: boolean,
 ): string {
-  const { state, match, opening, dice, turns, result, previousResult } = game;
+  const { state, opening, dice, turns, previousResult } = game;
   const last = turns.at(-1);
   const lastText = last
     ? t.played(last.before.turn, describeTurn(t, last.before, last.steps))
@@ -62,19 +78,7 @@ export function describeStatus(
       return canMove ? moved : `${moved} ${t.confirmOrUndo}`;
     }
     default: {
-      const parts: string[] = lastText ? [lastText] : [];
-      if (result) parts.push(describeEnd(t, result));
-      if (match?.winner != null) {
-        const { winner, scores, format } = match;
-        if (!result) {
-          const loser = other(winner);
-          parts.push(game.endedBy === 'timeout' ? t.outOfTime(loser) : t.resigned(loser));
-          parts.push(t.wonWholeMatch(winner));
-        } else if (format.type !== 'game') {
-          parts.push(t.wonMatch(winner, scores[winner], scores[other(winner)]));
-        }
-      }
-      return parts.join(' ');
+      return [lastText, describeEnding(t, game)].filter(Boolean).join(' ');
     }
   }
 }

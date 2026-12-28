@@ -1,3 +1,4 @@
+import type { Level } from '@opentavli/engine';
 import type { ClockSettings, ErrorCode, Opponent } from '@opentavli/protocol';
 import type { MatchFormat, RuleConfig, Variant } from '@opentavli/rules';
 import { variantName, type Locale, type Messages, type TextKey } from '../i18n.ts';
@@ -37,6 +38,14 @@ export const opponentName = (t: Messages, { kind, name }: Opponent): string =>
 
 export const formatDate = (locale: Locale, iso: string): string =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(iso));
+
+export const levelName = (t: Messages, level: Level): string => t[`level${level}`];
+
+export const formatPoints = (points: number): string => points.toFixed(2);
+export const formatSignedPoints = (points: number): string => {
+  const text = formatPoints(Math.abs(points));
+  return Number(text) === 0 ? text : `${points < 0 ? '−' : '+'}${text}`;
+};
 
 export function formatTime(ms: number): string {
   const seconds = Math.ceil(Math.max(0, ms) / 1000);

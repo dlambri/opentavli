@@ -614,6 +614,80 @@ dialog .buttons {
   height: 0.75rem;
 }
 
+.turns button,
+.options button {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.5rem;
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+}
+
+.turns button[aria-current],
+.options button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.turns {
+  position: relative;
+}
+
+.options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.options button {
+  justify-content: space-between;
+}
+
+.controls .analysis p {
+  min-height: 0;
+}
+
+.steps button {
+  flex: 1;
+  padding-inline: 0.25rem;
+}
+
+.extras {
+  min-width: 0;
+}
+
+.field,
+.copy {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.copy {
+  margin-block: 0.5rem;
+}
+
+.summary {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary :is(th, td) {
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
 .note {
   color: var(--muted);
   font-size: 0.8125rem;

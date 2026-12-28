@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@opentavli/dice": "workspace:*",
+    "@opentavli/engine": "workspace:*",
     "@opentavli/protocol": "workspace:*",
     "@opentavli/rules": "workspace:*",
     "@tanstack/react-query": "^5.109.0",

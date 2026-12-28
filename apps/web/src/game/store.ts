@@ -1,4 +1,5 @@
 import { rollLocalDice } from '@opentavli/dice';
+import type { Level } from '@opentavli/engine';
 import {
   applyAction,
   createPlay,
@@ -18,9 +19,11 @@ interface GameStore {
   game: MatchPlay | null;
   /** The unconfirmed steps of the current turn. */
   partial: Turn;
+  /** The level of the computer, which plays Black, or nothing for two people. */
+  bot?: Level | undefined;
   /** Whether a match was left since the page loaded. */
   hasLeft: boolean;
-  start: (format: MatchFormat, config: RuleConfig) => void;
+  start: (format: MatchFormat, config: RuleConfig, bot?: Level) => void;
   leave: () => void;
   /** Rolls for the start of the match or for a turn. */
   roll: () => void;
@@ -28,6 +31,8 @@ interface GameStore {
   undo: () => void;
   confirm: () => void;
   nextGame: () => void;
+  /** Anything else, such as a turn of the computer or a resignation. */
+  act: (action: PlayAction) => void;
 }
 
 export const useGame = create<GameStore>()((set, get) => {
@@ -40,8 +45,8 @@ export const useGame = create<GameStore>()((set, get) => {
     partial: [],
     hasLeft: false,
     ...restoreGame(readStorage(STORAGE_KEY)),
-    start: (format, config) => {
-      set({ game: createPlay(format, config), partial: [] });
+    start: (format, config, bot) => {
+      set({ game: createPlay(format, config), partial: [], bot });
     },
     leave: () => {
       set({ game: null, partial: [], hasLeft: true });
@@ -62,9 +67,10 @@ export const useGame = create<GameStore>()((set, get) => {
     nextGame: () => {
       apply({ type: 'next' });
     },
+    act: apply,
   };
 });
 
-useGame.subscribe(({ game, partial }) => {
-  writeStorage(STORAGE_KEY, game ? serializeGame({ game, partial }) : null);
+useGame.subscribe(({ game, partial, bot }) => {
+  writeStorage(STORAGE_KEY, game ? serializeGame({ game, partial, bot }) : null);
 });

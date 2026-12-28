@@ -8,10 +8,13 @@ import { playerPath, useRoute } from '../router.ts';
 import { useSettings } from '../settings.ts';
 import { useAccount } from './account.ts';
 import { AccountPage } from './AccountPage.tsx';
+import { BotMatch } from './BotMatch.tsx';
 import { ConfirmPage, ForgotPage, ResetPage, SignInPage, SignUpPage } from './SignInPages.tsx';
 import { Link } from './Link.tsx';
 import { LobbyPage } from './LobbyPage.tsx';
+import { PositionPage } from './PositionPage.tsx';
 import { ProfilePage } from './ProfilePage.tsx';
+import { LocalReplayPage, MatchReplayPage } from './ReplayPages.tsx';
 import { LocalMatch } from './LocalMatch.tsx';
 import { MatchPage } from './MatchPage.tsx';
 import { Message } from './Message.tsx';
@@ -31,13 +34,20 @@ const queryClient = new QueryClient({
 
 function Page() {
   const route = useRoute();
-  const { game, start } = useGame();
+  const { game, bot, start } = useGame();
   const t = catalogs[useSettings().locale];
   switch (route.page) {
     case 'home':
-      return game ? <LocalMatch game={game} /> : <Setup onStart={start} />;
+      if (!game) return <Setup onStart={start} />;
+      return bot ? <BotMatch game={game} level={bot} /> : <LocalMatch game={game} />;
     case 'match':
       return <MatchPage key={route.id} id={route.id} />;
+    case 'matchReplay':
+      return <MatchReplayPage key={route.id} id={route.id} />;
+    case 'replay':
+      return <LocalReplayPage />;
+    case 'position':
+      return <PositionPage />;
     case 'verify':
       return <VerifyPage key={route.id} id={route.id} />;
     case 'lobby':

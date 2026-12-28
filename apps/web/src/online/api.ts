@@ -4,6 +4,7 @@ import {
   lobbySchema,
   matchIdSchema,
   matchInfoSchema,
+  matchRecordSchema,
   meSchema,
   profileSchema,
   ratingHistorySchema,
@@ -15,6 +16,7 @@ import {
   type HistoryQuery,
   type MailLocale,
   type MatchInfo,
+  type MatchRecord,
   type OpenMatch,
   type Pairing,
   type Profile,
@@ -75,6 +77,9 @@ export async function playRematch(id: string): Promise<string> {
 
 export const getTranscript = (id: string): Promise<Transcript> =>
   request(transcriptSchema, `/matches/${id}/transcript`, {});
+
+export const getRecord = (id: string): Promise<MatchRecord> =>
+  request(matchRecordSchema, `/matches/${id}/record`, {});
 
 export const getLobby = async (): Promise<OpenMatch[]> =>
   (await request(lobbySchema, '/lobby', {})).matches;

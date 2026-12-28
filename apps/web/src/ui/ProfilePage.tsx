@@ -10,7 +10,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { use, useState } from 'react';
 import { LocaleContext, useMessages } from '../i18n.ts';
 import { errorCode, getHistory, getProfile, getRatingHistory } from '../online/api.ts';
-import { verifyPath } from '../router.ts';
+import { replayPath, verifyPath } from '../router.ts';
 import { useAccount } from './account.ts';
 import { Link } from './Link.tsx';
 import { Message } from './Message.tsx';
@@ -209,12 +209,20 @@ function Row({ match }: { match: PastMatch }) {
           {ratingChange ? `${t.rated}: ${ratingChange.before} → ${ratingChange.after}` : t.casual}
         </small>
       </div>
-      <Link
-        to={verifyPath(match.id)}
-        label={`${t.diceCheck}: ${opponentName(t, opponent)}, ${date}`}
-      >
-        {t.diceCheck}
-      </Link>
+      <span className="links">
+        <Link
+          to={replayPath(match.id)}
+          label={`${t.replay}: ${opponentName(t, opponent)}, ${date}`}
+        >
+          {t.replay}
+        </Link>
+        <Link
+          to={verifyPath(match.id)}
+          label={`${t.diceCheck}: ${opponentName(t, opponent)}, ${date}`}
+        >
+          {t.diceCheck}
+        </Link>
+      </span>
     </li>
   );
 }

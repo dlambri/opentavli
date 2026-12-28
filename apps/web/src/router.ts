@@ -37,11 +37,13 @@ const PAGES = {
   '/forgot': 'forgot',
   '/reset': 'reset',
   '/account': 'account',
+  '/replay': 'replay',
+  '/position': 'position',
 } as const;
 
 export type Route =
   | { page: (typeof PAGES)[keyof typeof PAGES] | 'notFound' }
-  | { page: 'match' | 'verify'; id: string }
+  | { page: 'match' | 'verify' | 'matchReplay'; id: string }
   | { page: 'player'; name: string };
 
 const isPage = (path: string): path is keyof typeof PAGES => Object.hasOwn(PAGES, path);
@@ -50,15 +52,28 @@ export function parseRoute(path: string): Route {
   if (isPage(path)) return { page: PAGES[path] };
   const [, name] = /^\/player\/([0-9A-Za-z_-]+)\/?$/.exec(path) ?? [];
   if (name !== undefined) return { page: 'player', name };
-  const [, id, verify] = /^\/match\/([0-9A-Za-z]{12})(\/verify)?\/?$/.exec(path) ?? [];
+  const [, id, part] = /^\/match\/([0-9A-Za-z]{12})(\/verify|\/replay)?\/?$/.exec(path) ?? [];
   if (id === undefined) return { page: 'notFound' };
-  return { page: verify ? 'verify' : 'match', id };
+  return { page: part === '/verify' ? 'verify' : part ? 'matchReplay' : 'match', id };
 }
 
 export const matchPath = (id: string): string => `/match/${id}`;
 export const playerPath = (name: string): string => `/player/${name}`;
+export const replayPath = (id: string): string => `/match/${id}/replay`;
+/** The position is behind `#`, because it has dots like a file name. */
+export const positionPath = (position: string, dice?: readonly number[]): string =>
+  `/position#${position}${dice ? `/${dice.join('')}` : ''}`;
 export const verifyPath = (id: string): string => `/match/${id}/verify`;
 
 export function useRoute(): Route {
   return parseRoute(useSyncExternalStore(subscribe, () => location.pathname));
+}
+
+/** The part of the address after `#`. */
+export const useHash = (): string => useSyncExternalStore(subscribe, () => location.hash.slice(1));
+
+/** Changes the address without a new entry in the history. */
+export function replaceAddress(path: string): void {
+  history.replaceState(null, '', path);
+  notify();
 }
