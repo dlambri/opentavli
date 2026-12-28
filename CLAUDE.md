@@ -14,6 +14,7 @@ this file is the working summary. The product name lives in one constant, `APP_N
 | `pnpm check`                                 | Lint, formatting, typecheck and all unit tests: run before each commit |
 | `pnpm test` / `pnpm typecheck` / `pnpm lint` | The same steps one at a time                                           |
 | `pnpm --filter @opentavli/rules test`        | Tests of one package                                                   |
+| `pnpm test:integration`                      | Server tests on the PostgreSQL and Redis of Docker Compose             |
 | `pnpm e2e`                                   | Playwright tests, using the installed Chrome                           |
 | `pnpm licenses:write`                        | Regenerate `docs/THIRD_PARTY.md` after changing dependencies           |
 
@@ -23,6 +24,8 @@ See `docs/ARCHITECTURE.md`. Dependencies point one way: `apps/*` -> `packages/*`
 `rules` and `dice` depend on no other workspace package.
 
 - `packages/rules` is pure and deterministic: no I/O, randomness, clocks or mutation of inputs.
+- `packages/rules/src/play.ts` is the one reducer for a match. Server, client and saved games all
+  replay the same list of actions through it.
 - The server is authoritative for dice, legality, clocks and results in online play.
 - Never send or log an unrevealed seed or a future roll. The bot never sees either.
 - Engine work never runs on the server event loop or the browser main thread.

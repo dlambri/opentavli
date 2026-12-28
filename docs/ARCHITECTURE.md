@@ -40,9 +40,11 @@ and is compared with the optimized one.
 
 ## Web client
 
-`apps/web/src/game` holds the logic without any UI: `local-game.ts` is a pure reducer over a list
-of actions, `saved-game.ts` stores and replays that list, and `store.ts` connects them to Zustand
-and the browser's dice. `apps/web/src/ui` renders it. `geometry.ts` maps players' points to places
+`packages/rules/src/play.ts` is a pure reducer over a list of actions, used for every match.
+`apps/web/src/game` keeps a local match with it: `saved-game.ts` stores and replays the list, and
+`store.ts` connects it to Zustand and the browser's dice. `apps/web/src/online` follows a match on
+the server: `match-client.ts` owns the WebSocket, takes part in the seed exchange, and shows only
+what the server has confirmed. `apps/web/src/ui` renders both with the same `Table`. `geometry.ts` maps players' points to places
 on the board, seen from the player at the bottom. All texts are in `i18n.ts`.
 
 ## Dice
@@ -52,7 +54,26 @@ synchronous code runs in Node and the browser. The server can know future rolls 
 the scheme detects later changes to committed inputs but cannot prove that the server did not
 leak rolls or cancel matches selectively before they started.
 
-## Persistence and online play (Phase 3)
+## Online play
 
-Each match has one serialized action queue. An action is validated, written to PostgreSQL with
-its sequence number and idempotency key, then broadcast. Restart recovery replays stored actions.
+One `LiveMatch` per match (`apps/server/src/matches`) is the only authority while the match is in
+memory. Commands from players, timers and restarts go through its queue one at a time. Each is
+checked, written to PostgreSQL with its sequence number and idempotency key, and then broadcast.
+If a write fails, the copy in memory is dropped and the clients reconnect to a fresh one.
+
+- **Log.** A match is its list of actions: rolls, turns, resignations, timeouts, and `resume`,
+  which marks a restart and moves only the clock. State and clocks are never stored, only replayed.
+- **Seed exchange.** Joining creates the server seed and publishes its hash. Each client sends its
+  hash. When both are recorded, both are shown, and each client reveals its seed only if its own
+  hash and the server's are unchanged. A missing or wrong seed cancels the match before it starts.
+- **Clients** send `seq`, the number of actions they have seen, and a random key. An outdated `seq`
+  is rejected; a known key is answered without repeating the action. After a reconnection the
+  client gets a full snapshot and sends an unanswered action again with the same key.
+- **Restart.** The server notes every 2 seconds that it is alive. On start it resumes unfinished
+  matches and gives back the time since the last note.
+- **Sessions.** A guest is a random token in a signed, HttpOnly, Secure, SameSite=Strict cookie. The
+  database holds only its SHA-256. Requests that change something, and WebSockets, must come from
+  a configured origin.
+- **Secrets.** Seeds are never logged. `safeError` removes query parameters from database errors.
+
+One server process owns all live matches. Several processes would need match ownership in Redis.

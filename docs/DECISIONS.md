@@ -52,3 +52,22 @@ incomplete:
 - **The board has invisible HTML buttons on top** for pointer, keyboard and screen readers, while
   the SVG is only a picture.
 - **Work is committed on `main`** of `dlambri/tavli`, which was empty at the start.
+
+## Online play
+
+- **One server process** owns all live matches in memory. Redis serves rate limits and health
+  checks for now; matchmaking and more processes come later.
+- **Clocks:** per point of match length, Blitz has 45 seconds and an 8-second delay per turn, Rapid
+  90 and 12, Classic 180 and 20. A single game counts as 2 points. The delay does not add up.
+- **Eight seconds before each game** do not count, so that players can see how the last one ended.
+- **Server downtime costs players no time.**
+- **The seed exchange allows 30 seconds per step.** Three failures in an hour block a guest from
+  creating or joining matches until the hour has passed.
+- **The person who creates a match is White (slot 1).** The opening roll decides who starts.
+- **Links work for 24 hours and for one opponent.** Guests last 30 days after their last visit.
+- **Unconfirmed steps stay in the browser.** The opponent does not see them, and a refresh in the
+  middle of an online turn clears them.
+- **A turn without a legal move passes by itself online**, after a moment to see the dice. Automatic
+  rolling and confirming are off by default and also work in local games.
+- **A rematch keeps format, rules and clock.** Whoever asks first creates the one new match.
+- **The dice of a finished match can be checked by anyone who has its address.**

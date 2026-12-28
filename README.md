@@ -14,9 +14,11 @@ pnpm dev
 ```
 
 Open http://localhost:5173. Local games need no server or
-database, so you can skip Docker to try them.
+database, so you can skip Docker to try them. To try online play on one computer, open the link of
+a match in a private window or another browser, because each browser is one guest.
 
-Run `pnpm check` for lint, types and unit tests, and `pnpm e2e` for browser tests (needs Chrome).
+Run `pnpm check` for lint, types and unit tests, `pnpm test:integration` for
+server tests (needs Docker), and `pnpm e2e` for browser tests (needs Docker and Chrome).
 
 More: [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md),
 [third-party licenses](docs/THIRD_PARTY.md).
