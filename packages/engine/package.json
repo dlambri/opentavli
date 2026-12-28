@@ -1,0 +1,17 @@
+{
+  "name": "@opentavli/engine",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run --root ../.. packages/engine",
+    "fit": "node tools/fit.ts",
+    "strength": "node tools/strength.ts"
+  },
+  "dependencies": {
+    "@opentavli/rules": "workspace:*"
+  }
+}
