@@ -40,5 +40,13 @@ incomplete:
   browser, and tests compare it with `node:crypto`.
 - **pnpm 10.20.0** is pinned through `packageManager`, matching the owner's machine.
 - **Playwright uses installed Chrome** (`channel: 'chrome'`), avoiding a separate browser download.
-- **Drizzle and Zustand arrive with their first use**, in Phases 3 and 2.
+- **Drizzle and TanStack Query arrive with their first use**, in Phase 3.
+- **Local matches are saved as a list of actions** (rolls, turns, next game) and rebuilt by
+  replaying them, so a damaged save can never produce an illegal position.
+- **Point numbers follow the player to move**, matching the move list. The board itself does not
+  turn, unless the players flip it.
+- **A click on a far destination plays several dice with one checker**, by the shortest legal way.
+  Bearing off uses the smallest die that works. Undo takes back one die at a time.
+- **The board has invisible HTML buttons on top** for pointer, keyboard and screen readers, while
+  the SVG is only a picture.
 - **Work is committed on `main`** of `dlambri/tavli`, which was empty at the start.

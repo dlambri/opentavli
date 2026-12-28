@@ -8,6 +8,10 @@ interface Vectors {
   rolls: { dice: number[] }[];
 }
 
+test('reaches the server through the web client', async ({ request }) => {
+  await expect.poll(async () => (await request.get('/api/health/live')).status()).toBe(200);
+});
+
 test('derives the shared dice vectors in the browser', async ({ page }) => {
   const vectors = JSON.parse(
     readFileSync(new URL('test/vectors.json', packageUrl), 'utf8'),

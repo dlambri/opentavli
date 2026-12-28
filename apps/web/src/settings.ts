@@ -1,0 +1,43 @@
+import { z } from 'zod';
+import { create } from 'zustand';
+import { pickLocale } from './i18n.ts';
+import { readStorage, writeStorage } from './storage.ts';
+
+const STORAGE_KEY = 'settings';
+
+export const THEMES = ['auto', 'light', 'dark'] as const;
+export const BOARD_THEMES = ['olive', 'aegean', 'contrast'] as const;
+
+const settingsSchema = z.object({
+  locale: z.enum(['en', 'el']),
+  theme: z.enum(THEMES),
+  boardTheme: z.enum(BOARD_THEMES),
+  sound: z.boolean(),
+  reduceMotion: z.boolean(),
+  flipped: z.boolean(),
+});
+
+export type Settings = z.infer<typeof settingsSchema>;
+
+function load(): Settings {
+  const defaults: Settings = {
+    locale: pickLocale(navigator.languages),
+    theme: 'auto',
+    boardTheme: 'olive',
+    sound: true,
+    reduceMotion: false,
+    flipped: false,
+  };
+  try {
+    const saved = settingsSchema.partial().parse(JSON.parse(readStorage(STORAGE_KEY) ?? '{}'));
+    return settingsSchema.parse({ ...defaults, ...saved });
+  } catch {
+    return defaults;
+  }
+}
+
+export const useSettings = create<Settings>()(() => load());
+
+useSettings.subscribe((settings) => {
+  writeStorage(STORAGE_KEY, JSON.stringify(settings));
+});

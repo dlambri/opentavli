@@ -38,6 +38,13 @@ taken over those, then the larger-die rule applies.
 An independent brute-force generator, with a different board representation, lives in the tests
 and is compared with the optimized one.
 
+## Web client
+
+`apps/web/src/game` holds the logic without any UI: `local-game.ts` is a pure reducer over a list
+of actions, `saved-game.ts` stores and replays that list, and `store.ts` connects them to Zustand
+and the browser's dice. `apps/web/src/ui` renders it. `geometry.ts` maps players' points to places
+on the board, seen from the player at the bottom. All texts are in `i18n.ts`.
+
 ## Dice
 
 `packages/dice/README.md` specifies commitments, byte layout and derivation. The same

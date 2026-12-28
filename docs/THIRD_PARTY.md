@@ -25,8 +25,6 @@ containers and are not distributed with this project.
 | @ioredis/commands | 2.4.0 | MIT |
 | @noble/hashes | 2.5.1 | MIT |
 | @pinojs/redact | 0.4.0 | MIT |
-| @tanstack/query-core | 5.109.0 | MIT |
-| @tanstack/react-query | 5.109.0 | MIT |
 | @types/react | 19.3.4 | MIT |
 | abstract-logging | 2.0.1 | MIT |
 | ajv | 8.21.0 | MIT |
@@ -91,11 +89,13 @@ containers and are not distributed with this project.
 | toad-cache | 3.7.4 | MIT |
 | xtend | 4.0.2 | MIT |
 | zod | 4.6.7 | MIT |
+| zustand | 5.1.1 | MIT |
 
 ## Development dependencies
 
 | Package | Version | License |
 | --- | --- | --- |
+| @axe-core/playwright | 4.14.1 | MPL-2.0 |
 | @babel/code-frame | 7.29.20 | MIT |
 | @babel/compat-data | 7.29.17 | MIT |
 | @babel/core | 7.29.21 | MIT |
@@ -162,6 +162,7 @@ containers and are not distributed with this project.
 | acorn-jsx | 5.3.2 | MIT |
 | ajv | 6.15.1 | MIT |
 | assertion-error | 2.0.1 | MIT |
+| axe-core | 4.14.1 | MPL-2.0 |
 | balanced-match | 4.0.4 | MIT |
 | baseline-browser-mapping | 2.11.46 | Apache-2.0 |
 | brace-expansion | 5.1.6 | MIT |

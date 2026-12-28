@@ -13,8 +13,8 @@ docker compose up -d --wait
 pnpm dev
 ```
 
-Open http://localhost:5173. Without Docker the app still starts, but reports that its
-database is unavailable.
+Open http://localhost:5173. Local games need no server or
+database, so you can skip Docker to try them.
 
 Run `pnpm check` for lint, types and unit tests, and `pnpm e2e` for browser tests (needs Chrome).
 
