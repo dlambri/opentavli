@@ -1,42 +1,51 @@
 import { readinessSchema } from '@opentavli/protocol';
+import type { FastifyInstance } from 'fastify';
+import type { Redis } from 'ioredis';
+import type pg from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildApp, type AppOptions } from '../src/app.ts';
+import { buildApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
+import { safeError } from '../src/errors.ts';
 
-const up = () => Promise.resolve();
 const down = () => Promise.reject(new Error('refused'));
 const hanging = () => new Promise<never>(() => undefined);
 
-describe('health checks', () => {
-  let app: ReturnType<typeof buildApp> | undefined;
+describe('without its services', () => {
+  let app: FastifyInstance | undefined;
   afterEach(() => app?.close());
 
-  async function get(url: string, probes: AppOptions['probes']) {
-    app = buildApp({ logLevel: 'silent', probes, probeTimeoutMs: 20 });
-    return app.inject(url);
+  async function start(probe: () => Promise<never>): Promise<FastifyInstance> {
+    app = await buildApp({
+      logLevel: 'silent',
+      pool: { query: probe, connect: down } as unknown as pg.Pool,
+      redis: { ping: probe, defineCommand: () => undefined } as unknown as Redis,
+      cookieSecret: 'x'.repeat(32),
+      origins: ['http://web.test'],
+      probeTimeoutMs: 20,
+    });
+    return app;
   }
 
-  it('is live even when dependencies are down', async () => {
-    const response = await get('/api/health/live', { database: down, redis: down });
-    expect(response.statusCode).toBe(200);
-  });
-
-  it('is ready when both dependencies answer', async () => {
-    const response = await get('/api/health/ready', { database: up, redis: up });
-    expect(response.statusCode).toBe(200);
-    expect(readinessSchema.parse(response.json()).status).toBe('ready');
-  });
-
-  it.each([
-    ['fails', down],
-    ['hangs', hanging],
-  ])('is unavailable when a dependency %s', async (_name, redis) => {
-    const response = await get('/api/health/ready', { database: up, redis });
+  it('is live but not ready', async () => {
+    const server = await start(down);
+    expect((await server.inject('/api/health/live')).statusCode).toBe(200);
+    const response = await server.inject('/api/health/ready');
     expect(response.statusCode).toBe(503);
     expect(readinessSchema.parse(response.json())).toEqual({
       status: 'unavailable',
-      checks: { database: 'up', redis: 'down' },
+      checks: { database: 'down', redis: 'down' },
     });
+  });
+
+  it('does not wait for a service that hangs', async () => {
+    const response = await (await start(hanging)).inject('/api/health/ready');
+    expect(response.statusCode).toBe(503);
+  });
+
+  it('answers match requests with an error code', async () => {
+    const response = await (await start(down)).inject('/api/matches/abcdefghijkl');
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({ error: 'unavailable' });
   });
 });
 
@@ -45,11 +54,29 @@ describe('loadConfig', () => {
     expect(loadConfig({}).PORT).toBe(3001);
   });
 
-  it('rejects an invalid port', () => {
-    expect(() => loadConfig({ PORT: 'abc' })).toThrow();
+  it('reads a list of origins', () => {
+    expect(loadConfig({ ORIGINS: 'https://a.test, https://b.test' }).ORIGINS).toEqual([
+      'https://a.test',
+      'https://b.test',
+    ]);
   });
 
-  it('requires explicit services in production', () => {
-    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/required in production/);
+  it('rejects an invalid port and a short secret', () => {
+    expect(() => loadConfig({ PORT: 'abc' })).toThrow();
+    expect(() => loadConfig({ COOKIE_SECRET: 'short' })).toThrow();
+  });
+
+  it('requires explicit settings in production', () => {
+    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/COOKIE_SECRET.*production/);
+  });
+});
+
+describe('safeError', () => {
+  it('drops query parameters, which can hold seeds', () => {
+    const cause = Object.assign(new Error('connection lost'), { code: '57P01', detail: 'SECRET' });
+    const error = new Error('Failed query: update … params: SECRET', { cause });
+    expect(JSON.stringify(safeError(error))).not.toContain('SECRET');
+    expect(safeError(error)).toMatchObject({ message: 'connection lost', code: '57P01' });
+    expect(JSON.stringify(safeError(new Error('Failed query: SECRET')))).not.toContain('SECRET');
   });
 });

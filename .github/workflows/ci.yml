@@ -63,6 +63,7 @@ jobs:
           pnpm dev > dev.log 2>&1 &
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors \
             http://localhost:5173/api/health/ready
+      - run: pnpm test:integration
       - run: pnpm e2e
       - if: failure()
         run: cat dev.log; docker compose logs

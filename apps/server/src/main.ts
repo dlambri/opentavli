@@ -7,9 +7,12 @@ const config = loadConfig(process.env);
 const pool = new pg.Pool({ connectionString: config.DATABASE_URL, connectionTimeoutMillis: 2000 });
 const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 1 });
 
-const app = buildApp({
+const app = await buildApp({
   logLevel: config.LOG_LEVEL,
-  probes: { database: () => pool.query('SELECT 1'), redis: () => redis.ping() },
+  pool,
+  redis,
+  cookieSecret: config.COOKIE_SECRET,
+  origins: config.ORIGINS,
 });
 
 // Both clients reconnect by themselves. Without a listener, an idle error would end the process.

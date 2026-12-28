@@ -2,6 +2,7 @@
   "name": "opentavli",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@10.20.0",
   "engines": {
@@ -14,6 +15,7 @@
     "format": "prettier --write .",
     "typecheck": "tsc && pnpm -r --parallel typecheck",
     "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "e2e": "pnpm --filter @opentavli/web e2e",
     "licenses:write": "node scripts/licenses.ts"

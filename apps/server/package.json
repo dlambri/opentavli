@@ -2,6 +2,7 @@
   "name": "@opentavli/server",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "node --watch src/main.ts",
@@ -10,13 +11,23 @@
     "test": "vitest run --root ../.. apps/server"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/rate-limit": "^11.3.1",
+    "@fastify/websocket": "^11.3.8",
+    "@opentavli/dice": "workspace:*",
     "@opentavli/protocol": "workspace:*",
+    "@opentavli/rules": "workspace:*",
+    "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.10",
     "ioredis": "^6.2.0",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/pg": "^8.23.1"
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
+    "drizzle-kit": "^0.31.11",
+    "ws": "^8.23.4"
   }
 }
