@@ -126,6 +126,10 @@ export const transcriptSchema = z.object({
 });
 export type Transcript = z.infer<typeof transcriptSchema>;
 
+/** Everything that happened in a finished match, for replaying it. */
+export const matchRecordSchema = z.object({ actions: z.array(playActionSchema) });
+export type MatchRecord = z.infer<typeof matchRecordSchema>;
+
 // WebSocket, client to server
 
 export const clientActionSchema = z.discriminatedUnion('type', [

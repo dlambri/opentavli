@@ -5,6 +5,7 @@ import {
   matchIdSchema,
   pairingSchema,
   type MatchInfo,
+  type MatchRecord,
   type OpenMatch,
   type Transcript,
 } from '@opentavli/protocol';
@@ -95,6 +96,12 @@ export function registerMatchRoutes(app: FastifyInstance, options: Options): voi
     const transcript = (await service.get(idOf(request))).transcript();
     if (!transcript) throw new AppError('notAllowed');
     return transcript;
+  });
+
+  app.get('/api/matches/:id/record', async (request: MatchRequest): Promise<MatchRecord> => {
+    const record = (await service.get(idOf(request))).record();
+    if (!record) throw new AppError('notAllowed');
+    return record;
   });
 
   const seats = new WeakMap<FastifyRequest, { match: LiveMatch; slot: Player }>();

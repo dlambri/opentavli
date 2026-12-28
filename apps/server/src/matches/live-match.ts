@@ -4,6 +4,7 @@ import type {
   ClientMessage,
   LoggedAction,
   MatchInfo,
+  MatchRecord,
   MatchView,
   Rejection,
   ServerMessage,
@@ -102,6 +103,13 @@ export class LiveMatch {
     const [host = null, visitor = null] = this.#match.players.map(({ view }) => view);
     const players: MatchInfo['players'] = [host, visitor];
     return { id, status, format, config, clock, clockSettings, rated, lobby, slot, players };
+  }
+
+  /** The actions of a finished match, or null before that. */
+  record(): MatchRecord | null {
+    const { status, log } = this.#match;
+    if (status !== 'finished') return null;
+    return { actions: log.flatMap(({ action }) => (action.type === 'resume' ? [] : [action])) };
   }
 
   /** The seeds and rolls of a finished match, or null before that. */

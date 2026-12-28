@@ -1,5 +1,5 @@
 import { verifyTranscript } from '@opentavli/dice';
-import { transcriptSchema } from '@opentavli/protocol';
+import { matchRecordSchema, transcriptSchema } from '@opentavli/protocol';
 import { DEFAULT_CONFIG } from '@opentavli/rules';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -42,6 +42,8 @@ describe('a complete match', () => {
     expect(verifyTranscript(transcript, { slot: 0, seed: host.seed })).toEqual([]);
     expect(verifyTranscript(transcript, { slot: 1, seed: visitor.seed })).toEqual([]);
     expect(host.view?.transcript).toEqual(transcript);
+    const record = await host.request('GET', `/api/matches/${pair.id}/record`);
+    expect(matchRecordSchema.parse(record.body).actions).toEqual(host.view?.actions);
     expect(transcript.serverHash).toBe(host.view?.serverHash);
     const rolls = host.play?.actions.flatMap((action) => ('dice' in action ? [action.dice] : []));
     expect(transcript.rolls.map((roll) => roll.dice)).toEqual(rolls);
@@ -59,6 +61,7 @@ describe('a complete match', () => {
     const wire = JSON.stringify([host.messages, visitor.messages]);
     for (const secret of secrets) expect(wire).not.toContain(secret);
     expect((await host.request('GET', `/api/matches/${pair.id}/transcript`)).status).toBe(403);
+    expect((await host.request('GET', `/api/matches/${pair.id}/record`)).status).toBe(403);
     await playToEnd(pair);
     for (const secret of secrets) {
       expect(JSON.stringify(host.view?.transcript)).toContain(secret);
