@@ -1,0 +1,111 @@
+{
+  "commitments": [
+    {
+      "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "hash": "630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd"
+    },
+    {
+      "seed": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "hash": "72dbb7336c76780023f83da4c355f2eeea85733b13d3477697917790c1229084"
+    },
+    {
+      "seed": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "hash": "af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051"
+    },
+    {
+      "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"
+    }
+  ],
+  "rolls": [
+    {
+      "serverSeed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "matchId": "match-1",
+      "clientSeeds": [
+        "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ],
+      "gameNumber": 1,
+      "rollIndex": 0,
+      "dice": [4, 6]
+    },
+    {
+      "serverSeed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "matchId": "match-1",
+      "clientSeeds": [
+        "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ],
+      "gameNumber": 1,
+      "rollIndex": 1,
+      "dice": [1, 4]
+    },
+    {
+      "serverSeed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "matchId": "match-1",
+      "clientSeeds": [
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+      ],
+      "gameNumber": 1,
+      "rollIndex": 0,
+      "dice": [5, 6]
+    },
+    {
+      "serverSeed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "matchId": "match-1",
+      "clientSeeds": [
+        "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ],
+      "gameNumber": 2,
+      "rollIndex": 0,
+      "dice": [6, 3]
+    },
+    {
+      "serverSeed": "0000000000000000000000000000000000000000000000000000000000000000",
+      "matchId": "τάβλι",
+      "clientSeeds": [
+        "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+      ],
+      "gameNumber": 3,
+      "rollIndex": 41,
+      "dice": [6, 1]
+    },
+    {
+      "serverSeed": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "matchId": "",
+      "clientSeeds": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "gameNumber": 1,
+      "rollIndex": 0,
+      "dice": [2, 5]
+    },
+    {
+      "serverSeed": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "matchId": "match-1",
+      "clientSeeds": [
+        "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ],
+      "gameNumber": 4294967295,
+      "rollIndex": 4294967295,
+      "dice": [2, 1]
+    },
+    {
+      "serverSeed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "matchId": "match-1",
+      "clientSeeds": [
+        "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ],
+      "gameNumber": 1,
+      "rollIndex": 65,
+      "dice": [2, 2],
+      "note": "a byte is rejected"
+    }
+  ]
+}

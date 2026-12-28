@@ -23,6 +23,7 @@ containers and are not distributed with this project.
 | @fastify/merge-json-schemas | 0.2.2 | MIT |
 | @fastify/proxy-addr | 5.1.3 | MIT |
 | @ioredis/commands | 2.4.0 | MIT |
+| @noble/hashes | 2.5.1 | MIT |
 | @pinojs/redact | 0.4.0 | MIT |
 | @tanstack/query-core | 5.109.0 | MIT |
 | @tanstack/react-query | 5.109.0 | MIT |

@@ -1,0 +1,14 @@
+{
+  "name": "@opentavli/dice",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run --root ../.. packages/dice"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.5.1"
+  }
+}
