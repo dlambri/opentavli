@@ -135,5 +135,9 @@ test('guests use the lobby without an account, in Greek', async ({ browser }) =>
   for (const page of [host, visitor]) await expect(page.locator('.board')).toBeVisible();
   await visitor.goto('/lobby');
   await expect(visitor.getByRole('heading', { name: 'Open matches' })).toBeVisible();
-  await expect(visitor.locator(`[href="${pathname}"]`)).toHaveCount(0);
+  // The match is only listed as one of the visitor's own, and no longer as an open one.
+  const link = visitor.locator(`[href="${pathname}"]`);
+  const unfinished = visitor.getByRole('region', { name: 'Unfinished matches' });
+  await expect(unfinished.locator(link)).toHaveCount(1);
+  await expect(link).toHaveCount(1);
 });
