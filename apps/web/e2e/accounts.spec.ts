@@ -94,7 +94,7 @@ test('someone replaces a forgotten password, exports the data and deletes the ac
   await expect(page.getByRole('status')).toContainText(emailOf(name));
   await page.goto(await mailedLink(page, emailOf(name), '/reset'));
   await expectAccessible(page);
-  await page.getByLabel('New password').fill('a completely new one');
+  await page.getByRole('textbox', { name: 'New password' }).fill('a completely new one');
   await page.getByRole('button', { name: 'Save' }).click();
 
   await page.getByRole('link', { name }).click();

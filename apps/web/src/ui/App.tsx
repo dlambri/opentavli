@@ -195,7 +195,7 @@ function Main() {
   });
   return (
     <main ref={main} id="content" tabIndex={-1} aria-label={title ?? t.newMatch}>
-      <div role="status">{!online && <p className="banner">{t.noNetwork}</p>}</div>
+      <div aria-live="polite">{!online && <p className="banner">{t.noNetwork}</p>}</div>
       <Suspense fallback={<p role="status">{t.loading}</p>}>
         <Page />
       </Suspense>

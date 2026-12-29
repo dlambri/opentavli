@@ -10,7 +10,7 @@
 | 5. Bots and analysis            | Done, 2026-12-28 |
 | 6. Community                    | Done, 2026-12-28 |
 | 7. Learning and stronger engine | Done, 2026-12-29 |
-| 8. Launch hardening             | Not started      |
+| 8. Launch hardening             | Done, 2026-12-29 |
 
 ## Phase 0
 
@@ -191,3 +191,29 @@ Known limitations:
 - Lessons teach the rules and first ideas, not strategy.
 - Progress in lessons and puzzles does not move to another browser.
 - The new Greek texts have not been checked by a native speaker.
+
+## Phase 8
+
+- Accessibility audit against WCAG 2.2 AA with fixes: [ACCESSIBILITY.md](ACCESSIBILITY.md).
+- Security review with fixes: [SECURITY.md](SECURITY.md).
+- Load tests with 500 matches at once: [LOAD.md](LOAD.md).
+- An installable app. Without a network it plays the computer or two people on one device, teaches and
+  gives puzzles.
+- Production files for one computer, scripts for backup and restore, and
+  [DEPLOYMENT.md](DEPLOYMENT.md). A test in CI builds them, plays, destroys the database, restores it
+  and compares every row.
+- Metrics for Prometheus.
+- The first page loads 169 KB of scripts and styles, compressed. The goal was under 250 KB of scripts.
+
+Before opening the site to the public:
+
+- Choose an email service and enter it in `deploy/.env`. Without it, nobody can create an account.
+- Write a privacy notice. The site stores email addresses, chat and, in logs, IP addresses.
+- Make the repository public, or the link to the source, which the AGPL asks for, leads nowhere.
+- Let a native speaker read the Greek texts, and people who use a screen reader try the app.
+
+Known limitations:
+
+- The load was simulated on one computer, without the internet in between.
+- Certificates and the way through a router could not be tested without a real domain.
+- The installed app was tested in Chrome only, not on an iPhone.
