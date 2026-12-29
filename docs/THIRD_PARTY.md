@@ -29,6 +29,7 @@ containers and are not distributed with this project.
 | @ioredis/commands | 2.4.0 | MIT |
 | @lukeed/ms | 2.0.2 | MIT |
 | @noble/hashes | 2.5.1 | MIT |
+| @opentelemetry/api | 1.10.0 | Apache-2.0 |
 | @pinojs/redact | 0.4.0 | MIT |
 | @tanstack/query-core | 5.109.0 | MIT |
 | @tanstack/react-query | 5.109.0 | MIT |
@@ -40,6 +41,7 @@ containers and are not distributed with this project.
 | ajv-formats | 3.0.1 | MIT |
 | atomic-sleep | 1.0.0 | MIT |
 | avvio | 9.3.1 | MIT |
+| bintrees | 1.0.2 | MIT |
 | cookie | 2.0.2 | MIT |
 | csstype | 3.2.4 | MIT |
 | debug | 4.4.3 | MIT |
@@ -85,6 +87,7 @@ containers and are not distributed with this project.
 | postgres-date | 1.0.7 | MIT |
 | postgres-interval | 1.2.0 | MIT |
 | process-warning | 5.1.1 | MIT |
+| prom-client | 15.1.3 | Apache-2.0 |
 | quick-format-unescaped | 4.0.4 | MIT |
 | react | 19.3.1 | MIT |
 | react-dom | 19.3.1 | MIT |
@@ -107,6 +110,7 @@ containers and are not distributed with this project.
 | standard-as-callback | 2.1.0 | MIT |
 | stream-shift | 1.0.3 | MIT |
 | string_decoder | 1.4.0 | MIT |
+| tdigest | 0.1.3 | MIT |
 | thread-stream | 4.2.1 | MIT |
 | toad-cache | 3.7.4 | MIT |
 | undici-types | 7.24.6 | MIT |
@@ -207,7 +211,7 @@ containers and are not distributed with this project.
 | drizzle-kit | 0.31.11 | MIT |
 | electron-to-chromium | 1.5.515 | ISC |
 | es-module-lexer | 2.3.2 | MIT |
-| esbuild | 0.18.20, 0.25.12, 0.28.2 | MIT |
+| esbuild | 0.25.12, 0.28.2 | MIT |
 | escalade | 3.2.0 | MIT |
 | escape-string-regexp | 4.0.0 | MIT |
 | eslint | 10.17.0 | MIT |

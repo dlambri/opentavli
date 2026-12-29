@@ -11,7 +11,20 @@ import type {
   RatingChange,
 } from '@opentavli/protocol';
 import type { MatchFormat, Player, RuleConfig } from '@opentavli/rules';
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { Database, Transaction } from '../db/database.ts';
 import {
   blocks,
@@ -294,11 +307,17 @@ export class MatchStore {
     entries: LogEntry[],
     outcome: Outcome | null,
   ): Promise<StoredMatch['ratingChanges']> {
-    return this.#db.transaction(async (tx) => {
-      await tx
+    const write = (db: Database | Transaction) =>
+      db
         .insert(matchActions)
         .values(entries.map((entry, i) => ({ ...entry, seq: firstSeq + i, matchId: id })));
-      if (!outcome) return null;
+    // Nearly every action. One statement is all or nothing by itself, and needs one round trip.
+    if (!outcome) {
+      await write(this.#db);
+      return null;
+    }
+    return this.#db.transaction(async (tx) => {
+      await write(tx);
       const { winner, scores, endedBy } = outcome;
       const [match] = await tx
         .update(matches)
@@ -473,6 +492,13 @@ export class MatchStore {
       .from(matches)
       .where(inArray(matches.status, LIVE));
     return rows.map(({ id }) => id);
+  }
+
+  /** Deletes matches that never started and were created before a time. */
+  async deleteUnplayed(before: Date): Promise<void> {
+    await this.#db
+      .delete(matches)
+      .where(and(inArray(matches.status, ['waiting', 'cancelled']), lt(matches.createdAt, before)));
   }
 
   async lastAlive(): Promise<number | null> {

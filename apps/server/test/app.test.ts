@@ -69,6 +69,32 @@ describe('loadConfig', () => {
 
   it('requires explicit settings in production', () => {
     expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/COOKIE_SECRET.*production/);
+    const settings = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgres://tavli:tavli@database/tavli',
+      REDIS_URL: 'redis://redis',
+      ORIGINS: 'https://a.test',
+      SMTP_URL: 'smtps://mail.test',
+      MAIL_FROM: 'no-reply@a.test',
+    };
+    expect(loadConfig({ ...settings, COOKIE_SECRET: 'x'.repeat(32) }).PORT).toBe(3001);
+    const known = loadConfig({}).COOKIE_SECRET;
+    expect(() => loadConfig({ ...settings, COOKIE_SECRET: known })).toThrow(/development/);
+  });
+
+  it('reads the trusted proxies', () => {
+    expect(loadConfig({}).TRUSTED_PROXIES).toEqual([]);
+    const list = '10.0.0.0/8, fd00::/8, 192.0.2.1, loopback';
+    expect(loadConfig({ TRUSTED_PROXIES: list }).TRUSTED_PROXIES).toEqual([
+      '10.0.0.0/8',
+      'fd00::/8',
+      '192.0.2.1',
+      'loopback',
+    ]);
+    // Everyone could then pretend to be anyone.
+    for (const wrong of ['true', '*', '10.0.0.0/x', 'proxy.test']) {
+      expect(() => loadConfig({ TRUSTED_PROXIES: wrong })).toThrow();
+    }
   });
 });
 

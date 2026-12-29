@@ -1,5 +1,6 @@
 import {
   PROVISIONAL_DEVIATION,
+  usernameSchema,
   type Connections,
   type Leader,
   type Leaderboard,
@@ -17,6 +18,8 @@ const ACTIVE_MS = 180 * 24 * 60 * 60 * 1000;
 
 /** Finds a confirmed account by its name, in any case. */
 export async function findPlayer(db: Database, name: string) {
+  // Nobody has any other name, and PostgreSQL does not accept every character.
+  if (!usernameSchema.safeParse(name).success) throw new AppError('noPlayer');
   const [user] = await db
     .select()
     .from(users)

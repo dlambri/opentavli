@@ -16,16 +16,21 @@ import { AppError } from './errors.ts';
 import type { Connection, LiveMatch } from './matches/live-match.ts';
 import type { Lobby } from './matches/lobby.ts';
 import type { MatchService } from './matches/match-service.ts';
+import type { Metrics } from './metrics.ts';
 import { idsOf, type Sessions } from './sessions.ts';
 
 interface Options {
   service: MatchService;
   lobby: Lobby;
   sessions: Sessions;
+  metrics: Metrics;
   /** Requests per minute and address that create or join matches. */
   joinsPerMinute: number;
   /** Messages per second and connection, on average. */
   messagesPerSecond: number;
+  /** WebSockets that one address can open per minute, and have open at once. */
+  socketsPerMinute: number;
+  socketsPerAddress: number;
 }
 
 type MatchRequest = FastifyRequest<{ Params: { id: string } }>;
@@ -38,8 +43,9 @@ const CLOSE_RESTART = 1012;
 /** A client that has not read this much is too slow, and gets a fresh start by reconnecting. */
 const MAX_BUFFERED_BYTES = 1_000_000;
 
-export function registerMatchRoutes(app: FastifyInstance, options: Options): void {
-  const { service, lobby, sessions, joinsPerMinute, messagesPerSecond } = options;
+/** Returns a function that counts the open WebSockets. */
+export function registerMatchRoutes(app: FastifyInstance, options: Options): () => number {
+  const { service, lobby, sessions, joinsPerMinute, socketsPerAddress } = options;
   const limited = { config: { rateLimit: { max: joinsPerMinute, timeWindow: 60_000 } } };
   const idOf = (request: MatchRequest): string => {
     const id = matchIdSchema.safeParse(request.params.id);
@@ -109,25 +115,40 @@ export function registerMatchRoutes(app: FastifyInstance, options: Options): voi
     return record;
   });
 
+  const open = new Map<string, number>();
   const seats = new WeakMap<FastifyRequest, { match: LiveMatch; slot: Player | null }>();
   app.get(
     '/api/matches/:id/socket',
     {
       websocket: true,
+      config: { rateLimit: { max: options.socketsPerMinute, timeWindow: 60_000 } },
       preValidation: async (request: MatchRequest) => {
         const viewer = await sessions.find(request);
         const match = await service.get(idOf(request));
         const slot = match.slotOf(idsOf(viewer));
         if (slot === null && !match.canBeWatched()) throw new AppError('notAllowed');
+        const count = open.get(request.ip) ?? 0;
+        if (count >= socketsPerAddress || !match.hasRoom(slot)) throw new AppError('tooMany');
         seats.set(request, { match, slot });
       },
     },
     (socket, request) => {
       const seat = seats.get(request);
-      if (seat) serveSocket(socket, seat.match, seat.slot, request, messagesPerSecond);
-      else socket.close(CLOSE_POLICY);
+      if (!seat) {
+        socket.close(CLOSE_POLICY);
+        return;
+      }
+      const { ip } = request;
+      open.set(ip, (open.get(ip) ?? 0) + 1);
+      socket.on('close', () => {
+        const left = (open.get(ip) ?? 0) - 1;
+        if (left > 0) open.set(ip, left);
+        else open.delete(ip);
+      });
+      serveSocket(socket, seat.match, seat.slot, request, options);
     },
   );
+  return () => [...open.values()].reduce((sum, count) => sum + count, 0);
 }
 
 function serveSocket(
@@ -135,7 +156,7 @@ function serveSocket(
   match: LiveMatch,
   slot: Player | null,
   request: FastifyRequest,
-  messagesPerSecond: number,
+  { messagesPerSecond, metrics }: Options,
 ): void {
   const connection: Connection = {
     send: (message) => {
@@ -170,11 +191,19 @@ function serveSocket(
       socket.close(CLOSE_POLICY);
       return;
     }
-    match.receive(slot, connection, parsed.data).catch((error: unknown) => {
-      // Never log the message itself, because it can hold a seed.
-      request.log.error({ err: error }, 'Could not handle a match message');
-      socket.close(CLOSE_RESTART);
-    });
+    const message = parsed.data;
+    const startedAt = performance.now();
+    match.receive(slot, connection, message).then(
+      () => {
+        metrics.message(message.type, startedAt);
+      },
+      (error: unknown) => {
+        metrics.error('match');
+        // Never log the message itself, because it can hold a seed.
+        request.log.error({ err: error }, 'Could not handle a match message');
+        socket.close(CLOSE_RESTART);
+      },
+    );
   });
   socket.on('error', (error) => {
     request.log.info({ err: error }, 'WebSocket error');

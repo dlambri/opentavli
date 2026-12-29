@@ -64,6 +64,8 @@ const CHAT_WINDOW_MS = 10_000;
 const MAX_CHAT_MESSAGES = 300;
 /** More people than this cannot watch one match. */
 const MAX_WATCHERS = 200;
+/** A player can have a match open in this many windows. */
+const MAX_WINDOWS = 10;
 
 export function invitationExpired({ status, createdAt }: StoredMatch): boolean {
   return status === 'waiting' && Date.now() - createdAt.getTime() > INVITATION_MS;
@@ -197,6 +199,11 @@ export class LiveMatch {
   canBeWatched(): boolean {
     const { status } = this.#match;
     return status !== 'waiting' && status !== 'cancelled' && this.#watchers.size < MAX_WATCHERS;
+  }
+
+  /** Whether one more window can follow the match. */
+  hasRoom(slot: Player | null): boolean {
+    return slot === null ? this.canBeWatched() : this.#connections[slot].size < MAX_WINDOWS;
   }
 
   /** Follows the match, for a player or, without a slot, for someone who only watches. */

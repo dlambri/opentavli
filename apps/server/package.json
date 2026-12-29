@@ -9,7 +9,8 @@
     "start": "node src/main.ts",
     "moderator": "node src/tools/moderator.ts",
     "typecheck": "tsc",
-    "test": "vitest run --root ../.. apps/server"
+    "test": "vitest run --root ../.. apps/server",
+    "load": "node tools/load/main.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",
@@ -25,6 +26,7 @@
     "ioredis": "^6.2.0",
     "nodemailer": "^11.4.1",
     "pg": "^8.23.1",
+    "prom-client": "^15.1.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

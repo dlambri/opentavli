@@ -1,3 +1,6 @@
 packages:
   - apps/*
   - packages/*
+overrides:
+  # drizzle-kit, a development tool, asks for a version with a known weakness.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0

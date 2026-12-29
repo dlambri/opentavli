@@ -8,6 +8,7 @@ import {
 } from '@opentavli/protocol';
 import { and, asc, desc, eq, isNotNull, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { findPlayer } from '../community/social.ts';
 import type { Database } from '../db/database.ts';
 import {
   blocks,
@@ -23,7 +24,6 @@ import {
   tournamentPlayers,
   users,
 } from '../db/schema.ts';
-import { AppError } from '../errors.ts';
 import { viewOpponent } from '../matches/match-store.ts';
 import { NEW_RATING } from '../ratings/glicko2.ts';
 import { viewRating } from '../ratings/rating-store.ts';
@@ -39,7 +39,7 @@ export class Profiles {
   }
 
   async profile(name: string): Promise<Profile> {
-    const user = await this.#user(name);
+    const user = await findPlayer(this.#db, name);
     const rows = await this.#db.select().from(ratings).where(eq(ratings.userId, user.id));
     return {
       name: user.name,
@@ -60,7 +60,7 @@ export class Profiles {
   }
 
   async ratingHistory(name: string, category: RatingCategory): Promise<RatingHistory> {
-    const { id } = await this.#user(name);
+    const { id } = await findPlayer(this.#db, name);
     const rows = await this.#db
       .select({ at: ratingChanges.at, after: ratingChanges.after })
       .from(ratingChanges)
@@ -73,7 +73,7 @@ export class Profiles {
 
   /** Finished matches, newest first. */
   async history(name: string, query: HistoryQuery): Promise<HistoryPage> {
-    const { id } = await this.#user(name);
+    const { id } = await findPlayer(this.#db, name);
     const own = alias(matchPlayers, 'own');
     const other = alias(matchPlayers, 'other');
     const opponent = alias(users, 'opponent');
@@ -247,14 +247,5 @@ export class Profiles {
       tournaments: joined,
       engineComparisons: signals.map((row) => ({ ...row, userId: undefined })),
     };
-  }
-
-  async #user(name: string) {
-    const [user] = await this.#db
-      .select({ id: users.id, name: users.name, createdAt: users.createdAt })
-      .from(users)
-      .where(and(eq(sql`lower(${users.name})`, name.toLowerCase()), isNotNull(users.verifiedAt)));
-    if (!user) throw new AppError('noPlayer');
-    return user;
   }
 }

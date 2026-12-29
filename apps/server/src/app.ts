@@ -25,6 +25,7 @@ import { registerCommunityRoutes } from './community/community-routes.ts';
 import { Social } from './community/social.ts';
 import { AppError, safeError } from './errors.ts';
 import { registerMatchRoutes } from './match-routes.ts';
+import { Metrics } from './metrics.ts';
 import { Lobby, LobbyStore } from './matches/lobby.ts';
 import { MatchService } from './matches/match-service.ts';
 import { MatchStore } from './matches/match-store.ts';
@@ -42,11 +43,20 @@ export interface AppOptions {
   /** Web origins that may use the API, such as https://example.org. Emails link to the first. */
   origins: [string, ...string[]];
   mailer: Mailer;
+  /** Reverse proxies that may name the address of a visitor. */
+  trustedProxies?: string[];
+  /** Opens /api/metrics to whoever sends it. */
+  metricsToken?: string;
   mailsPerHour?: number;
   attemptsPerMinute?: number;
   probeTimeoutMs?: number;
   seedTimeoutMs?: number;
+  /** All requests per minute and address that have no limit of their own. */
+  requestsPerMinute?: number;
   joinsPerMinute?: number;
+  socketsPerMinute?: number;
+  /** WebSockets that one address can have open. */
+  socketsPerAddress?: number;
   messagesPerSecond?: number;
   changesPerMinute?: number;
   reportsPerHour?: number;
@@ -91,10 +101,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       ...(options.logStream && { stream: options.logStream }),
     },
     bodyLimit: 16 * 1024,
+    // Nobody needs longer to send the few bytes of a request.
+    requestTimeout: 30_000,
+    ...(options.trustedProxies?.length && { trustProxy: options.trustedProxies }),
   });
 
   const db = openDatabase(pool);
+  const metrics = new Metrics(pool);
   const onError = (error: unknown) => {
+    metrics.error('match');
     app.log.error({ err: error }, 'Match error');
   };
   const lobbyStore = new LobbyStore(redis);
@@ -112,6 +127,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     onMailError: (error) => {
       // The message of a mail server can contain the address, so only the code is kept.
       const code = error instanceof Error && 'code' in error ? error.code : undefined;
+      metrics.error('mail');
       app.log.error({ code }, 'Could not send an email');
     },
   });
@@ -151,6 +167,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       setInterval(() => void tournaments.pair(), options.pairingMs ?? 2000),
       setInterval(() => void signals.run(), SIGNALS_MS),
       setInterval(() => {
+        service.cleanUp().catch(onError);
         accounts.cleanUp().catch(onError);
       }, CLEAN_UP_MS),
     );
@@ -175,7 +192,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(helmet);
   await app.register(cookie, { secret: options.cookieSecret });
   await app.register(rateLimit, {
-    global: false,
+    max: options.requestsPerMinute ?? 600,
+    timeWindow: 60_000,
     redis,
     // Players should not be locked out because Redis is down.
     skipOnError: true,
@@ -188,6 +206,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (error instanceof z.ZodError || (error.statusCode ?? 500) < 500) {
       return reply.code(400).send({ error: 'invalid' });
     }
+    metrics.error('request');
     request.log.error({ err: error }, 'Request failed');
     return reply.code(503).send({ error: 'unavailable' });
   });
@@ -203,6 +222,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     } else done();
   });
 
+  metrics.register(app, options.metricsToken);
+
   app.get('/api/health/live', () => ({ status: 'live' }));
 
   app.get('/api/health/ready', async (_request, reply): Promise<Readiness> => {
@@ -216,13 +237,17 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
 
   const sessions = new Sessions(db);
-  registerMatchRoutes(app, {
+  const connections = registerMatchRoutes(app, {
     service,
     lobby: new Lobby(lobbyStore, service),
     sessions,
+    metrics,
     joinsPerMinute: options.joinsPerMinute ?? 30,
     messagesPerSecond: options.messagesPerSecond ?? 5,
+    socketsPerMinute: options.socketsPerMinute ?? 60,
+    socketsPerAddress: options.socketsPerAddress ?? 100,
   });
+  metrics.watchMatches(() => ({ matches: service.size, connections: connections() }));
   registerAccountRoutes(app, {
     accounts,
     profiles: new Profiles(db),

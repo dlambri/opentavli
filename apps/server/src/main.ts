@@ -16,6 +16,8 @@ const app = await buildApp({
   origins: config.ORIGINS,
   mailer: smtpMailer(config.SMTP_URL, config.MAIL_FROM),
   mailsPerHour: config.MAILS_PER_HOUR,
+  trustedProxies: config.TRUSTED_PROXIES,
+  ...(config.METRICS_TOKEN !== undefined && { metricsToken: config.METRICS_TOKEN }),
 });
 
 // Both clients reconnect by themselves. Without a listener, an idle error would end the process.

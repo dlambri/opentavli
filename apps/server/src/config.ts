@@ -1,5 +1,16 @@
 import { APP_NAME } from '@opentavli/protocol';
+import { isIP } from 'node:net';
 import { z } from 'zod';
+
+/** Signs the cookies of a development server. Everyone can read it here. */
+const DEVELOPMENT_SECRET = 'for-development-only-not-a-secret';
+
+const PROXY_NAMES = ['loopback', 'linklocal', 'uniquelocal'];
+const isProxy = (text: string): boolean => {
+  const [address = '', bits, ...rest] = text.split('/');
+  if (bits !== undefined && (!/^\d{1,3}$/.test(bits) || rest.length > 0)) return false;
+  return PROXY_NAMES.includes(text) || isIP(address) !== 0;
+};
 
 const configSchema = z.object({
   HOST: z.string().min(1).default('127.0.0.1'),
@@ -7,7 +18,7 @@ const configSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z.url().default('postgres://tavli:tavli@127.0.0.1:5433/tavli'),
   REDIS_URL: z.url().default('redis://127.0.0.1:6380'),
-  COOKIE_SECRET: z.string().min(32).default('for-development-only-not-a-secret'),
+  COOKIE_SECRET: z.string().min(32).default(DEVELOPMENT_SECRET),
   /** Web origins that may use the API, separated by commas. Links in emails use the first one. */
   ORIGINS: z
     .string()
@@ -19,6 +30,22 @@ const configSchema = z.object({
   MAIL_FROM: z.string().min(3).default(`${APP_NAME} <no-reply@localhost>`),
   /** How many emails one address on the internet can make the server send. */
   MAILS_PER_HOUR: z.coerce.number().int().min(1).default(30),
+  /**
+   * The reverse proxies whose word about the address of a visitor is taken, separated by commas:
+   * addresses, networks such as 10.0.0.0/8, or loopback, linklocal and uniquelocal.
+   */
+  TRUSTED_PROXIES: z
+    .string()
+    .default('')
+    .transform((list) =>
+      list
+        .split(',')
+        .map((proxy) => proxy.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.string().refine(isProxy, 'Not an address or network'))),
+  /** Whoever sends this as a bearer token may read /api/metrics. Without it the page is off. */
+  METRICS_TOKEN: z.string().min(16).optional(),
 });
 
 const REQUIRED_IN_PRODUCTION = [
@@ -37,5 +64,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   if (env['NODE_ENV'] === 'production' && missing.length > 0) {
     throw new Error(`${missing.join(', ')} required in production`);
   }
-  return configSchema.parse(env);
+  const config = configSchema.parse(env);
+  if (env['NODE_ENV'] === 'production' && config.COOKIE_SECRET === DEVELOPMENT_SECRET) {
+    throw new Error('COOKIE_SECRET must not be the one for development');
+  }
+  return config;
 }

@@ -27,6 +27,9 @@ export interface MatchServiceOptions {
 const MAX_SEED_FAILURES = 3;
 const FAILURE_WINDOW_MS = 60 * 60 * 1000;
 
+/** How long matches stay that never started. */
+const KEEP_UNPLAYED_MS = 7 * 24 * 60 * 60 * 1000;
+
 const ID_CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 /** For matches and tournaments. */
 export const createId = (): string =>
@@ -203,6 +206,16 @@ export class MatchService {
     const stored = await this.#options.store.load(id);
     if (!stored?.rematch) throw new AppError('unavailable');
     return stored.rematch.id;
+  }
+
+  /** How many matches are in memory. */
+  get size(): number {
+    return this.#live.size;
+  }
+
+  /** Removes old invitations that led to no match. */
+  async cleanUp(): Promise<void> {
+    await this.#options.store.deleteUnplayed(new Date(Date.now() - KEEP_UNPLAYED_MS));
   }
 
   async heartbeat(): Promise<void> {

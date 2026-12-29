@@ -35,7 +35,7 @@ const config = loadConfig(process.env);
  * Each test file counts its requests in a Redis database of its own. Otherwise the rate limits of
  * one file, or of a running development server, would stop another.
  */
-type RedisIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+type RedisIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export function redisUrl(index: RedisIndex): string {
   const url = new URL(config.REDIS_URL);
@@ -118,7 +118,10 @@ export async function startServer(
     },
     mailsPerHour: 100_000,
     attemptsPerMinute: 100_000,
+    requestsPerMinute: 100_000,
     joinsPerMinute: 100_000,
+    socketsPerMinute: 100_000,
+    socketsPerAddress: 100_000,
     messagesPerSecond: 1000,
     changesPerMinute: 100_000,
     reportsPerHour: 100_000,
