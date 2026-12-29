@@ -12,6 +12,7 @@
     "strength": "node tools/strength.ts"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.1",
     "@opentavli/rules": "workspace:*"
   }
 }

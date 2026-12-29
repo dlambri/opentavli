@@ -154,6 +154,9 @@ importers:
 
   packages/engine:
     dependencies:
+      '@noble/hashes':
+        specifier: ^2.5.1
+        version: 2.5.1
       '@opentavli/rules':
         specifier: workspace:*
         version: link:../rules

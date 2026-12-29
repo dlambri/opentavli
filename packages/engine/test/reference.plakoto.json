@@ -1,0 +1,206 @@
+{
+  "id": "network-plakoto-1",
+  "torch": "2.16.0+cpu",
+  "positions": [
+    {
+      "position": "1.plakoto.o23.o23.0-0.1.hbqp",
+      "outcomes": [0.2086315, 0.3013518, 0.0001379, 0.3136257, 0.1762532],
+      "points": 0.052483
+    },
+    {
+      "position": "1.plakoto.f1b1a1a4a6baa3.h5a6b2aAa3a1.0-0.2.hbqp",
+      "outcomes": [0.1251616, 0.332343, 8.53e-5, 0.3824477, 0.1599625],
+      "points": -0.119706
+    },
+    {
+      "position": "1.plakoto.n2a20.o23.0-0.2.hbqp",
+      "outcomes": [0.193079, 0.3067599, 0.0001129, 0.3140482, 0.186],
+      "points": 0.00687
+    },
+    {
+      "position": "1.plakoto.ea1d1Ab3aa12.kaa4a10a5.0-0.2.hbqp",
+      "outcomes": [0.3883619, 0.3247337, 7.85e-5, 0.1520727, 0.1347532],
+      "points": 0.679878
+    },
+    {
+      "position": "1.plakoto.ea1d1Ab3aa12.ja1a2aa10a5.0-0.1.hbqp",
+      "outcomes": [0.3250435, 0.2175745, 5.01e-5, 0.2685541, 0.1887778],
+      "points": 0.221552
+    },
+    {
+      "position": "1.plakoto.dA1baab2a2A6Aa3.fa1Aba4aa10b1.0-0.2.hbqp",
+      "outcomes": [0.5542467, 0.3107398, 1.24e-5, 0.083651, 0.0513502],
+      "points": 1.232882
+    },
+    {
+      "position": "1.plakoto.ac2b1AAa1b3b4a2a1.f5a2A4a1bbb5.0-0.2.hbqp",
+      "outcomes": [0.8328627, 0.0773622, 8.73e-5, 0.0624239, 0.0272638],
+      "points": 1.626136
+    },
+    {
+      "position": "1.plakoto.Ab3aaAa1b2b4Ab2a1.e4aa2a6b1Aa3c.0-0.2.hbqp",
+      "outcomes": [0.979546, 0.0179021, 9.5e-6, 0.0015501, 0.0009923],
+      "points": 1.973459
+    },
+    {
+      "position": "1.plakoto.b4ad1A5a2a1a2bb.A4bA2A1aa1bab4ba1.0-0.1.hbqp",
+      "outcomes": [0.9733391, 0.0249006, 3.9e-6, 0.0011455, 0.000611],
+      "points": 1.969211
+    },
+    {
+      "position": "1.plakoto.hc2a3A3a5a5.f1ae8a2a2a5.0-0.1.hbqp",
+      "outcomes": [0.1246646, 0.3130834, 0.0001211, 0.3152385, 0.2468923],
+      "points": -0.246611
+    },
+    {
+      "position": "1.plakoto.A1A3A1A1ac3a2a1b1c1.b8aa1AA1c1a2baaa.0-0.1.hbqp",
+      "outcomes": [0.0003176, 0.0016051, 1.14e-5, 0.0142495, 0.9838164],
+      "points": -1.979642
+    },
+    {
+      "position": "1.plakoto.A1A3a1A1aaa2a2a2bd1.b8aa1AA1b4bbba.0-0.2.hbqp",
+      "outcomes": [0.9872979, 0.011718, 3e-6, 0.0007157, 0.0002654],
+      "points": 1.985067
+    },
+    {
+      "position": "1.plakoto.A1A3a1A1aaa2a2A2bd1.a4a3a2AA1ba3bbba.0-0.1.hbqp",
+      "outcomes": [0.0067896, 0.0085435, 7.33e-5, 0.0485314, 0.9360622],
+      "points": -1.898533
+    },
+    {
+      "position": "1.plakoto.m4aa17.ma4a17.0-0.1.hbqp",
+      "outcomes": [0.2250123, 0.3040566, 9.11e-5, 0.3133429, 0.1574971],
+      "points": 0.125744
+    },
+    {
+      "position": "1.plakoto.k7ba9a4.j1ba2a5a11.0-0.1.hbqp",
+      "outcomes": [0.2287135, 0.3019494, 0.0001149, 0.3376769, 0.1315451],
+      "points": 0.158609
+    },
+    {
+      "position": "1.plakoto.fAa5bb2a2a3A4.f1a1a1b1A1aAa9a1.0-0.1.hbqp",
+      "outcomes": [0.2575658, 0.1469444, 0.000152, 0.2055218, 0.3898161],
+      "points": -0.323078
+    },
+    {
+      "position": "1.plakoto.fA6cb2a6A2a1.e3a1b1a1bAa4a4a1.0-0.1.hbqp",
+      "outcomes": [0.0235317, 0.0507832, 8.22e-5, 0.1799012, 0.7457017],
+      "points": -1.573458
+    },
+    {
+      "position": "1.plakoto.eA5aca2b6A2a1.c1a1aab1a1bAa9b1.0-0.1.hbqp",
+      "outcomes": [0.0507076, 0.0893421, 8.67e-5, 0.2387888, 0.6210748],
+      "points": -1.290181
+    },
+    {
+      "position": "1.plakoto.h5b2a1b3a4a3.ja4a3a3A6a2.0-0.2.hbqp",
+      "outcomes": [0.0389795, 0.2069787, 8.22e-5, 0.3697827, 0.3841768],
+      "points": -0.853199
+    },
+    {
+      "position": "1.plakoto.h5b2a1b3a4a3.ia4b7Aa5a2.0-0.1.hbqp",
+      "outcomes": [0.6068888, 0.2761574, 5.5e-5, 0.0976831, 0.0192156],
+      "points": 1.353821
+    },
+    {
+      "position": "1.plakoto.h5a3aA2ab4a3.i5b5a1a4a2a1.0-0.1.hbqp",
+      "outcomes": [0.1704819, 0.2852198, 0.000108, 0.4170434, 0.127147],
+      "points": -0.045154
+    },
+    {
+      "position": "1.plakoto.c3c1a1a1aa3a2AAa1a1.e1a1bab8A3Aa1a1.0-0.2.hbqp",
+      "outcomes": [0.0951372, 0.6186365, 1.46e-5, 0.2497222, 0.0364896],
+      "points": 0.48621
+    },
+    {
+      "position": "1.plakoto.m4a8a9.m3a1a17.0-0.2.hbqp",
+      "outcomes": [0.2263207, 0.3561302, 9.7e-5, 0.2808118, 0.1366403],
+      "points": 0.254679
+    },
+    {
+      "position": "1.plakoto.h3c4aaa4a7.j1a1a4a1b12.0-0.1.hbqp",
+      "outcomes": [0.2909774, 0.2641282, 0.0001213, 0.3209851, 0.123788],
+      "points": 0.277522
+    },
+    {
+      "position": "1.plakoto.h3b2a1aa2a2a7.h1aab4a1b12.0-0.1.hbqp",
+      "outcomes": [0.2009042, 0.270035, 9.65e-5, 0.3792242, 0.1497401],
+      "points": -0.006861
+    },
+    {
+      "position": "1.plakoto.ea4A3b1a4a1A1ba1.fA2a3a1a2A1a1b2a3.0-0.1.hbqp",
+      "outcomes": [0.5411559, 0.200188, 5.56e-5, 0.115775, 0.1428254],
+      "points": 0.881074
+    },
+    {
+      "position": "1.plakoto.f2aA1A7a1a2a1ab1.c1A2b4a1aaab1a1a2a1.0-0.1.hbqp",
+      "outcomes": [0.2070575, 0.2087603, 8.58e-5, 0.1037867, 0.4803098],
+      "points": -0.441531
+    },
+    {
+      "position": "1.plakoto.b1a2ac6A3AAa1d2.f4abb1aa9a1a1.0-0.2.hbqp",
+      "outcomes": [0.4545237, 0.5147368, 2e-6, 0.0289872, 0.0017503],
+      "points": 1.391297
+    },
+    {
+      "position": "1.plakoto.6a1aab2Aa4Abda1.d3a2a1Abab7a2b.0-0.1.hbqp",
+      "outcomes": [0.0090023, 0.144062, 1.9e-6, 0.8140498, 0.0328839],
+      "points": -0.717751
+    },
+    {
+      "position": "1.plakoto.10b2A1aa2b1ec1.c4a1A1aaaa5aab2b.0-0.1.hbqp",
+      "outcomes": [0.0202213, 0.2201633, 4.1e-6, 0.7333834, 0.026228],
+      "points": -0.525234
+    },
+    {
+      "position": "1.plakoto.22j1.a3a7aa1b1aa2aae.0-0.2.hbqp",
+      "outcomes": [7e-6, 0.0012064, 0.0, 0.1071817, 0.891605],
+      "points": -1.889171
+    },
+    {
+      "position": "1.plakoto.h2aaba3a7a5.l3a6a8A3.0-0.1.hbqp",
+      "outcomes": [0.3981878, 0.2881636, 7.34e-5, 0.2640895, 0.0494857],
+      "points": 0.721478
+    },
+    {
+      "position": "1.plakoto.1A1aa2ab1AA3aa2b1ba1.f3A7aa1A5bc1.0-0.2.hbqp",
+      "outcomes": [0.7897964, 0.160466, 5.3e-6, 0.0189999, 0.0307324],
+      "points": 1.659594
+    },
+    {
+      "position": "1.plakoto.1A6a3b5acccA1.ba1AA4a5A5acd.0-0.2.hbqp",
+      "outcomes": [0.446656, 0.3937306, 5.3e-6, 0.0726947, 0.0869133],
+      "points": 1.040521
+    },
+    {
+      "position": "1.plakoto.j1aaa2a4a11.i2aaab3a13.0-0.1.hbqp",
+      "outcomes": [0.217478, 0.3385119, 8.69e-5, 0.2858343, 0.1580889],
+      "points": 0.171456
+    },
+    {
+      "position": "1.plakoto.i8b1b1a4a5.f2baA1ca1A13.0-0.1.hbqp",
+      "outcomes": [0.6388612, 0.2330202, 7.74e-5, 0.0982108, 0.0298305],
+      "points": 1.352871
+    },
+    {
+      "position": "1.plakoto.5aa4cAba5bca1.a4b1ba1Ab2a1aA1aaa2.0-0.2.hbqp",
+      "outcomes": [0.0081427, 0.4988825, 2.8e-6, 0.4260187, 0.0669533],
+      "points": -0.044757
+    },
+    {
+      "position": "1.plakoto.11cAa2ab2adaa.4a3e1Aa2aa5aca.0-0.2.hbqp",
+      "outcomes": [0.021876, 0.7090895, 1.9e-6, 0.2599519, 0.0090808],
+      "points": 0.474728
+    },
+    {
+      "position": "1.plakoto.23d.20adbf.0-0.2.hbqp",
+      "outcomes": [1e-7, 0.001293, 0.0, 0.9977762, 0.0009307],
+      "points": -0.998344
+    },
+    {
+      "position": "1.plakoto.kb8a4a8.l3a1a12a4.0-0.2.hbqp",
+      "outcomes": [0.2205085, 0.3297875, 0.0001224, 0.2869056, 0.162676],
+      "points": 0.158547
+    }
+  ]
+}

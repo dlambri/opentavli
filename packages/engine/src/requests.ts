@@ -1,4 +1,4 @@
-import type { Dice, GameState, Player, Turn } from '@opentavli/rules';
+import type { Dice, GameState, Player, Turn, Variant } from '@opentavli/rules';
 import { analyseTurn, bestTurns, type PlayedTurn, type TurnAnalysis } from './analysis.ts';
 import { acceptsResignation, chooseTurn, type Level } from './levels.ts';
 import type { Engine } from './search.ts';
@@ -16,6 +16,8 @@ export interface EngineTasks {
   /** The points that the player to roll wins on average. */
   value: { input: { state: GameState }; output: number };
   analyse: { input: PlayedTurn; output: TurnAnalysis };
+  /** Which evaluator judges the positions of a variant. */
+  name: { input: { variant: Variant }; output: string };
 }
 
 export type EngineTask = keyof EngineTasks;
@@ -40,12 +42,28 @@ function run(engine: Engine, request: EngineRequest, random: () => number): unkn
       return engine.value(request.input.state, request.input.state.turn, 1);
     case 'analyse':
       return analyseTurn(engine, request.input);
+    case 'name':
+      return engine.evaluatorId(request.input.variant);
   }
 }
 
-/** Answers one request, in a Web Worker or a worker thread. */
-export function answer(engine: Engine, request: EngineRequest, random: () => number): EngineAnswer {
+/** The variant that a request is about. */
+function variantOf({ input }: EngineRequest): Variant {
+  if ('variant' in input) return input.variant;
+  return 'state' in input ? input.state.variant : input.before.variant;
+}
+
+/**
+ * Answers one request, in a Web Worker or a worker thread. The first request of a variant also
+ * loads its network.
+ */
+export async function answer(
+  engine: Engine,
+  request: EngineRequest,
+  random: () => number,
+): Promise<EngineAnswer> {
   try {
+    await engine.prepare(variantOf(request));
     return { id: request.id, output: run(engine, request, random) };
   } catch (error) {
     return { id: request.id, error: String(error) };

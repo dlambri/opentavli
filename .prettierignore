@@ -6,3 +6,5 @@ test-results
 playwright-report
 docs/THIRD_PARTY.md
 apps/server/drizzle
+tools/training/.venv
+tools/training/runs

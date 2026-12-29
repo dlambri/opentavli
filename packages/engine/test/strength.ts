@@ -1,10 +1,17 @@
-import type { Variant } from '@opentavli/rules';
+import { VARIANTS, type Variant } from '@opentavli/rules';
 import { expect } from 'vitest';
-import { chooseTurn, Engine, type Level } from '../src/index.ts';
+import { chooseTurn, Engine, EVALUATORS, loadEvaluator, type Level } from '../src/index.ts';
 import { duel, randomBot, type Bot } from '../tools/duel.ts';
 
-export function bot(level: Level): Bot {
-  const engine = new Engine();
+/** What people play against: the networks, where there are any. */
+const shipped = Object.fromEntries(
+  await Promise.all(
+    VARIANTS.map(async (variant) => [variant, await loadEvaluator(variant)] as const),
+  ),
+);
+
+export function bot(level: Level, evaluators: Partial<typeof EVALUATORS> = shipped): Bot {
+  const engine = new Engine(evaluators);
   return (state, dice, random) => chooseTurn(engine, state, dice, level, random);
 }
 

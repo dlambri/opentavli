@@ -1,6 +1,7 @@
 import { encode, legalOutcomes, result } from '@opentavli/rules';
 import type { Dice, GameState, Player, Turn, Variant } from '@opentavli/rules';
 import { EVALUATORS, valueFor, type Evaluator } from './evaluator.ts';
+import { loadEvaluator } from './load.ts';
 
 export interface SearchSettings {
   /** How many further rolls are looked at after a turn. 0 judges the position right away. */
@@ -43,8 +44,24 @@ export class Engine {
   /** Values for the player to roll, by position and depth. */
   readonly #cache = new Map<string, number>();
 
+  readonly #prepared = new Map<Variant, Promise<void>>();
+
+  /** Uses the heuristics for every variant that is not given, until `prepare` has loaded more. */
   constructor(evaluators: Partial<Record<Variant, Evaluator>> = {}) {
     this.#evaluators = { ...EVALUATORS, ...evaluators };
+  }
+
+  /** Loads the strongest evaluator of a variant. Without it, the heuristics stay in use. */
+  prepare(variant: Variant): Promise<void> {
+    let prepared = this.#prepared.get(variant);
+    if (!prepared) {
+      prepared = loadEvaluator(variant).then((evaluator) => {
+        this.#evaluators[variant] = evaluator;
+        this.#cache.clear();
+      });
+      this.#prepared.set(variant, prepared);
+    }
+    return prepared;
   }
 
   evaluatorId(variant: Variant): string {

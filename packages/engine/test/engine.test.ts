@@ -186,17 +186,17 @@ describe('requests', () => {
   const state = initialState('fevga', DEFAULT_CONFIG, 0);
   const ask = (request: EngineRequest) => answer(new Engine(), request, () => 0.5);
 
-  it('are answered with plain data', () => {
+  it('are answered with plain data', async () => {
     const dice: Dice = [6, 3];
-    const chosen = ask({ id: 1, task: 'choose', input: { state, dice, level: 5 } });
+    const chosen = await ask({ id: 1, task: 'choose', input: { state, dice, level: 5 } });
     expect(chosen).toEqual({ id: 1, output: legalTurns(state, dice)[0] });
-    const best = ask({ id: 2, task: 'best', input: { state, dice } });
+    const best = await ask({ id: 2, task: 'best', input: { state, dice } });
     expect(structuredClone(best)).toEqual(best);
   });
 
-  it('that make no sense get an error', () => {
+  it('that make no sense get an error', async () => {
     const input = { state, dice: [7, 1] as const };
-    expect(ask({ id: 3, task: 'best', input })).toMatchObject({
+    expect(await ask({ id: 3, task: 'best', input })).toMatchObject({
       id: 3,
       error: expect.stringContaining('Dice') as string,
     });

@@ -8,3 +8,8 @@ playwright-report/
 .env.*
 !.env.example
 .claude/settings.local.json
+
+# Offline training
+tools/training/.venv/
+tools/training/runs/
+__pycache__/

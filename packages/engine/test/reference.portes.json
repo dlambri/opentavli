@@ -1,0 +1,206 @@
+{
+  "id": "network-portes-1",
+  "torch": "2.16.0+cpu",
+  "positions": [
+    {
+      "position": "1.portes.b10e4c1e5.b10e4c1e5.0-0.1.hbqp",
+      "outcomes": [0.1617638, 0.3578532, 2.28e-5, 0.3411095, 0.1392508],
+      "points": 0.06177
+    },
+    {
+      "position": "1.portes.b3c2a3c6db4.b6aa2a1a3cd2b2.0-0.2.hbqp",
+      "outcomes": [0.1938507, 0.3133163, 1.4e-5, 0.33934, 0.1534789],
+      "points": 0.05472
+    },
+    {
+      "position": "1.portes.b3c5bb6a3cb.3ba1a3a4a1ac1d3.0-1.1.hbqp",
+      "outcomes": [0.2235691, 0.2826951, 6.6e-6, 0.3237395, 0.1699897],
+      "points": 0.066114
+    },
+    {
+      "position": "1.portes.b1a3c3a2a8ae.5baaaa4aa2c1d3.1-0.1.hbqp",
+      "outcomes": [0.0620897, 0.1510945, 2.3e-6, 0.4230182, 0.3637953],
+      "points": -0.875335
+    },
+    {
+      "position": "1.portes.b1a3d3a2a8ae.5baaaa4aa2c1d3.0-0.2.hbqp",
+      "outcomes": [0.4291515, 0.403054, 1.6e-6, 0.1328874, 0.0349055],
+      "points": 1.058659
+    },
+    {
+      "position": "1.portes.a3a1a3ab7b2ae.2a2c1a6ba2b1da2.1-0.1.hbqp",
+      "outcomes": [0.1065758, 0.1982665, 2.3e-6, 0.4428254, 0.2523301],
+      "points": -0.536067
+    },
+    {
+      "position": "1.portes.a3a1aaaa5a1a5f.1aaaa2b1a1c8c1b1.1-0.1.hbqp",
+      "outcomes": [0.106527, 0.1922648, 2.9e-6, 0.3900467, 0.3111586],
+      "points": -0.607045
+    },
+    {
+      "position": "1.portes.2a1b1ba7b7g.2a1a2b2ac2aa4a1ca.0-0.1.hbqp",
+      "outcomes": [0.3366041, 0.2838144, 9e-7, 0.3121002, 0.0674804],
+      "points": 0.509962
+    },
+    {
+      "position": "1.portes.6b4a4b1b2bf1.3b2a4d4c1b1c3.0-0.1.hbqp",
+      "outcomes": [0.2180317, 0.3567843, 1.6e-6, 0.3457528, 0.0794295],
+      "points": 0.288236
+    },
+    {
+      "position": "1.portes.2c1a6a9bfb.3bb2aa2c3a2b1c3.0-0.1.hbqp",
+      "outcomes": [0.1971219, 0.2392028, 2.9e-6, 0.429008, 0.1346644],
+      "points": -0.06489
+    },
+    {
+      "position": "1.portes.22ac.4c5b7a1daac.0-0.1.hbqp",
+      "outcomes": [0.9987556, 0.0012013, 0.0, 4.31e-5, 0.0],
+      "points": 1.998669
+    },
+    {
+      "position": "1.portes.b10e4b1e3a1.b10e4b1da1a2.0-0.1.hbqp",
+      "outcomes": [0.2006338, 0.3177574, 2.58e-5, 0.3239016, 0.1576814],
+      "points": 0.079761
+    },
+    {
+      "position": "1.portes.b10c4cae3a1.b10e4b1da1a2.0-0.2.hbqp",
+      "outcomes": [0.2029828, 0.3415025, 2.19e-5, 0.2957342, 0.1597586],
+      "points": 0.132217
+    },
+    {
+      "position": "1.portes.a5a4b2a1bad2ab1.b9ac4a1daab2.0-0.1.hbqp",
+      "outcomes": [0.3233428, 0.3029643, 1.32e-5, 0.2566429, 0.1170369],
+      "points": 0.458933
+    },
+    {
+      "position": "1.portes.3aa1a7a1bab1abc1.b9b1b1a1a1d2c2.0-0.1.hbqp",
+      "outcomes": [0.3468177, 0.3636657, 3.5e-6, 0.219776, 0.069737],
+      "points": 0.698051
+    },
+    {
+      "position": "1.portes.a5a8a1cb2cc1.a2aa5b2a2a1a1acc1.1-0.1.hbqp",
+      "outcomes": [0.4998511, 0.2620621, 1.3e-6, 0.1859604, 0.0521249],
+      "points": 0.971554
+    },
+    {
+      "position": "1.portes.6b10bb2cca.3a3aa1a2a2a1a1acca.2-0.1.hbqp",
+      "outcomes": [0.437924, 0.2717057, 5e-7, 0.2188623, 0.0715075],
+      "points": 0.785676
+    },
+    {
+      "position": "1.portes.a4aa2a7bb2cc1.a2ba3aaa2a2a4cc1.1-0.1.hbqp",
+      "outcomes": [0.4754774, 0.2903989, 1.3e-6, 0.1811796, 0.0529429],
+      "points": 0.954288
+    },
+    {
+      "position": "1.portes.1a2b2a1b5a4aaf1.5baa1a1a5b3c1d.0-0.1.hbqp",
+      "outcomes": [0.2099074, 0.3517961, 1e-6, 0.3212848, 0.1170108],
+      "points": 0.216305
+    },
+    {
+      "position": "1.portes.1a2a2a1aa3aa4aaf1.5baa3a5b3c1d.0-1.2.hbqp",
+      "outcomes": [0.5722575, 0.2346303, 5e-7, 0.158444, 0.0346677],
+      "points": 1.151366
+    },
+    {
+      "position": "1.portes.3ab4aa2a1b5af1.3a1aa2a1b5b3bad.0-0.2.hbqp",
+      "outcomes": [0.3438163, 0.3275237, 7e-7, 0.259394, 0.0692652],
+      "points": 0.617232
+    },
+    {
+      "position": "1.portes.3aa4c3a1a5af1.4aaa2a1b1a7d1d.1-0.1.hbqp",
+      "outcomes": [0.1763519, 0.3034167, 2.8e-6, 0.3390785, 0.1811501],
+      "points": -0.045258
+    },
+    {
+      "position": "1.portes.3a1b2a3aa1a4a1ea.4ab6a1a1a4baf.1-0.1.hbqp",
+      "outcomes": [0.131191, 0.2633838, 1.3e-6, 0.350906, 0.2545179],
+      "points": -0.334176
+    },
+    {
+      "position": "1.portes.1a1bac2a13ea.3a7a4e4b1f.1-0.2.hbqp",
+      "outcomes": [0.5789657, 0.221309, 1.2e-6, 0.1848096, 0.0149146],
+      "points": 1.164602
+    },
+    {
+      "position": "1.portes.1a1c1c2a13ea.5a5a4d2a1b1f.1-0.2.hbqp",
+      "outcomes": [0.6081401, 0.2089508, 1e-6, 0.1683854, 0.0145226],
+      "points": 1.2278
+    },
+    {
+      "position": "1.portes.1b2bb3a3aa7e1.a4a5aa3a3ab1g.1-0.2.hbqp",
+      "outcomes": [0.4393429, 0.2092885, 1.7e-6, 0.3104021, 0.0409649],
+      "points": 0.695643
+    },
+    {
+      "position": "1.portes.a3a6c4cbe5.a2a7e4c1d1a3.0-0.2.hbqp",
+      "outcomes": [0.1336168, 0.3451518, 1.07e-5, 0.3677148, 0.1535059],
+      "points": -0.062341
+    },
+    {
+      "position": "1.portes.1db3a1aa8a2aca.19i3e.0-0.2.hbqp",
+      "outcomes": [0.838981, 0.0954052, 6e-7, 0.064581, 0.0010321],
+      "points": 1.706722
+    },
+    {
+      "position": "1.portes.1a1c1aa1a3a1a7ca.4a1a12a1a1d.2-0.1.hbqp",
+      "outcomes": [0.0172845, 0.1712896, 1e-7, 0.2198337, 0.5915922],
+      "points": -1.19716
+    },
+    {
+      "position": "1.portes.1a1c1ba2a4a7cb.19a1c1c.1-0.1.hbqp",
+      "outcomes": [0.0012699, 0.0749807, 0.0, 0.1075658, 0.8161836],
+      "points": -1.662413
+    },
+    {
+      "position": "1.portes.1ab5a2b4abea4.ba1a7a1a2abf5.0-0.2.hbqp",
+      "outcomes": [0.1800055, 0.2959821, 4.03e-5, 0.3398962, 0.1840758],
+      "points": -0.052055
+    },
+    {
+      "position": "1.portes.b3b7a4be1a1b1.b8a4a1bab1aca1.0-1.2.hbqp",
+      "outcomes": [0.1491395, 0.2586318, 6.5e-6, 0.3252792, 0.2669429],
+      "points": -0.302254
+    },
+    {
+      "position": "1.portes.ca1ab13c3d1.a1aa2a1aaa3a3c2d2.1-0.1.hbqp",
+      "outcomes": [0.1715573, 0.2686045, 5.9e-6, 0.3364575, 0.2233748],
+      "points": -0.171488
+    },
+    {
+      "position": "1.portes.ab2b3a3a2a1a4da.3aca1b1a8a1bd2.1-0.1.hbqp",
+      "outcomes": [0.0815332, 0.2170284, 3.1e-6, 0.3908241, 0.3106112],
+      "points": -0.631952
+    },
+    {
+      "position": "1.portes.1b3baa14fc.8a11dh1a.0-1.2.hbqp",
+      "outcomes": [0.3694858, 0.3862464, 1.1e-6, 0.2104763, 0.0337903],
+      "points": 0.847161
+    },
+    {
+      "position": "1.portes.1a2b1b1a13de.20dg1b.0-0.2.hbqp",
+      "outcomes": [0.9292608, 0.065741, 0.0, 0.0049855, 1.28e-5],
+      "points": 1.919252
+    },
+    {
+      "position": "1.portes.b10b2a2ae2ac1.b17f2dc1.0-0.1.hbqp",
+      "outcomes": [0.0974908, 0.3697143, 1.4e-6, 0.3254042, 0.2073892],
+      "points": -0.175487
+    },
+    {
+      "position": "1.portes.b3a6a1a3ad3e1.4a9a3c2ee1.0-0.1.hbqp",
+      "outcomes": [0.0542419, 0.2113804, 1.4e-6, 0.4516738, 0.2827026],
+      "points": -0.697215
+    },
+    {
+      "position": "1.portes.a10d4d1ea4.a1a8d4abdaa3.0-0.1.hbqp",
+      "outcomes": [0.2182282, 0.3396261, 2.02e-5, 0.3240238, 0.1181016],
+      "points": 0.215856
+    },
+    {
+      "position": "1.portes.2a7aa1a3dea3a.1a1a3a3b4baba2ba.0-1.2.hbqp",
+      "outcomes": [0.2857016, 0.2740029, 6.4e-6, 0.2942156, 0.1460735],
+      "points": 0.259043
+    }
+  ]
+}

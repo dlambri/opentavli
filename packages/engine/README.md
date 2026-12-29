@@ -9,8 +9,14 @@ It sees a position and the current roll. It never receives seeds or future rolls
 ## Values
 
 Every value is an estimate of the average points per game, from -2 to 2. `Engine.value` takes the
-player it is meant for. An evaluator adds up weighted features of both players
-(`src/features.ts`), with one set of weights while the players can still meet and one for the race.
+player it is meant for. There are two kinds of evaluators with one interface:
+
+- **Networks** (`src/network.ts`, `src/networks`): one small feed-forward network per variant, trained by
+  self-play in [`tools/training`](../../tools/training/README.md). It estimates the chances of all five
+  results. `Engine.prepare` loads the one of a variant on first use.
+- **Heuristics** (`src/features.ts`, `src/weights`): weighted features of both players, with one set of
+  weights while the players can still meet and one for the race. They are used when a network does
+  not load or its checksum is wrong.
 
 ## Levels
 
@@ -26,12 +32,14 @@ player it is meant for. An evaluator adds up weighted features of both players
 opponent. The loss is the difference between the best and the played turn: from 0.05 points an
 inaccuracy, from 0.1 a mistake, from 0.2 a blunder. Luck compares the roll with the average roll.
 
-## Weights
+## Tools
 
 ```sh
-pnpm --filter @opentavli/engine fit portes 12000    # self-play, writes src/weights/portes.ts
 pnpm --filter @opentavli/engine strength portes 150 # level against level, with duplicate dice
+node tools/compare.ts <network file> 5 300          # a network against the heuristics
+node tools/puzzles.ts portes 25                     # new puzzles for the web client
+pnpm --filter @opentavli/engine fit portes 12000    # new weights for the heuristics
 ```
 
-`fit` lets the evaluator play against itself and moves its weights towards what happened next,
-TD(lambda). After a change, give the evaluator a new ID, since the ID is shown with every analysis.
+`fit` lets the heuristics play against themselves and moves their weights towards what happened
+next, TD(lambda). Give every changed evaluator a new ID, since the ID is shown with every analysis.

@@ -12,6 +12,7 @@ const variant = process.argv[2] as Variant;
 if (!VARIANTS.includes(variant)) throw new Error(`Name a variant: ${VARIANTS.join(', ')}`);
 const pairs = Number(process.argv[3] ?? 500);
 const engine = new Engine();
+await engine.prepare(variant);
 const bot =
   (level: Level): Bot =>
   (state, dice, random) =>
