@@ -16,6 +16,8 @@ this file is the working summary. The product name lives in one constant, `APP_N
 | `pnpm --filter @opentavli/rules test`              | Tests of one package                                                   |
 | `pnpm test:integration`                            | Server tests on the PostgreSQL and Redis of Docker Compose             |
 | `pnpm e2e`                                         | Playwright tests, using the installed Chrome                           |
+| `pnpm test:deployment`                             | Build the production images, play, back up and restore                 |
+| `pnpm --filter @opentavli/server load`             | Load test, results in `docs/LOAD.md`                                   |
 | `pnpm --filter @opentavli/server moderator <name>` | Make an account a moderator (`off` at the end takes it away)           |
 | `pnpm licenses:write`                              | Regenerate `docs/THIRD_PARTY.md` after changing dependencies           |
 

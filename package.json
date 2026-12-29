@@ -18,6 +18,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "e2e": "pnpm --filter @opentavli/web e2e",
+    "test:deployment": "node scripts/deployment-test.ts",
     "licenses:write": "node scripts/licenses.ts"
   },
   "devDependencies": {

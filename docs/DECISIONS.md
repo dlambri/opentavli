@@ -188,3 +188,21 @@ incomplete:
   that are not on the board count as borne off.
 - **The server compares matches with the networks**, because people who want to cheat can use the same
   analysis on this site.
+
+## Launch hardening (Phase 8)
+
+- **Offline play uses a service worker of our own**, about 60 lines, instead of a library. It saves the
+  whole client, 0.8 MB, at the first visit, and never an answer of the server.
+- **A new version waits** until all windows of the app are closed, so that a page never mixes two
+  versions. With a network, the page itself always comes from the server.
+- **The content policy is inside the page**, so it holds with any web server. The headers that a page
+  cannot set are in `deploy/Caddyfile`.
+- **The server believes a proxy only if it is named** in `TRUSTED_PROXIES`. The default is nobody,
+  because a wrong guess lets visitors choose their address and avoid all limits.
+- **The metrics need a token** and are off without one. The web server of `deploy/` hides them as well.
+- **An action is saved with one statement.** Writing the log and the match in one SQL statement is as safe
+  as a transaction and needs one trip to the database instead of several.
+- **Matches that never started are deleted after 7 days.** An invitation is then no longer valid.
+- **One computer with Docker Compose** is the documented way to run the app. One server process owns all
+  matches, so more computers would not help before that changes.
+- **A restore keeps the replaced database** under another name until the owner deletes it.

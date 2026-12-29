@@ -67,3 +67,17 @@ jobs:
       - run: pnpm e2e
       - if: failure()
         run: cat dev.log; docker compose logs
+
+  # Builds the production images, plays, and restores a backup into an empty database.
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:deployment

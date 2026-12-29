@@ -1,0 +1,182 @@
+/**
+ * Builds the production images and runs them in a Docker project of their own. Plays matches, makes
+ * a backup, destroys everything, restores the backup and compares. Removes it all at the end.
+ *
+ *   pnpm test:deployment
+ */
+import assert from 'node:assert/strict';
+import { execFileSync, fork } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ORIGIN } from '../apps/server/tools/load/report.ts';
+import { DEFAULT_CONFIG } from '../packages/rules/src/index.ts';
+
+const root = join(import.meta.dirname, '..');
+const PORT = 8180;
+const url = `http://127.0.0.1:${PORT}`;
+/** The simulated players say that they come from here. */
+const origin = ORIGIN;
+
+const folder = mkdtempSync(join(tmpdir(), 'tavli-deployment-'));
+const secret = () => randomBytes(32).toString('hex');
+const token = secret();
+writeFileSync(
+  join(folder, 'env'),
+  Object.entries({
+    SITE_ADDRESS: ':80',
+    ORIGIN: origin,
+    POSTGRES_PASSWORD: secret(),
+    COOKIE_SECRET: secret(),
+    METRICS_TOKEN: token,
+    SMTP_URL: 'smtp://127.0.0.1:1',
+    MAIL_FROM: 'test@localhost',
+    HTTP_PORT: `127.0.0.1:${PORT}`,
+    HTTPS_PORT: '127.0.0.1:8543',
+  })
+    .map(([name, value]) => `${name}=${value}\n`)
+    .join(''),
+);
+const env = {
+  ...process.env,
+  COMPOSE_PROJECT_NAME: 'tavli-deployment-test',
+  COMPOSE_ENV_FILES: join(folder, 'env'),
+  BACKUP_DIR: folder.replaceAll('\\', '/'),
+  START: 'yes',
+};
+const run = (command: string, args: string[]): string =>
+  execFileSync(command, args, {
+    cwd: join(root, 'deploy'),
+    env,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+    maxBuffer: 1e9,
+  });
+const compose = (...args: string[]) => run('docker', ['compose', '--progress', 'quiet', ...args]);
+const step = (text: string) => {
+  console.log(`${new Date().toISOString().slice(11, 19)} ${text}`);
+};
+
+/** A digest of all rows. PostgreSQL adds a random word to each dump, which does not count. */
+function digest(): string {
+  const dump = compose('exec', '-T', 'postgres', 'pg_dump', '-U', 'tavli', '-d', 'tavli');
+  const rows = dump.split('\n').filter((line) => !/^\\(un)?restrict /.test(line));
+  return createHash('sha256').update(rows.join('\n')).digest('hex');
+}
+const count = (rows: string): number =>
+  Number(
+    compose(
+      ...['exec', '-T', 'postgres', 'psql', '-U', 'tavli', '-d', 'tavli', '-At'],
+      ...['-c', `SELECT count(*) FROM ${rows}`],
+    ),
+  );
+
+async function checkPages(): Promise<void> {
+  const page = await fetch(`${url}/learn/portes`);
+  const html = await page.text();
+  assert.equal(page.status, 200);
+  assert.equal(page.headers.get('cache-control'), 'no-cache');
+  assert.equal(page.headers.get('content-security-policy'), "frame-ancestors 'none'");
+  assert.equal(page.headers.get('x-frame-options'), 'DENY');
+  assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(page.headers.get('strict-transport-security') ?? '', /max-age=\d{8}/);
+  assert.equal(page.headers.get('server'), null);
+  assert.match(html, /http-equiv="Content-Security-Policy"/);
+
+  const script = /src="(\/assets\/[^"]+\.js)"/.exec(html)?.[1] ?? assert.fail('No script');
+  const asset = await fetch(url + script, { headers: { 'accept-encoding': 'gzip' } });
+  assert.match(asset.headers.get('cache-control') ?? '', /immutable/);
+  assert.equal(asset.headers.get('content-encoding'), 'gzip');
+  const missing = await fetch(`${url}/assets/missing.js`);
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('cache-control'), null);
+  const worker = await fetch(`${url}/service-worker.js`);
+  assert.match(worker.headers.get('content-type') ?? '', /javascript/);
+  assert.equal(worker.headers.get('cache-control'), 'no-cache');
+
+  const authorization = `Bearer ${token}`;
+  const metrics = await fetch(`${url}/api/metrics`, { headers: { authorization } });
+  assert.equal(metrics.status, 404, 'The metrics must not be public');
+}
+
+/** Plays with the simulated players of the load test, slowly enough for the limits of the server. */
+async function play(seconds: number): Promise<void> {
+  const players = fork(join(root, 'apps/server/tools/load/players.ts'), [
+    url,
+    '6',
+    '0',
+    '100',
+    '0',
+  ]);
+  await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+  const report = await new Promise<{ problems: Record<string, number> }>((resolve, reject) => {
+    players.once('message', (message) => {
+      resolve(message as { problems: Record<string, number> });
+    });
+    players.once('exit', () => {
+      reject(new Error('The players stopped'));
+    });
+    players.send('report');
+  });
+  assert.deepEqual(report.problems, {});
+}
+
+/** Someone with a match, to see that the cookie still opens it after the restore. */
+async function guest(): Promise<() => Promise<unknown>> {
+  const created = await fetch(`${url}/api/matches`, {
+    method: 'POST',
+    headers: { origin, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      format: { type: 'game', variant: 'fevga' },
+      config: DEFAULT_CONFIG,
+      clock: 'classic',
+      rated: false,
+      lobby: false,
+    }),
+  });
+  assert.equal(created.status, 201, await created.clone().text());
+  const { id } = (await created.json()) as { id: string };
+  const cookie = created.headers.getSetCookie()[0]?.split(';')[0] ?? '';
+  return async () => {
+    const response = await fetch(`${url}/api/matches/${id}`, { headers: { cookie } });
+    return { status: response.status, match: await response.json() };
+  };
+}
+
+try {
+  step('Building and starting');
+  compose('up', '-d', '--build', '--wait');
+  await checkPages();
+  step('Playing');
+  const look = await guest();
+  await play(25);
+  assert.ok(count("matches WHERE status = 'finished'") > 0, 'No match was played to the end');
+
+  step('Backing up');
+  const seen = await look();
+  compose('stop', 'server');
+  const before = digest();
+  const file = run('sh', ['backup.sh']).trim();
+
+  step('Destroying everything');
+  compose('down', '--volumes');
+  compose('up', '-d', '--wait');
+  assert.equal(count('matches'), 0);
+
+  step('Restoring');
+  // The server notes in unfinished matches that it was away, so compare before it starts.
+  env.START = 'no';
+  run('sh', ['restore.sh', file]);
+  assert.equal(digest(), before);
+  compose('up', '-d', '--wait');
+  assert.deepEqual(await look(), seen);
+  await play(3);
+  step('The restored database is the same, and the app works with it.');
+} catch (error) {
+  console.error(compose('logs', '--tail', '40'));
+  throw error;
+} finally {
+  compose('down', '--volumes', '--rmi', 'local');
+  rmSync(folder, { recursive: true });
+}

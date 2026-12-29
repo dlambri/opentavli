@@ -22,6 +22,11 @@ pub/sub. The server validates every input with a Zod schema from `packages/proto
 
 `GET /api/health/live` says the process runs. `GET /api/health/ready` returns 200 only when
 PostgreSQL and Redis both answer, and 503 otherwise.
+`GET /api/metrics` has numbers for Prometheus (`metrics.ts`): times of messages and requests, errors,
+database connections, matches and sockets.
+
+In production, Caddy serves the client and passes `/api` on. See [DEPLOYMENT.md](DEPLOYMENT.md),
+[SECURITY.md](SECURITY.md) and [LOAD.md](LOAD.md).
 
 ## Rules
 
@@ -46,6 +51,10 @@ and is compared with the optimized one.
 the server: `match-client.ts` owns the WebSocket, takes part in the seed exchange, and shows only
 what the server has confirmed. `apps/web/src/ui` renders both with the same `Table`. `geometry.ts` maps players' points to places
 on the board, seen from the player at the bottom. All texts are in `i18n.ts`.
+
+The build adds a manifest, a content policy and a service worker (`apps/web/build` and
+`apps/web/service-worker`). The worker saves every file of the client, including the networks, so
+everything that needs no server works offline. It does not exist in development.
 
 ## Engine
 

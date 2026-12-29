@@ -13,3 +13,4 @@ playwright-report/
 tools/training/.venv/
 tools/training/runs/
 __pycache__/
+deploy/backups/

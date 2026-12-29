@@ -1,7 +1,8 @@
 # OpenTavli
 
 A free, ad-free, fast web platform for tavli (Greek backgammon): Portes, Plakoto and Fevga.
-In early development. See [docs/PROGRESS.md](docs/PROGRESS.md) for what works.
+See [docs/PROGRESS.md](docs/PROGRESS.md) for what works and what is still missing. To run your own
+site, follow the [deployment guide](docs/DEPLOYMENT.md).
 
 ## Run it
 
@@ -30,8 +31,10 @@ Add `off` to take it away again. It uses the same `DATABASE_URL` as the server.
 
 Run `pnpm check` for lint, types and unit tests, `pnpm test:integration` for
 server tests (needs Docker), and `pnpm e2e` for browser tests (needs Docker and Chrome).
+`pnpm test:deployment` builds the production images and tests backup and restore.
 
 More: [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md),
+[security](docs/SECURITY.md), [accessibility](docs/ACCESSIBILITY.md), [load tests](docs/LOAD.md),
 [third-party licenses](docs/THIRD_PARTY.md).
 
 Licensed under the [GNU AGPL v3](LICENSE).
