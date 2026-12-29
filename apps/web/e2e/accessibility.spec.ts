@@ -95,6 +95,7 @@ for (const locale of LOCALES) {
       // As wide as a screen of 1280 pixels enlarged to 400%.
       await page.setViewportSize({ width: 320, height: 640 });
       await open(page, path);
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
       expect([path, 'narrow', await overflow(page)]).toEqual([path, 'narrow', 0]);
       // The spacing that WCAG 1.4.12 names.
       await page.addStyleTag({

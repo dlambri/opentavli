@@ -130,7 +130,10 @@ export class Signals {
       });
       this.#worker = worker;
       const timer = setTimeout(() => void worker.terminate(), COMPARE_TIMEOUT_MS);
-      worker.once('message', resolve);
+      worker.on('message', (message: unknown) => {
+        // `node --watch` makes workers send messages about their files as well.
+        if (Array.isArray(message)) resolve(message as [Comparison, Comparison]);
+      });
       worker.once('error', reject);
       worker.once('exit', () => {
         clearTimeout(timer);
