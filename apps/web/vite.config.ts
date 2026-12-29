@@ -7,6 +7,8 @@ export default defineConfig({
     react(),
     { name: 'app-name', transformIndexHtml: (html) => html.replaceAll('%APP_NAME%', APP_NAME) },
   ],
+  // Modules can load the network of a game when it is needed.
+  worker: { format: 'es' },
   server: {
     port: 5173,
     strictPort: true,
