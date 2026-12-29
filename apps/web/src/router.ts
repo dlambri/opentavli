@@ -43,6 +43,7 @@ const PAGES = {
   '/editor': 'editor',
   '/learn': 'learn',
   '/puzzles': 'puzzles',
+  '/rules': 'rules',
   '/watch': 'watch',
   '/leaderboard': 'leaderboard',
   '/tournaments': 'tournaments',

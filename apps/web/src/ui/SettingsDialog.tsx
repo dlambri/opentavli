@@ -1,4 +1,5 @@
-import { isLocale, localeNames, useMessages, type TextKey } from '../i18n.ts';
+import { useState } from 'react';
+import { isLocale, loadMessages, localeNames, useMessages, type TextKey } from '../i18n.ts';
 import { BOARD_THEMES, THEMES, useSettings, type Settings } from '../settings.ts';
 import { Dialog } from './Dialog.tsx';
 
@@ -17,6 +18,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const t = useMessages();
   const settings = useSettings();
   const set = useSettings.setState;
+  const [failed, setFailed] = useState(false);
   return (
     <Dialog title={t.settings} onClose={onClose}>
       <div className="fields">
@@ -25,7 +27,17 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           <select
             value={settings.locale}
             onChange={({ target }) => {
-              if (isLocale(target.value)) set({ locale: target.value });
+              const locale = target.value;
+              if (!isLocale(locale)) return;
+              setFailed(false);
+              loadMessages(locale).then(
+                () => {
+                  set({ locale });
+                },
+                () => {
+                  setFailed(true);
+                },
+              );
             }}
           >
             {Object.entries(localeNames).map(([locale, name]) => (
@@ -35,6 +47,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             ))}
           </select>
         </label>
+        {failed && <p role="alert">{t.errorUnavailable}</p>}
         <label>
           <span>{t.theme}</span>
           <select

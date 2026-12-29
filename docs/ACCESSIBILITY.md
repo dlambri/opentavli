@@ -9,7 +9,7 @@ screen reader. That is the next step before calling the app accessible.
 - axe in Chrome on every kind of page, in the light and the dark theme, at desktop size and at 360 px.
 - Browser tests that play a game with the keyboard alone, and check titles, focus, the skip link, and
   that nothing is cut off at 320 px (400% zoom), with text at 200%, and with the text spacing of
-  criterion 1.4.12, in English and Greek.
+  criterion 1.4.12, in all six languages.
 - A test that computes the contrast of the three boards, because axe does not look at drawings.
 - By hand: reading the code of each page, and looking at the boards also in forced colors.
 
@@ -45,4 +45,5 @@ screen reader. That is the next step before calling the app accessible.
 
 - The boards keep their colors in forced colors mode, because the colors carry the players. The board
   "contrast" has the strongest ones.
-- The Greek texts, also those for screen readers, have not been checked by a native speaker.
+- The texts in Greek, German, Spanish, Italian and Romanian, also those for screen readers, have not been
+  checked by native speakers.

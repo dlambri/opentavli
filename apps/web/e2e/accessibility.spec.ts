@@ -1,3 +1,4 @@
+import { LOCALES } from '@opentavli/protocol';
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, newGuest } from './play.ts';
 
@@ -10,6 +11,7 @@ const PAGES = {
   '/lobby': 'Lobby – OpenTavli',
   '/learn': 'Learn – OpenTavli',
   '/learn/plakoto': 'Lesson: Plakoto – OpenTavli',
+  '/rules': 'Rules and FAQ – OpenTavli',
   '/puzzles': 'Puzzles – OpenTavli',
   '/position': 'Position – OpenTavli',
   '/editor': 'Position editor – OpenTavli',
@@ -26,10 +28,12 @@ const PAGES = {
   '/nowhere': 'Page not found – OpenTavli',
 };
 const PATHS = Object.keys(PAGES);
+const LOADING = /^(Loading…|Φόρτωση…|Wird geladen…|Cargando…|Caricamento…|Se încarcă…)$/;
 
 async function open(page: Page, path: string): Promise<void> {
   await page.goto(path);
-  await expect(page.getByText(/^(Loading…|Φόρτωση…)$/)).toHaveCount(0);
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(page.getByText(LOADING)).toHaveCount(0);
 }
 
 const overflow = (page: Page) =>
@@ -81,7 +85,7 @@ test('the first key press offers to skip the menus', async ({ browser }) => {
   await expect(page.getByRole('radio').first()).toBeFocused();
 });
 
-for (const locale of ['en', 'el']) {
+for (const locale of LOCALES) {
   test(`pages fit when enlarged or with more space in the text (${locale})`, async ({
     browser,
   }) => {

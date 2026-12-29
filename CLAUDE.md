@@ -45,7 +45,8 @@ See `docs/ARCHITECTURE.md`. Dependencies point one way: `apps/*` -> `packages/*`
   player's coordinates: 24 is the start, 1 the last point, 25 the bar, 0 borne off.
 - Rules work is test-first. Never weaken or delete a test to make it pass. A change to legal
   play needs a `RULES_VERSION` bump, because stored games replay with their version.
-- No hard-coded UI strings: add every string to both the English and Greek catalogs.
+- No hard-coded UI strings: add every string to the catalogs of all languages in `LOCALES`
+  (`apps/web/src/i18n/`). Tests compare them.
 - No stubs, fake data or TODOs in a feature marked complete.
 - Record ambiguous choices in `docs/DECISIONS.md` and update `docs/PROGRESS.md` per phase.
 - The license is AGPL-3.0-only. Add only dependencies whose license is compatible with it.

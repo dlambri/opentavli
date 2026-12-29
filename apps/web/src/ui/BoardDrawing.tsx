@@ -1,7 +1,10 @@
 import { opponentPoint, type GameState, type Player } from '@opentavli/rules';
+import type { ReactNode } from 'react';
 import { other } from '../game/describe.ts';
 import {
   BAR_WIDTH,
+  centerX,
+  checkerY,
   COLUMN,
   EDGE,
   HEIGHT,
@@ -30,16 +33,13 @@ interface Props {
   selected: Place | null;
   /** Where the dragged checker is, in drawing units. */
   drag: Drag | null;
+  /** Drawn on top of everything. */
+  children?: ReactNode;
 }
 
 const POINTS = Array.from({ length: 24 }, (_, i) => i + 1);
 const MIDDLE = HEIGHT / 2;
 const POINT_LENGTH = 236;
-
-const centerX = (place: Place) => {
-  const { x, width } = placeBox(place);
-  return x + width / 2;
-};
 
 /** White checkers have a ring and Black ones a dot, so they never differ by color alone. */
 function Checker({ x, y, player, pinned }: { x: number; y: number } & CheckerLook) {
@@ -59,19 +59,14 @@ interface CheckerLook {
 /** A pile growing from an edge. Tall piles overlap and show their size. */
 function Pile({ x, top, checkers }: { x: number; top: boolean; checkers: CheckerLook[] }) {
   const n = checkers.length;
-  const spacing = Math.min(2 * RADIUS, (4 * 2 * RADIUS) / Math.max(n - 1, 1));
-  const y = (i: number) => {
-    const offset = EDGE + RADIUS + i * spacing;
-    return top ? offset : HEIGHT - offset;
-  };
   const last = checkers.at(-1);
   return (
     <>
       {checkers.map((checker, i) => (
-        <Checker key={i} x={x} y={y(i)} {...checker} />
+        <Checker key={i} x={x} y={checkerY(top, i, n)} {...checker} />
       ))}
       {last && n > 5 && (
-        <text x={x} y={y(n - 1)} className={`count player-${last.player}`}>
+        <text x={x} y={checkerY(top, n - 1, n)} className={`count player-${last.player}`}>
           {n}
         </text>
       )}
@@ -235,6 +230,7 @@ export function BoardDrawing(props: Props) {
           <Checker x={drag.x} y={drag.y} player={turn} />
         </g>
       )}
+      {props.children}
     </svg>
   );
 }

@@ -53,6 +53,18 @@ export function placeBox(place: Place): Box {
   return { x, y: row === 0 ? 0 : HEIGHT / 2, width, height: HEIGHT / 2 };
 }
 
+export const centerX = (place: Place): number => {
+  const { x, width } = placeBox(place);
+  return x + width / 2;
+};
+
+/** The middle of checker `i` of a pile of `n` that grows from an edge. Tall piles overlap. */
+export function checkerY(top: boolean, i: number, n: number): number {
+  const spacing = Math.min(2 * RADIUS, (4 * 2 * RADIUS) / Math.max(n - 1, 1));
+  const offset = EDGE + RADIUS + i * spacing;
+  return top ? offset : HEIGHT - offset;
+}
+
 export function placeAt(x: number, y: number): Place | null {
   return (
     PLACES.find((place) => {

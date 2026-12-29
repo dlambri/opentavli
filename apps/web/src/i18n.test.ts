@@ -1,9 +1,12 @@
+import { LOCALES } from '@opentavli/protocol';
 import { describe, expect, it } from 'vitest';
-import { catalogs, pickLocale } from './i18n.ts';
+import { loadMessages, pickLocale, type Locale, type Messages } from './i18n.ts';
+import { en } from './i18n/en.ts';
 
 describe('pickLocale', () => {
   it('uses the first supported browser language', () => {
     expect(pickLocale(['fr-FR', 'el-GR', 'en'])).toBe('el');
+    expect(pickLocale(['de-AT'])).toBe('de');
   });
 
   it('falls back to English', () => {
@@ -11,11 +14,89 @@ describe('pickLocale', () => {
   });
 });
 
-describe('catalogs', () => {
-  it('translate every text', () => {
-    const { en, el } = catalogs;
-    for (const key of Object.keys(en) as (keyof typeof en)[]) {
-      if (typeof en[key] === 'string') expect(el[key], key).not.toBe(en[key]);
+/** Words that are the same as in English. Anything else that is the same was forgotten. */
+const SAME: Partial<Record<Locale, readonly (keyof Messages)[]>> = {
+  de: [
+    'portes',
+    'plakoto',
+    'fevga',
+    'tavli',
+    'chat',
+    'hash',
+    'blitz',
+    'match',
+    'matchesPlayed',
+    'matchId',
+    'name',
+    'lobby',
+    'server',
+    'offline',
+    'moderation',
+  ],
+  es: ['portes', 'plakoto', 'fevga', 'tavli', 'chat', 'hash'],
+  it: [
+    'portes',
+    'plakoto',
+    'fevga',
+    'tavli',
+    'chat',
+    'hash',
+    'lobby',
+    'server',
+    'password',
+    'account',
+    'offline',
+    'rating',
+  ],
+  ro: ['portes', 'plakoto', 'fevga', 'tavli', 'chat', 'hash', 'rapid', 'server', 'startTime'],
+};
+
+const translations = LOCALES.filter((locale) => locale !== 'en');
+
+describe.each(translations)('the texts in %s', (locale) => {
+  it('are all translated', async () => {
+    const texts = await loadMessages(locale);
+    const keys = Object.keys(en) as (keyof Messages)[];
+    const same = keys.filter((key) => typeof en[key] === 'string' && texts[key] === en[key]);
+    expect(same.sort()).toEqual([...(SAME[locale] ?? [])].sort());
+  });
+
+  it('say the same numbers as in English', async () => {
+    const texts = await loadMessages(locale);
+    const numbers = (text: string) => (text.match(/\d+/g) ?? []).sort();
+    for (const key of Object.keys(en) as (keyof Messages)[]) {
+      const [original, text] = [en[key], texts[key]];
+      if (typeof original !== 'string' || typeof text !== 'string') continue;
+      expect([key, numbers(text)]).toEqual([key, numbers(original)]);
     }
+  });
+
+  it('mention every value that the English text mentions', async () => {
+    const texts = await loadMessages(locale);
+    const values = [61, 62, 63];
+    const mentioned = (text: unknown) => {
+      if (typeof text !== 'function') throw new Error('Not a text with values');
+      // Texts that choose from a list have none for these values.
+      const said = String((text as (...args: number[]) => unknown)(...values));
+      return values.filter((value) => said.includes(String(value)));
+    };
+    for (const key of Object.keys(en) as (keyof Messages)[]) {
+      if (typeof en[key] !== 'function') continue;
+      expect([key, mentioned(texts[key])]).toEqual([key, mentioned(en[key])]);
+    }
+  });
+});
+
+describe('Romanian', () => {
+  it('has three forms for numbers', async () => {
+    const { minutes } = await loadMessages('ro');
+    expect([1, 2, 19, 20, 101, 120].map(minutes)).toEqual([
+      '1 minut',
+      '2 minute',
+      '19 minute',
+      '20 de minute',
+      '101 minute',
+      '120 de minute',
+    ]);
   });
 });

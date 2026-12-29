@@ -421,6 +421,84 @@ blockquote {
   white-space: pre-line;
 }
 
+/* Rules */
+
+.rules section,
+.rules article {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.rules article {
+  margin-top: 0.75rem;
+}
+
+.rules h3 {
+  margin-top: 1.5rem;
+  color: var(--accent);
+  font-size: 1.25rem;
+}
+
+.rules h4 {
+  margin: 0;
+}
+
+.rules figure {
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+
+.rules figcaption {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.rules .dice {
+  flex: none;
+  gap: 0.25rem;
+  min-height: 0;
+}
+
+.rules .die {
+  width: 1.75rem;
+  animation: none;
+}
+
+.arrow {
+  fill: var(--highlight);
+  stroke: var(--highlight);
+}
+.arrow path {
+  stroke-width: 7;
+  stroke-linejoin: round;
+}
+.arrow path:not(.head) {
+  fill: none;
+}
+.arrow .head {
+  stroke-width: 2;
+}
+.arrow .halo {
+  stroke: #fff;
+  stroke-width: 13;
+}
+.arrow .halo.head {
+  stroke-width: 8;
+}
+.arrow.forbidden {
+  fill: var(--last);
+  stroke: var(--last);
+}
+.arrow.forbidden .line {
+  stroke-dasharray: 14 9;
+}
+
 /* Chat */
 
 .chat .messages {

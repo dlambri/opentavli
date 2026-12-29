@@ -11,6 +11,7 @@
 | 6. Community                    | Done, 2026-12-28 |
 | 7. Learning and stronger engine | Done, 2026-12-29 |
 | 8. Launch hardening             | Done, 2026-12-29 |
+| 9. Languages, rules and FAQ     | Done, 2026-12-29 |
 
 ## Phase 0
 
@@ -217,3 +218,23 @@ Known limitations:
 - The load was simulated on one computer, without the internet in between.
 - Certificates and the way through a router could not be tested without a real domain.
 - The installed app was tested in Chrome only, not on an iPhone.
+
+## Phase 9
+
+`PROMPT.md` ends with Phase 8. The owner asked for this phase afterwards.
+
+- German, Spanish, Italian and Romanian next to English and Greek: the app, lessons, puzzles, texts for
+  screen readers and emails.
+- A page with the rules of the three games and answers to 11 common questions, in all six languages. 23
+  boards show the examples, with arrows for moves that are allowed and moves that are not.
+- Tests: every picture against the rules engine, also with its house rule switched; the same texts, values
+  and numbers in every language; emails in every language. Browser tests: every page in every language at
+  320 px, with wide text spacing and with text at twice its size; WCAG checks of the rules and a lesson in
+  every language; a new language without a network.
+- The first page loads 164 KB of scripts and styles, compressed, although there are more languages.
+
+Known limitations:
+
+- The five languages other than English have not been checked by native speakers.
+- Names, chat messages and tournament titles stay in the language in which people wrote them. Only the
+  ready-made phrases are translated.

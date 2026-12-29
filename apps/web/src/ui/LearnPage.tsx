@@ -38,6 +38,15 @@ export function LearnPage() {
           );
         })}
       </ul>
+      <ul className="rows">
+        <li>
+          <div>
+            <strong>{t.rules}</strong>
+            <small>{t.rulesHint}</small>
+          </div>
+          <Link to="/rules">{t.openRules}</Link>
+        </li>
+      </ul>
       <h3>{t.practise}</h3>
       <ul className="rows">
         <li>

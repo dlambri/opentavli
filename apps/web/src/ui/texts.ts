@@ -193,6 +193,7 @@ const TITLES: Record<Exclude<Route['page'], 'home' | 'player' | 'lesson'>, TextK
   puzzles: 'puzzles',
   replay: 'replay',
   reset: 'resetTitle',
+  rules: 'rules',
   signIn: 'signIn',
   signUp: 'signUp',
   tournament: 'tournament',

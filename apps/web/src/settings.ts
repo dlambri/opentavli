@@ -1,3 +1,4 @@
+import { LOCALES } from '@opentavli/protocol';
 import { z } from 'zod';
 import { create } from 'zustand';
 import { pickLocale } from './i18n.ts';
@@ -9,7 +10,7 @@ export const THEMES = ['auto', 'light', 'dark'] as const;
 export const BOARD_THEMES = ['olive', 'aegean', 'contrast'] as const;
 
 const settingsSchema = z.object({
-  locale: z.enum(['en', 'el']),
+  locale: z.enum(LOCALES),
   theme: z.enum(THEMES),
   boardTheme: z.enum(BOARD_THEMES),
   sound: z.boolean(),

@@ -50,7 +50,8 @@ and is compared with the optimized one.
 `store.ts` connects it to Zustand and the browser's dice. `apps/web/src/online` follows a match on
 the server: `match-client.ts` owns the WebSocket, takes part in the seed exchange, and shows only
 what the server has confirmed. `apps/web/src/ui` renders both with the same `Table`. `geometry.ts` maps players' points to places
-on the board, seen from the player at the bottom. All texts are in `i18n.ts`.
+on the board, seen from the player at the bottom. All texts are in `src/i18n/`, one file per language. English is part of the first page, and
+`i18n.ts` loads another language when somebody uses it.
 
 The build adds a manifest, a content policy and a service worker (`apps/web/build` and
 `apps/web/service-worker`). The worker saves every file of the client, including the networks, so
@@ -79,8 +80,10 @@ thread (`apps/server/src/moderation/compare-worker.ts`).
 ## Learning
 
 - **Lessons** (`apps/web/src/learn/lessons.ts`) are positions, rolls and goals. The board itself allows only
-  legal turns, and a goal checks the position after the turn. Their texts are in `lesson-texts.ts`, in
-  both languages, and not in `i18n.ts`, so that they load only with the lessons.
+  legal turns, and a goal checks the position after the turn. Their texts are in
+  `lesson-texts/` and not in `i18n/`, so that they load only with the lessons.
+- **Rules** (`learn/rules.ts`) are the positions, rolls and moves of the pictures on the page with the rules.
+  Tests check each picture against `packages/rules`. The texts are in `rule-texts/`, one file per language.
 - **Puzzles** (`apps/web/src/learn/puzzles`) are made offline by `packages/engine/tools/puzzles.ts` and come
   with their solutions, so they work even if the engine does not start.
 - **The editor** (`apps/web/src/game/edit.ts`) changes a `GameState` one checker at a time and keeps to what

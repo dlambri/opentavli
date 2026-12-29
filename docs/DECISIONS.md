@@ -206,3 +206,15 @@ incomplete:
 - **One computer with Docker Compose** is the documented way to run the app. One server process owns all
   matches, so more computers would not help before that changes.
 - **A restore keeps the replaced database** under another name until the owner deletes it.
+
+## Languages, rules and FAQ (Phase 9)
+
+- **The first visit uses the language of the browser** if it is one of the six, otherwise English.
+- **Only English is part of the first page.** Another language is one more small file. All of them are
+  saved for offline use, because somebody may change the language without a network.
+- **Checkers have the usual words of each language**, such as Stein, pedina, ficha and pul. The names
+  Portes, Plakoto and Fevga stay, except in Greek, where they are written in Greek.
+- **People are addressed informally** in every language.
+- **The pictures of the rules are positions, not image files.** The rules engine checks them in tests, and
+  they follow the chosen board and language.
+- **Pictures always show White at the bottom**, and texts use the numbers of White.

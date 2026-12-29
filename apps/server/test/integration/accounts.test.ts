@@ -123,10 +123,17 @@ describe('signing up', () => {
     expect(answer).toEqual({ status: 400, body: { error: 'invalid' } });
   });
 
-  it('writes in Greek when asked', async () => {
-    await post(new Guest(server.url), 'sign-up', details('Eleni', { locale: 'el' }));
-    await mailedToken(server, 'eleni@example.org');
-    expect(server.mails.findLast(({ to }) => to === 'eleni@example.org')?.text).toContain('Γεια');
+  it.each([
+    ['el', 'Γεια'],
+    ['de', 'Hallo'],
+    ['es', 'Hola'],
+    ['it', 'Ciao'],
+    ['ro', 'Salut'],
+  ])('writes in the language of the browser (%s)', async (locale, hello) => {
+    const email = `reader-${locale}@example.org`;
+    await post(new Guest(server.url), 'sign-up', details(`Reader-${locale}`, { locale, email }));
+    await mailedToken(server, email);
+    expect(server.mails.findLast(({ to }) => to === email)?.text).toContain(hello);
   });
 });
 

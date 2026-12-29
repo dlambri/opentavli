@@ -9,7 +9,12 @@ import {
 } from '@opentavli/rules';
 import { setUp } from '../game/edit.ts';
 import type { Locale } from '../i18n.ts';
-import { FEVGA_TEXTS, PLAKOTO_TEXTS, PORTES_TEXTS } from './lesson-texts.ts';
+import { de } from './lesson-texts/de.ts';
+import { el } from './lesson-texts/el.ts';
+import { en } from './lesson-texts/en.ts';
+import { es } from './lesson-texts/es.ts';
+import { it } from './lesson-texts/it.ts';
+import { ro } from './lesson-texts/ro.ts';
 
 export interface StepText {
   title: string;
@@ -17,6 +22,11 @@ export interface StepText {
   /** Said after the right turn. */
   done?: string;
 }
+
+/** One text for every step, in the order of the steps. */
+export type LessonTexts = Readonly<Record<Variant, readonly StepText[]>>;
+
+const TEXTS: Readonly<Record<Locale, LessonTexts>> = { en, el, de, es, it, ro };
 
 /** A turn to play. The board allows only legal turns, and the goal says which of them count. */
 interface Task {
@@ -124,18 +134,28 @@ const FEVGA: Omit<LessonStep, 'texts'>[] = [
   },
 ];
 
-const withTexts = (
-  steps: readonly Omit<LessonStep, 'texts'>[],
-  texts: Record<Locale, readonly StepText[]>,
-): LessonStep[] =>
+const withTexts = (variant: Variant, steps: readonly Omit<LessonStep, 'texts'>[]): LessonStep[] =>
   steps.map((step, i) => {
-    const [en, el] = [texts.en[i], texts.el[i]];
-    if (!en || !el) throw new Error(`Step ${i + 1} has no text`);
-    return { ...step, texts: { en, el } };
+    const textIn = (locale: Locale): StepText => {
+      const text = TEXTS[locale][variant][i];
+      if (!text) throw new Error(`Step ${i + 1} of ${variant} has no text in ${locale}`);
+      return text;
+    };
+    return {
+      ...step,
+      texts: {
+        en: textIn('en'),
+        el: textIn('el'),
+        de: textIn('de'),
+        es: textIn('es'),
+        it: textIn('it'),
+        ro: textIn('ro'),
+      },
+    };
   });
 
 export const LESSONS: Record<Variant, readonly LessonStep[]> = {
-  portes: withTexts(PORTES, PORTES_TEXTS),
-  plakoto: withTexts(PLAKOTO, PLAKOTO_TEXTS),
-  fevga: withTexts(FEVGA, FEVGA_TEXTS),
+  portes: withTexts('portes', PORTES),
+  plakoto: withTexts('plakoto', PLAKOTO),
+  fevga: withTexts('fevga', FEVGA),
 };

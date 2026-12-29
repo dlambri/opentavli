@@ -2,7 +2,7 @@ import { APP_NAME, SOURCE_URL } from '@opentavli/protocol';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, use, useEffect, useRef, useState } from 'react';
 import { useGame } from '../game/store.ts';
-import { catalogs, LocaleContext, useMessages } from '../i18n.ts';
+import { LocaleContext, messagesIn, shownLocale, useMessages } from '../i18n.ts';
 import { errorCode } from '../online/api.ts';
 import { setPageTitle } from '../page-title.ts';
 import { playerPath, useRoute } from '../router.ts';
@@ -44,6 +44,9 @@ const LessonPage = lazy(() =>
 const PuzzlesPage = lazy(() =>
   import('./PuzzlesPage.tsx').then((module) => ({ default: module.PuzzlesPage })),
 );
+const RulesPage = lazy(() =>
+  import('./RulesPage.tsx').then((module) => ({ default: module.RulesPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -63,7 +66,7 @@ const queryClient = new QueryClient({
 function Page() {
   const route = useRoute();
   const { game, bot, start } = useGame();
-  const t = catalogs[useSettings().locale];
+  const t = useMessages();
   switch (route.page) {
     case 'home':
       if (!game) return <Setup onStart={start} />;
@@ -84,6 +87,8 @@ function Page() {
       return <LessonPage key={route.variant} variant={route.variant} />;
     case 'puzzles':
       return <PuzzlesPage />;
+    case 'rules':
+      return <RulesPage />;
     case 'verify':
       return <VerifyPage key={route.id} id={route.id} />;
     case 'watch':
@@ -149,6 +154,7 @@ function Community() {
     <>
       <nav className="community links" aria-label={t.community}>
         <Link to="/learn">{t.learn}</Link>
+        <Link to="/rules">{t.rules}</Link>
         <Link to="/puzzles">{t.puzzles}</Link>
         <Link to="/watch">{t.watch}</Link>
         <Link to="/tournaments">{t.tournaments}</Link>
@@ -204,7 +210,9 @@ function Main() {
 }
 
 export function App() {
-  const { locale, theme, boardTheme, reduceMotion } = useSettings();
+  const { theme, boardTheme, reduceMotion, ...settings } = useSettings();
+  const locale = shownLocale(settings.locale);
+  const t = messagesIn(locale);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
@@ -227,7 +235,7 @@ export function App() {
             document.getElementById('content')?.focus();
           }}
         >
-          {catalogs[locale].skipToContent}
+          {t.skipToContent}
         </a>
         <header>
           <h1>
@@ -240,13 +248,13 @@ export function App() {
               setSettingsOpen(true);
             }}
           >
-            {catalogs[locale].settings}
+            {t.settings}
           </button>
         </header>
         <Community />
         <Main />
         <footer>
-          <a href={SOURCE_URL}>{catalogs[locale].sourceCode}</a>
+          <a href={SOURCE_URL}>{t.sourceCode}</a>
         </footer>
         {settingsOpen && (
           <SettingsDialog

@@ -61,6 +61,13 @@ test('opens every other page without a network and says what is missing', async 
   await expect(page.locator('.board')).toBeVisible();
   await page.goto('/puzzles');
   await expect(page.getByText('Find the best turn.')).toBeVisible();
+  await page.goto('/rules');
+  await expect(page.getByRole('heading', { name: 'Fevga', exact: true })).toBeVisible();
+  // A language that this browser has never shown.
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('Română');
+  await expect(page.getByRole('heading', { name: 'Costă ceva?' })).toBeAttached();
+  await page.getByRole('combobox', { name: 'Limbă' }).selectOption('English');
   await page.goto('/lobby');
   await expect(page.getByRole('alert')).toContainText('The server cannot be reached');
   await expect(page.getByText('You are offline.')).toBeVisible();

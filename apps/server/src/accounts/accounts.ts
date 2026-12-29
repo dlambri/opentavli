@@ -1,4 +1,4 @@
-import type { MailLocale, SignIn, SignUp } from '@opentavli/protocol';
+import type { Locale, SignIn, SignUp } from '@opentavli/protocol';
 import { and, count, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import type { Database, Transaction } from '../db/database.ts';
@@ -116,7 +116,7 @@ export class Accounts {
     return user.id;
   }
 
-  async forgotPassword(email: string, locale: MailLocale): Promise<void> {
+  async forgotPassword(email: string, locale: Locale): Promise<void> {
     const [user] = await this.#db
       .select()
       .from(users)
@@ -230,7 +230,7 @@ export class Accounts {
   async #confirmMail(
     db: Database | Transaction,
     user: { id: string; name: string; email: string },
-    locale: MailLocale,
+    locale: Locale,
   ): Promise<Mail> {
     const token = await this.#createToken(db, user.id, 'confirm', CONFIRM_MS);
     return writeMail('confirm', locale, user, this.#link('/confirm', token));

@@ -30,7 +30,7 @@ import {
   type HistoryQuery,
   type Leaderboard,
   type LiveMatchInfo,
-  type MailLocale,
+  type Locale,
   type MatchInfo,
   type MatchRecord,
   type OpenMatch,
@@ -122,7 +122,7 @@ export const signIn = (details: SignIn) => account('/sign-in', details);
 export const signOut = () => account('/sign-out');
 export const confirmEmail = (body: { token: string; password: string }) =>
   account('/confirm', body);
-export const forgotPassword = (body: { email: string; locale: MailLocale }) =>
+export const forgotPassword = (body: { email: string; locale: Locale }) =>
   account('/forgot-password', body);
 export const resetPassword = (body: { token: string; password: string }) =>
   account('/reset-password', body);

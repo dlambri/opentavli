@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CLOCK_PRESETS } from './clock.ts';
+import { LOCALES } from './config.ts';
 import { matchIdSchema } from './online.ts';
 import {
   opponentSchema,
@@ -20,8 +21,7 @@ const newPassword = z.string().min(MIN_PASSWORD_LENGTH).max(200);
 const anyPassword = z.string().min(1).max(200);
 const token = z.string().regex(/^[0-9A-Za-z_-]{43}$/);
 /** The language of the email that the server sends. */
-const locale = z.enum(['en', 'el']);
-export type MailLocale = z.infer<typeof locale>;
+const locale = z.enum(LOCALES);
 
 export const signUpSchema = z.object({
   name: usernameSchema,

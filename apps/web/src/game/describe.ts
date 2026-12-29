@@ -103,15 +103,20 @@ export function describePoint(
   return parts.length > 0 ? parts.join('; ') : t.empty;
 }
 
-/** All of a player's checkers, by that player's own numbering. */
-export function describePlayer(t: Messages, state: GameState, player: Player): string {
+/** All of a player's checkers. The points have that player's own numbers, or those of `viewer`. */
+export function describePlayer(
+  t: Messages,
+  state: GameState,
+  player: Player,
+  viewer: Player = player,
+): string {
   const points = state.points[player];
   const places: string[] = [];
   if (points[25]) places.push(t.onBar(points[25]));
   for (let point = 24; point >= 1; point--) {
     const n = points[point] ?? 0;
     if (n === 0) continue;
-    const text = t.atPoint(n, point);
+    const text = t.atPoint(n, viewer === player ? point : opponentPoint(state.variant, point));
     places.push(state.pinned[player].includes(point) ? t.pinned(text) : text);
   }
   if (points[0]) places.push(t.borneOff(points[0]));

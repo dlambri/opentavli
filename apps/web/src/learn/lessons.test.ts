@@ -8,13 +8,27 @@ describe.each(VARIANTS)('the %s lesson', (variant) => {
     expect(decode(encode(step.state))).toEqual(step.state);
     const { task, texts } = step;
     // A task says something afterwards, and a step to read has nothing to wait for.
-    for (const text of [texts.en, texts.el]) expect(text.done !== undefined).toBe(!!task);
+    for (const text of Object.values(texts)) expect(text.done !== undefined).toBe(!!task);
     if (!task) return;
     const turns = legalTurns(step.state, task.dice);
     expect(turns[0]?.length).toBeGreaterThan(0);
     const right = turns.filter((turn) => task.goal(applyTurn(step.state, task.dice, turn), turn));
     expect(right.length).toBeGreaterThan(0);
   });
+});
+
+it.each(VARIANTS)('names the same points and dice for %s in every language', (variant) => {
+  const numbers = (text = ''): string[] => text.match(/\d+/g) ?? [];
+  for (const { texts } of LESSONS[variant]) {
+    for (const [locale, { title, text, done }] of Object.entries(texts)) {
+      // A word can replace a number, as in the Greek name of a double 5, but not change it.
+      const strange = [
+        ...numbers(text).filter((n) => !numbers(texts.en.text).includes(n)),
+        ...numbers(done).filter((n) => !numbers(texts.en.done).includes(n)),
+      ];
+      expect([locale, title, strange]).toEqual([locale, title, []]);
+    }
+  }
 });
 
 describe('what the texts say', () => {
