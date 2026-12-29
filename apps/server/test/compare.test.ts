@@ -16,8 +16,9 @@ import { isSuspicious } from '../src/moderation/signals.ts';
 const format: MatchFormat = { type: 'game', variant: 'portes' };
 
 /** White chooses like the engine and always takes 5 seconds. Black takes the first legal turn. */
-function playGame() {
+async function playGame() {
   const engine = new Engine();
+  await engine.prepare('portes');
   const actions: { at: number; action: LoggedAction }[] = [];
   let play = createPlay(format, DEFAULT_CONFIG);
   let at = 0;
@@ -49,15 +50,19 @@ function playGame() {
 }
 
 describe('the comparison with the engine', () => {
-  it('tells someone who follows the engine from someone who does not', { timeout: 60_000 }, () => {
-    const [white, black] = compareWithEngine(playGame());
-    expect(white.decisions).toBeGreaterThan(5);
-    expect(white.agreed / white.decisions).toBeGreaterThan(0.9);
-    expect(white.loss / white.decisions).toBeLessThan(0.01);
-    expect(white.seconds / white.turns).toBeCloseTo(5);
-    expect(white.squaredSeconds / white.turns).toBeCloseTo(25);
-    expect(black.agreed / black.decisions).toBeLessThan(0.6);
-  });
+  it(
+    'tells someone who follows the engine from someone who does not',
+    { timeout: 60_000 },
+    async () => {
+      const [white, black] = await compareWithEngine(await playGame());
+      expect(white.decisions).toBeGreaterThan(5);
+      expect(white.agreed / white.decisions).toBeGreaterThan(0.9);
+      expect(white.loss / white.decisions).toBeLessThan(0.01);
+      expect(white.seconds / white.turns).toBeCloseTo(5);
+      expect(white.squaredSeconds / white.turns).toBeCloseTo(25);
+      expect(black.agreed / black.decisions).toBeLessThan(0.6);
+    },
+  );
 
   it('is suspicious only with enough matches and decisions', () => {
     const signal = {

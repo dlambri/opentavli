@@ -1,6 +1,12 @@
 import { analyseTurn, Engine } from '@opentavli/engine';
 import type { LoggedAction } from '@opentavli/protocol';
-import { applyAction, createPlay, type MatchFormat, type RuleConfig } from '@opentavli/rules';
+import {
+  applyAction,
+  createPlay,
+  VARIANTS,
+  type MatchFormat,
+  type RuleConfig,
+} from '@opentavli/rules';
 
 export interface PlayedMatch {
   format: MatchFormat;
@@ -22,8 +28,9 @@ export interface Comparison {
 const REAL_CHOICE = 0.02;
 
 /** Compares every real choice of a match with the engine's first choice. Takes some seconds. */
-export function compareWithEngine({ format, config, actions }: PlayedMatch) {
+export async function compareWithEngine({ format, config, actions }: PlayedMatch) {
   const engine = new Engine();
+  await Promise.all(VARIANTS.map((variant) => engine.prepare(variant)));
   const empty = (): Comparison => ({
     decisions: 0,
     agreed: 0,
