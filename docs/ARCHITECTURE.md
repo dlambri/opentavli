@@ -53,15 +53,30 @@ on the board, seen from the player at the bottom. All texts are in `i18n.ts`.
 file that loads on first use. On the server it only compares finished rated matches, in a worker
 thread (`apps/server/src/moderation/compare-worker.ts`).
 
-- **Evaluators** have one interface and one set of weights per variant. They count features of a
-  position, such as the race, blocked dice, blots and pinned checkers, and estimate the average
-  points per game for the player to roll, from -2 to 2.
+- **Evaluators** estimate the average points per game for the player to roll, from -2 to 2. Each
+  variant has a small neural network, which loads on first use, and heuristics that count features
+  such as the race, blocked dice, blots and pinned checkers. The heuristics take over when a network
+  cannot be loaded or is damaged.
+- **Training** happens offline in `tools/training`. Node plays the games with `packages/rules` and writes
+  positions, and PyTorch fits the network and exports it with a checksum. The app needs no Python.
+  Tests compare the forward pass in TypeScript with PyTorch's results.
 - **Search.** Level 5 and the analysis take the turns that look best and average each over the 21
   distinct rolls of the opponent. The levels differ only in this search and in how much they may
   give away.
 - **No secrets.** The engine receives a position and the current roll, never seeds or future rolls.
 
 `packages/engine/README.md` explains the levels, the analysis and how the weights were found.
+
+## Learning
+
+- **Lessons** (`apps/web/src/learn/lessons.ts`) are positions, rolls and goals. The board itself allows only
+  legal turns, and a goal checks the position after the turn. Their texts are in `lesson-texts.ts`, in
+  both languages, and not in `i18n.ts`, so that they load only with the lessons.
+- **Puzzles** (`apps/web/src/learn/puzzles`) are made offline by `packages/engine/tools/puzzles.ts` and come
+  with their solutions, so they work even if the engine does not start.
+- **The editor** (`apps/web/src/game/edit.ts`) changes a `GameState` one checker at a time and keeps to what
+  `validateState` accepts. Its position is in the address, like in the analysis board.
+- **Progress** in lessons and puzzles stays in the browser.
 
 ## Replay
 

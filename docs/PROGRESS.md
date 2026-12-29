@@ -1,16 +1,16 @@
 # Progress
 
-| Phase                           | Status                                |
-| ------------------------------- | ------------------------------------- |
-| 0. Foundation                   | Done, 2026-12-28                      |
-| 1. Rules and dice               | Done, 2026-12-28                      |
-| 2. Local board                  | Done, 2026-12-28                      |
-| 3. Online play                  | Done, 2026-12-28                      |
-| 4. Accounts and pairing         | Done, 2026-12-28                      |
-| 5. Bots and analysis            | Not started (MVP, review pause after) |
-| 6. Community                    | Not started                           |
-| 7. Learning and stronger engine | Not started                           |
-| 8. Launch hardening             | Not started                           |
+| Phase                           | Status           |
+| ------------------------------- | ---------------- |
+| 0. Foundation                   | Done, 2026-12-28 |
+| 1. Rules and dice               | Done, 2026-12-28 |
+| 2. Local board                  | Done, 2026-12-28 |
+| 3. Online play                  | Done, 2026-12-28 |
+| 4. Accounts and pairing         | Done, 2026-12-28 |
+| 5. Bots and analysis            | Done, 2026-12-28 |
+| 6. Community                    | Done, 2026-12-28 |
+| 7. Learning and stronger engine | Done, 2026-12-29 |
+| 8. Launch hardening             | Not started      |
 
 ## Phase 0
 
@@ -151,4 +151,43 @@ Known limitations:
 - A chat message is not checked for bad words. Somebody has to report it.
 - Tournaments have been tested with three players at once, not with many. Load tests are in Phase 8.
 - Nobody is told by email or notification that a tournament starts.
+- The new Greek texts have not been checked by a native speaker.
+
+## Phase 7
+
+- A neural network per variant, trained by self-play in `tools/training`. Bots, analysis, puzzles and the
+  engine-use signals use them. If one cannot be loaded, the heuristics take its place.
+- Results against the heuristics of Phase 5, with duplicate dice:
+
+  | Game    | Without looking ahead (level 4)   | One roll ahead (level 5)        |
+  | ------- | --------------------------------- | ------------------------------- |
+  | Portes  | 64.3%, +0.46 ± 0.06 (1,600 games) | 58.8%, +0.31 ± 0.08 (800 games) |
+  | Plakoto | 91.9%, +1.64 ± 0.07 (800 games)   | 91.7%, +1.61 ± 0.17 (120 games) |
+  | Fevga   | 84.8%, +1.20 ± 0.07 (800 games)   | 81.0%, +1.00 ± 0.16 (200 games) |
+
+  Won games and points per game. The Portes network at level 4 was measured after round 21 of 24.
+
+- The levels against each other, 300 games each:
+
+  | Game    | 1 against random | 2 against 1 | 3 against 2 | 4 against 3 | 5 against 4 |
+  | ------- | ---------------- | ----------- | ----------- | ----------- | ----------- |
+  | Portes  | 93.7%            | 88.7%       | 78.0%       | 55.3%       | 55.3%       |
+  | Plakoto | 74.7%            | 76.0%       | 67.7%       | 64.7%       | 58.3%       |
+  | Fevga   | 76.3%            | 76.3%       | 78.7%       | 67.0%       | 58.7%       |
+
+- Interactive lessons for the three games, 23 steps, in English and Greek.
+- 225 puzzles, 75 per game in three difficulties, with the first answers counted in the browser.
+- A position editor, and an analysis board that plays a line turn by turn.
+- Tests: TypeScript against PyTorch on 40 positions per network, damaged and missing networks, every
+  lesson and puzzle, random edits of positions. Browser tests in Chrome, at desktop size and at
+  360 px: all lessons, a puzzle solved and missed, editing and analysis; WCAG checks on the new pages.
+
+Known limitations:
+
+- The strength is still measured only against our own earlier engine, not against people or other
+  programs. The best turn of a puzzle is the engine's clear choice, not a proof.
+- The easy levels became harder too. Over 600 games, the new level 1 won 78% in Portes, 87% in Plakoto
+  and 65% in Fevga against the old one. Beginners have not tried it.
+- Lessons teach the rules and first ideas, not strategy.
+- Progress in lessons and puzzles does not move to another browser.
 - The new Greek texts have not been checked by a native speaker.

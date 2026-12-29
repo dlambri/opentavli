@@ -32,6 +32,7 @@ See `docs/ARCHITECTURE.md`. Dependencies point one way: `apps/*` -> `packages/*`
 - Ratings change only in the transaction that finishes a match (`MatchStore.append`).
 - Never log email addresses, passwords, or tokens of sessions and links.
 - Engine-use signals only create reports for a person. They never act against an account.
+- Networks come from `tools/training` (see its README). Python is never needed to run or test the app.
 - Engine work never runs on the server event loop or the browser main thread.
 
 ## Conventions

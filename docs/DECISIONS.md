@@ -157,6 +157,34 @@ incomplete:
 - **Moderators cannot act against each other.** Only the person who runs the server appoints them.
 - **Engine-use signals** count only turns where the second-best choice is worse by 0.02 points. A report
   needs 5 matches and 150 decisions, of which 92% are the engine's first choice. In 6 test games per
-  variant, the strongest level reached 94% to 100%, the fourth 77% to 91%, and the third 56% to 64%.
+  variant with the networks of Phase 7, the strongest level reached 98% to 99%, the fourth 81% to 88%,
+  and the third 59% to 70%.
   This was not measured with people, and finds only users of an engine like ours. After a moderator
   has closed such a report, there is no new one for 30 days.
+
+## Learning and stronger engine (Phase 7)
+
+- **Python only fits numbers.** Node plays the games for training with the rules package and writes the
+  inputs, so the rules exist once. The networks learned from games against themselves, not from
+  other programs.
+- **The networks are small**: two hidden layers of 64 and 16. A bigger one would be stronger at the same
+  depth, but slower, and the strongest level must answer in a moment on a phone.
+- **Networks also get the features of the heuristics as inputs.** With them, a small network learns
+  faster. A change of a feature therefore needs new networks.
+- **Outputs are chances of the five results**, so that a later version can show them. Only the points
+  are used now.
+- **A network ships only if it beats the heuristics** by more than its error at the depths of level 4 and
+  level 5, over duplicate dice. All three did.
+- **The levels keep their rules of choice** with the networks: the weaker ones choose among plausible
+  turns by their value, with more or less chance.
+- **Puzzles have one solution**: the best turn is ahead by at least 0.12 points looking one roll ahead,
+  and 0.1 looking two rolls ahead. A turn with the same resulting position counts as the same. A
+  puzzle is easy when it is clear at first sight, and hard when neither the network nor the
+  heuristics see it without looking ahead.
+- **Only the first answer to a puzzle counts.** There is no rating for puzzles.
+- **Lessons and puzzles need no account**, and progress stays in the browser. It is not in the data
+  export, because the server never gets it.
+- **The editor allows positions that no game can reach**, as long as the rules can play them. Checkers
+  that are not on the board count as borne off.
+- **The server compares matches with the networks**, because people who want to cheat can use the same
+  analysis on this site.
