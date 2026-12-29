@@ -45,6 +45,7 @@ issue. The owner has to turn this on in the settings of the repository.
   works.
 - **No second factor** for sign-in, also for moderators.
 - **Many addresses at once** (a distributed attack) need a service in front of the server.
-- **Logs contain IP addresses.** The draft of the privacy notice says so.
+- **Logs contain IP addresses.** The privacy notice says so and how long they are kept, so the
+  server has to delete them in time. See [DEPLOYMENT.md](DEPLOYMENT.md).
 - **People can use an engine** in another window. The signals only point out accounts to a moderator.
 - **Backups are not encrypted** by the script. See [DEPLOYMENT.md](DEPLOYMENT.md).

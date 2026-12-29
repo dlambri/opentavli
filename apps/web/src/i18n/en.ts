@@ -329,6 +329,9 @@ export const en = {
 
   signIn: 'Sign in',
   signUp: 'Create account',
+  oldEnough: (years: number): string => `I am at least ${years} years old`,
+  privacy: 'Privacy notice',
+  noOperator: 'The operator of this site has not entered their details yet.',
   signOut: 'Sign out',
   name: 'Name',
   nameHint: 'Everyone can see it. 3 to 20 letters a-z, digits, - or _.',

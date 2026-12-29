@@ -209,7 +209,6 @@ Known limitations:
 Before opening the site to the public:
 
 - Choose an email service and enter it in `deploy/.env`. Without it, nobody can create an account.
-- Write a privacy notice. The site stores email addresses, chat and, in logs, IP addresses.
 - Make the repository public, or the link to the source, which the AGPL asks for, leads nowhere.
 - Let a native speaker read the Greek texts, and people who use a screen reader try the app.
 
@@ -254,7 +253,9 @@ The owner asked for eleven additions.
 - The list of all players with their four ratings, with search and different orders.
 - Pages for the history of tavli, with sources, for tools and for the community.
 - French as the seventh language.
-- A draft of the privacy notice for the owner to read. It is not in the app yet.
+- A privacy notice in seven languages. The owner has read and approved the English text and set the
+  minimum age of 15 and 6 months for logs. Nobody has checked the translations or the law.
+- Creating an account asks to confirm the minimum age.
 - Nightly backups on the server of the beta, each restored into an empty database as a test.
 
 Known limitations:

@@ -47,6 +47,7 @@ const PAGES = {
   '/puzzles': 'puzzles',
   '/rules': 'rules',
   '/history': 'history',
+  '/privacy': 'privacy',
   '/tools': 'tools',
   '/openings': 'openings',
   '/import': 'import',

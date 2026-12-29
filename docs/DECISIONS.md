@@ -238,3 +238,7 @@ incomplete:
 - **All players are public**, as their profiles already were. The list never shows an email address.
 - **French uses "vous"**, unlike the other languages, because that is usual on French game sites.
 - **Saved matches on a device are limited to 20**, because browsers give little room.
+- **The name and address of the operator come from the settings of the server**, not from the source code,
+  because everyone may copy the code. The rest of the notice describes opentavli.org.
+- **Accounts are for people from 15 years on**, as the owner decided. The form asks for a confirmation and
+  no date of birth, so that we do not store one more thing about people.

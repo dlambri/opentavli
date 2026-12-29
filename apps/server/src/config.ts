@@ -53,6 +53,10 @@ const configSchema = z.object({
     .regex(/^([0-9A-Za-z_-]{43})?$/)
     .transform((key) => key || undefined)
     .optional(),
+  /** Who runs the site, for the privacy notice. It shows them only if all three are set. */
+  OPERATOR_NAME: z.string().trim().default(''),
+  OPERATOR_ADDRESS: z.string().trim().default(''),
+  OPERATOR_EMAIL: z.union([z.literal(''), z.email()]).default(''),
   /** Whoever sends this as a bearer token may read /api/metrics. Without it the page is off. */
   METRICS_TOKEN: z.string().min(16).optional(),
 });

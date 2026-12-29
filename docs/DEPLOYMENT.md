@@ -95,6 +95,16 @@ Turn it on with `systemctl --user enable --now tavli-backup.timer` and
 - Redis needs no backup. The server fills it again.
 - An account that was deleted after a backup comes back when you restore it. Delete it again.
 
+## Privacy
+
+The page `/privacy` shows `OPERATOR_NAME`, `OPERATOR_ADDRESS` and `OPERATOR_EMAIL` from the settings. Its
+texts (`apps/web/src/privacy-texts/`) are written for opentavli.org: a server in Switzerland, Cloudflare,
+Resend, backups for 14 days and logs for 6 months. Change them if any of this is different for you.
+
+Logs contain IP addresses, and nothing here deletes them by age. Docker and journald only limit their
+size. Write the log of the server to a file, and let logrotate delete it in time (`daily`,
+`rotate 183`, `maxage 183`).
+
 ## Restore
 
 ```sh

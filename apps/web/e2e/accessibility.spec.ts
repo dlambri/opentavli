@@ -23,6 +23,7 @@ const PAGES = {
   '/invite': 'Invite to a match – OpenTavli',
   '/games': 'My games – OpenTavli',
   '/history': 'The history of tavli – OpenTavli',
+  '/privacy': 'Privacy notice – OpenTavli',
   '/tools': 'Tools – OpenTavli',
   '/openings': 'Opening rolls – OpenTavli',
   '/import': 'Open a game from text – OpenTavli',

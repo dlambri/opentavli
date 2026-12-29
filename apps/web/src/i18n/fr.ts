@@ -331,6 +331,9 @@ export const fr: Messages = {
 
   signIn: 'Se connecter',
   signUp: 'Créer un compte',
+  oldEnough: (years: number): string => `J’ai au moins ${years} ans`,
+  privacy: 'Politique de confidentialité',
+  noOperator: 'Le responsable de ce site n’a pas encore indiqué ses coordonnées.',
   signOut: 'Se déconnecter',
   name: 'Nom',
   nameHint: 'Tout le monde peut le voir. De 3 à 20 lettres a-z, chiffres, - ou _.',

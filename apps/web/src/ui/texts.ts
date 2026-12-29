@@ -197,6 +197,7 @@ const TITLES: Record<Exclude<Route['page'], 'home' | 'player' | 'lesson'>, TextK
   openings: 'openings',
   players: 'players',
   position: 'position',
+  privacy: 'privacy',
   puzzles: 'puzzles',
   replay: 'replay',
   reset: 'resetTitle',

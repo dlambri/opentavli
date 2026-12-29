@@ -102,6 +102,12 @@ export const unsubscribeSchema = z.object({ endpoint: z.string().max(1000) });
 /** Null when the server does not send notifications. */
 export const pushKeySchema = z.object({ key: z.string().nullable() });
 
+/** Who runs this site, for its privacy notice. Null when the server was not told. */
+export const operatorSchema = z.object({
+  operator: z.object({ name: z.string(), address: z.string(), email: z.string() }).nullable(),
+});
+export type Operator = NonNullable<z.infer<typeof operatorSchema>['operator']>;
+
 /** What the server sends to a browser, which shows it. */
 export const notificationSchema = z.object({
   title: z.string(),

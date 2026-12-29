@@ -31,6 +31,7 @@ export async function signUp(page: Page, name: string): Promise<void> {
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('Email address').fill(emailOf(name));
   await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByLabel('I am at least 15 years old').check();
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('status')).toContainText(emailOf(name));
   await page.goto(await mailedLink(page, emailOf(name), '/confirm'));

@@ -20,6 +20,7 @@ import { LeaderboardPage } from './LeaderboardPage.tsx';
 import { WatchPage } from './LiveMatches.tsx';
 import { LobbyPage } from './LobbyPage.tsx';
 import { ModerationPage } from './ModerationPage.tsx';
+import { PrivacyPage } from './PrivacyPage.tsx';
 import { PlayersPage } from './PlayersPage.tsx';
 import { PositionPage } from './PositionPage.tsx';
 import { ProfilePage } from './ProfilePage.tsx';
@@ -94,6 +95,8 @@ function Page() {
       return <GamesPage />;
     case 'history':
       return <HistoryPage />;
+    case 'privacy':
+      return <PrivacyPage />;
     case 'tools':
       return <ToolsPage />;
     case 'openings':
@@ -315,7 +318,7 @@ export function App() {
         <Community />
         <Main />
         <footer>
-          <a href={SOURCE_URL}>{t.sourceCode}</a>
+          <Link to="/privacy">{t.privacy}</Link> · <a href={SOURCE_URL}>{t.sourceCode}</a>
         </footer>
         {settingsOpen && (
           <SettingsDialog

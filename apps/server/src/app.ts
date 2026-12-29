@@ -8,6 +8,7 @@ import {
   type ClockPreset,
   type ClockSettings,
   type DependencyStatus,
+  type Operator,
   type Readiness,
 } from '@opentavli/protocol';
 import type { MatchFormat } from '@opentavli/rules';
@@ -47,6 +48,8 @@ export interface AppOptions {
   mailer: Mailer;
   /** Without it, there are no notifications. */
   pusher?: Pusher;
+  /** Who runs the site, for the privacy notice. */
+  operator?: Operator;
   /** Reverse proxies that may name the address of a visitor. */
   trustedProxies?: string[];
   /** Opens /api/metrics to whoever sends it. */
@@ -68,6 +71,9 @@ export interface AppOptions {
   pairingMs?: number;
   clockFor?: (preset: ClockPreset, format: MatchFormat) => ClockSettings;
 }
+
+/** What the server can answer before it has reached the database. */
+const WITHOUT_DATABASE = /^\/api\/(health\/|operator$)/;
 
 /** How often the server notes that it is running. A crash costs players at most this much time. */
 const ALIVE_MS = 2000;
@@ -229,7 +235,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     const crossSiteRisk = request.method !== 'GET' || request.headers.upgrade !== undefined;
     if (crossSiteRisk && !origins.includes(request.headers.origin ?? '')) {
       done(new AppError('notAllowed'));
-    } else if (!prepared && !request.url.startsWith('/api/health/')) {
+    } else if (!prepared && !WITHOUT_DATABASE.test(request.url)) {
       done(new AppError('unavailable'));
     } else done();
   });
@@ -237,6 +243,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   metrics.register(app, options.metricsToken);
 
   app.get('/api/health/live', () => ({ status: 'live' }));
+  app.get('/api/operator', () => ({ operator: options.operator ?? null }));
 
   app.get('/api/health/ready', async (_request, reply): Promise<Readiness> => {
     const [database, cache] = await Promise.all([

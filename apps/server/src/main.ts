@@ -25,6 +25,15 @@ const app = await buildApp({
   ...(config.PUSH_KEY !== undefined && {
     pusher: webPusher(config.PUSH_KEY, contact),
   }),
+  ...(config.OPERATOR_NAME &&
+    config.OPERATOR_ADDRESS &&
+    config.OPERATOR_EMAIL && {
+      operator: {
+        name: config.OPERATOR_NAME,
+        address: config.OPERATOR_ADDRESS,
+        email: config.OPERATOR_EMAIL,
+      },
+    }),
   ...(config.METRICS_TOKEN !== undefined && { metricsToken: config.METRICS_TOKEN }),
 });
 

@@ -11,6 +11,7 @@ import {
   matchInfoSchema,
   matchRecordSchema,
   meSchema,
+  operatorSchema,
   ownMatchesSchema,
   playerListSchema,
   profileSchema,
@@ -37,6 +38,7 @@ import {
   type MatchInfo,
   type MatchRecord,
   type OpenMatch,
+  type Operator,
   type OwnMatches,
   type Pairing,
   type PlayerList,
@@ -177,6 +179,9 @@ export const subscribe = (body: Subscribe) =>
   request(nothingSchema, '/notifications/subscribe', post(body));
 export const unsubscribe = (endpoint: string) =>
   request(nothingSchema, '/notifications/unsubscribe', post({ endpoint }));
+
+export const getOperator = async (): Promise<Operator | null> =>
+  (await request(operatorSchema, '/operator', {})).operator;
 
 export const getLeaderboard = (category: RatingCategory): Promise<Leaderboard> =>
   request(leaderboardSchema, `/leaderboards/${category}`, {});

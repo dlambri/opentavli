@@ -1,9 +1,9 @@
-import { readinessSchema } from '@opentavli/protocol';
+import { operatorSchema, readinessSchema } from '@opentavli/protocol';
 import type { FastifyInstance } from 'fastify';
 import type { Redis } from 'ioredis';
 import type pg from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildApp } from '../src/app.ts';
+import { buildApp, type AppOptions } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
 import { safeError } from '../src/errors.ts';
 
@@ -14,7 +14,10 @@ describe('without its services', () => {
   let app: FastifyInstance | undefined;
   afterEach(() => app?.close());
 
-  async function start(probe: () => Promise<never>): Promise<FastifyInstance> {
+  async function start(
+    probe: () => Promise<never>,
+    options: Partial<AppOptions> = {},
+  ): Promise<FastifyInstance> {
     app = await buildApp({
       logLevel: 'silent',
       pool: { query: probe, connect: down } as unknown as pg.Pool,
@@ -23,6 +26,7 @@ describe('without its services', () => {
       origins: ['http://web.test'],
       mailer: { send: down },
       probeTimeoutMs: 20,
+      ...options,
     });
     return app;
   }
@@ -41,6 +45,15 @@ describe('without its services', () => {
   it('does not wait for a service that hangs', async () => {
     const response = await (await start(hanging)).inject('/api/health/ready');
     expect(response.statusCode).toBe(503);
+  });
+
+  it('names its operator if it knows one', async () => {
+    const ask = async (server: FastifyInstance) =>
+      operatorSchema.parse((await server.inject('/api/operator')).json());
+    const operator = { name: 'Ada', address: 'Street 1, Town', email: 'ada@example.org' };
+    expect(await ask(await start(down))).toEqual({ operator: null });
+    await app?.close();
+    expect(await ask(await start(down, { operator }))).toEqual({ operator });
   });
 
   it('answers match requests with an error code', async () => {

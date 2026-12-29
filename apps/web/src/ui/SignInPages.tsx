@@ -1,4 +1,4 @@
-import { MIN_PASSWORD_LENGTH } from '@opentavli/protocol';
+import { MIN_AGE, MIN_PASSWORD_LENGTH } from '@opentavli/protocol';
 import { useMutation } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 import { useMessages } from '../i18n.ts';
@@ -203,6 +203,13 @@ export function SignUpPage() {
         onChange={setEmail}
       />
       {passwordField(t.password)}
+      <label className="check">
+        <input type="checkbox" required />
+        {t.oldEnough(MIN_AGE)}
+      </label>
+      <p>
+        <Link to="/privacy">{t.privacy}</Link>
+      </p>
     </FormPage>
   );
 }

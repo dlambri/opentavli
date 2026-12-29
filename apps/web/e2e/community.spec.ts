@@ -219,6 +219,7 @@ test('the community pages work in Greek', async ({ browser }) => {
     ['/players', 'Παίκτες'],
     ['/community', 'Κοινότητα'],
     ['/history', 'Η ιστορία του ταβλιού'],
+    ['/privacy', 'Δήλωση απορρήτου'],
     ['/tools', 'Εργαλεία'],
   ] as const) {
     await page.goto(path);

@@ -332,6 +332,9 @@ export const ro: Messages = {
 
   signIn: 'Conectare',
   signUp: 'Creează cont',
+  oldEnough: (years: number): string => `Am cel puțin ${years} ani`,
+  privacy: 'Notă de confidențialitate',
+  noOperator: 'Administratorul acestui site nu și-a introdus încă datele.',
   signOut: 'Deconectare',
   name: 'Nume',
   nameHint: 'Îl vede toată lumea. Între 3 și 20 de litere a-z, cifre, - sau _.',

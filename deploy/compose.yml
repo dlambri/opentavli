@@ -33,6 +33,9 @@ services:
       MAIL_FROM: ${MAIL_FROM:?}
       METRICS_TOKEN: ${METRICS_TOKEN:?}
       PUSH_KEY: ${PUSH_KEY:-}
+      OPERATOR_NAME: ${OPERATOR_NAME:-}
+      OPERATOR_ADDRESS: ${OPERATOR_ADDRESS:-}
+      OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
       # The web server above, which has an address in a private network.
       TRUSTED_PROXIES: uniquelocal
     # The outside network is for sending emails and notifications.
