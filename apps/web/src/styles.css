@@ -317,6 +317,11 @@ dialog .buttons {
   margin: 0;
 }
 
+/* Links in a list need room between them for a finger. */
+.page :is(ol, ul):not([class]) > li {
+  padding-block: 0.125rem;
+}
+
 .page dt {
   margin-top: 0.5rem;
   color: var(--muted);
@@ -500,6 +505,48 @@ blockquote {
 }
 
 /* Chat */
+
+.invitations .banner p {
+  margin: 0;
+}
+
+.setup.own {
+  gap: 0;
+}
+.setup.own > section {
+  margin-bottom: 1.5rem;
+}
+
+.rows small.inline {
+  display: inline;
+}
+
+.scroll {
+  /* Holds hidden texts inside, which would widen the page. */
+  position: relative;
+  overflow-x: auto;
+}
+
+.scroll :is(th, td) {
+  white-space: nowrap;
+}
+
+.page-number {
+  align-self: center;
+}
+
+.page.form {
+  max-width: 42rem;
+}
+
+textarea {
+  font-family: ui-monospace, monospace;
+}
+
+.game-text textarea {
+  box-sizing: border-box;
+  width: 100%;
+}
 
 .chat .messages {
   max-height: 10rem;

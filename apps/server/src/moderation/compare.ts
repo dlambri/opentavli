@@ -1,5 +1,5 @@
 import { analyseTurn, Engine } from '@opentavli/engine';
-import type { LoggedAction } from '@opentavli/protocol';
+import { isPlayAction, type LoggedAction } from '@opentavli/protocol';
 import {
   applyAction,
   createPlay,
@@ -42,10 +42,13 @@ export async function compareWithEngine({ format, config, actions }: PlayedMatch
   const players: [Comparison, Comparison] = [empty(), empty()];
   let play = createPlay(format, config);
   let rolledAt = 0;
+  let pausedAt = 0;
   for (const { at, action } of actions) {
-    // The time during a restart of the server says nothing about the player.
-    if (action.type === 'resume') {
-      rolledAt += action.pausedMs;
+    if (!isPlayAction(action)) {
+      // The time of a pause or a restart of the server says nothing about the player.
+      if (action.type === 'resume') rolledAt += action.pausedMs;
+      if (action.type === 'pause') pausedAt = at;
+      if (action.type === 'continue') rolledAt += at - pausedAt;
       continue;
     }
     if (action.type === 'turn' && play.dice) {

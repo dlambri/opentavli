@@ -211,6 +211,7 @@ const loaders: Record<Locale, () => Promise<RuleTexts>> = {
   es: async () => (await import('./rule-texts/es.ts')).es,
   it: async () => (await import('./rule-texts/it.ts')).it,
   ro: async () => (await import('./rule-texts/ro.ts')).ro,
+  fr: async () => (await import('./rule-texts/fr.ts')).fr,
 };
 
 const loading = new Map<Locale, Promise<RuleTexts>>();

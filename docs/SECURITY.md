@@ -22,6 +22,7 @@ issue. The owner has to turn this on in the settings of the repository.
 | Stolen cookies          | HttpOnly, Secure, signed. A new password ends all sessions                           |
 | Overload                | Limits per address for requests, sockets, emails and new matches, and per seat       |
 | Moderators              | Checked on every request, and every decision is logged                               |
+| Notifications           | Sent only to the services of browser makers, encrypted, and never with an email      |
 | Reachable services      | PostgreSQL and Redis are only in a Docker network without internet                   |
 | Break-in to the server  | Container without root, without capabilities, with a read-only file system           |
 | Dependencies            | Fixed versions in the lockfile. `pnpm audit` knows no problem on the day above       |
@@ -44,6 +45,6 @@ issue. The owner has to turn this on in the settings of the repository.
   works.
 - **No second factor** for sign-in, also for moderators.
 - **Many addresses at once** (a distributed attack) need a service in front of the server.
-- **Logs contain IP addresses.** Say so in the privacy notice, which the owner still has to write.
+- **Logs contain IP addresses.** The draft of the privacy notice says so.
 - **People can use an engine** in another window. The signals only point out accounts to a moderator.
 - **Backups are not encrypted** by the script. See [DEPLOYMENT.md](DEPLOYMENT.md).

@@ -37,11 +37,15 @@ containers and are not distributed with this project.
 | @types/pg | 8.23.1 | MIT |
 | @types/react | 19.3.4 | MIT |
 | abstract-logging | 2.0.1 | MIT |
+| agent-base | 9.0.1 | MIT |
 | ajv | 8.21.0 | MIT |
 | ajv-formats | 3.0.1 | MIT |
+| asn1.js | 5.4.1 | MIT |
 | atomic-sleep | 1.0.0 | MIT |
 | avvio | 9.3.1 | MIT |
 | bintrees | 1.0.2 | MIT |
+| bn.js | 4.12.5 | MIT |
+| buffer-equal-constant-time | 1.0.1 | BSD-3-Clause |
 | cookie | 2.0.2 | MIT |
 | csstype | 3.2.4 | MIT |
 | debug | 4.4.3 | MIT |
@@ -49,6 +53,7 @@ containers and are not distributed with this project.
 | dequal | 2.0.3 | MIT |
 | drizzle-orm | 0.45.4 | Apache-2.0 |
 | duplexify | 4.1.3 | MIT |
+| ecdsa-sig-formatter | 1.0.11 | Apache-2.0 |
 | end-of-stream | 1.4.5 | MIT |
 | fast-decode-uri-component | 1.0.1 | MIT |
 | fast-deep-equal | 3.1.5 | MIT |
@@ -60,13 +65,18 @@ containers and are not distributed with this project.
 | fastq | 1.20.5 | ISC |
 | find-my-way | 9.11.0 | MIT |
 | helmet | 8.3.1 | MIT |
+| http_ece | 1.2.1 | MIT |
+| https-proxy-agent | 9.1.2 | MIT |
 | inherits | 2.0.4 | ISC |
 | ioredis | 6.2.0 | MIT |
 | ip-address | 10.7.8 | MIT |
 | ipaddr.js | 2.5.0 | MIT |
 | json-schema-ref-resolver | 3.0.1 | MIT |
 | json-schema-traverse | 1.0.0 | MIT |
+| jwa | 2.0.2 | MIT |
+| jws | 4.0.1 | MIT |
 | light-my-request | 6.8.4 | BSD-3-Clause |
+| minimalistic-assert | 1.0.1 | ISC |
 | ms | 2.1.3 | MIT |
 | nodemailer | 11.4.1 | MIT-0 |
 | on-exit-leak-free | 2.1.2 | MIT |
@@ -88,6 +98,7 @@ containers and are not distributed with this project.
 | postgres-interval | 1.2.0 | MIT |
 | process-warning | 5.1.1 | MIT |
 | prom-client | 15.1.3 | Apache-2.0 |
+| proxy-agent-negotiate | 1.1.1 | MIT |
 | quick-format-unescaped | 4.0.4 | MIT |
 | react | 19.3.1 | MIT |
 | react-dom | 19.3.1 | MIT |
@@ -101,6 +112,7 @@ containers and are not distributed with this project.
 | safe-buffer | 5.2.1 | MIT |
 | safe-regex2 | 5.1.2 | MIT |
 | safe-stable-stringify | 2.5.0 | MIT |
+| safer-buffer | 2.1.2 | MIT |
 | scheduler | 0.28.0 | MIT |
 | secure-json-parse | 4.1.1 | BSD-3-Clause |
 | semver | 7.8.6 | ISC |
@@ -115,6 +127,7 @@ containers and are not distributed with this project.
 | toad-cache | 3.7.4 | MIT |
 | undici-types | 7.24.6 | MIT |
 | util-deprecate | 1.0.2 | MIT |
+| web-push | 4.0.0 | MPL-2.0 |
 | wrappy | 1.0.2 | ISC |
 | ws | 8.23.4 | MIT |
 | xtend | 4.0.2 | MIT |
@@ -177,6 +190,7 @@ containers and are not distributed with this project.
 | @types/json-schema | 7.0.15 | MIT |
 | @types/nodemailer | 8.0.2 | MIT |
 | @types/react-dom | 19.3.0 | MIT |
+| @types/web-push | 3.6.4 | MIT |
 | @types/ws | 8.18.2 | MIT |
 | @typescript-eslint/eslint-plugin | 8.77.0 | MIT |
 | @typescript-eslint/parser | 8.77.0 | MIT |

@@ -117,7 +117,7 @@ export function formatTime(ms: number): string {
 }
 
 export const describeClock = (t: Messages, { bankMs, delayMs }: ClockSettings): string =>
-  t.clockDetail(formatTime(bankMs), delayMs / 1000);
+  bankMs === null ? t.noTimeLimit : t.clockDetail(formatTime(bankMs), delayMs / 1000);
 
 const ERRORS: Record<ErrorCode, TextKey> = {
   invalid: 'errorInvalid',
@@ -136,6 +136,7 @@ const ERRORS: Record<ErrorCode, TextKey> = {
   inMatch: 'errorInMatch',
   suspended: 'errorSuspended',
   hasTournament: 'errorHasTournament',
+  hostAway: 'errorHostAway',
 };
 export const describeError = (t: Messages, code: ErrorCode): string => t[ERRORS[code]];
 
@@ -178,9 +179,14 @@ export function titleOf(t: Messages, route: Route): string | null {
 
 const TITLES: Record<Exclude<Route['page'], 'home' | 'player' | 'lesson'>, TextKey> = {
   account: 'account',
+  community: 'community',
   confirm: 'confirmTitle',
   editor: 'editor',
   forgot: 'forgotPassword',
+  games: 'myGames',
+  history: 'historyTitle',
+  import: 'importTitle',
+  invite: 'invitePlayer',
   leaderboard: 'leaderboard',
   learn: 'learn',
   lobby: 'lobby',
@@ -188,6 +194,7 @@ const TITLES: Record<Exclude<Route['page'], 'home' | 'player' | 'lesson'>, TextK
   matchReplay: 'replay',
   moderation: 'moderation',
   notFound: 'pageNotFound',
+  openings: 'openings',
   players: 'players',
   position: 'position',
   puzzles: 'puzzles',
@@ -196,6 +203,7 @@ const TITLES: Record<Exclude<Route['page'], 'home' | 'player' | 'lesson'>, TextK
   rules: 'rules',
   signIn: 'signIn',
   signUp: 'signUp',
+  tools: 'tools',
   tournament: 'tournament',
   tournaments: 'tournaments',
   verify: 'diceCheck',

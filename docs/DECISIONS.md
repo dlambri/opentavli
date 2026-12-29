@@ -209,12 +209,32 @@ incomplete:
 
 ## Languages, rules and FAQ (Phase 9)
 
-- **The first visit uses the language of the browser** if it is one of the six, otherwise English.
+- **The first visit uses the language of the browser** if the app has it, otherwise English.
 - **Only English is part of the first page.** Another language is one more small file. All of them are
   saved for offline use, because somebody may change the language without a network.
 - **Checkers have the usual words of each language**, such as Stein, pedina, ficha and pul. The names
   Portes, Plakoto and Fevga stay, except in Greek, where they are written in Greek.
-- **People are addressed informally** in every language.
+- **People are addressed informally**, except in French.
 - **The pictures of the rules are positions, not image files.** The rules engine checks them in tests, and
   they follow the chosen board and language.
 - **Pictures always show White at the bottom**, and texts use the numbers of White.
+
+## Playing together (Phase 10)
+
+- **Unlimited matches are never rated**, because nobody could win against an opponent who stays away.
+  Tournaments keep the three short clocks, because their time is limited.
+- **More time always goes to both players**, and a pause needs both, so neither can gain by it. After a no,
+  the same player cannot ask again for 15 seconds.
+- **Paused and unlimited matches end after 90 days without play**, without a result and without a change of
+  ratings. A rated match can be paused, too.
+- **Invitations by name need the host to be there**, like the other ways to start a match. Otherwise the
+  clock of someone who left would run. When the invited player comes, the host gets a notification.
+- **Blocked players cannot invite each other**, and are not told why.
+- **Notifications are only about matches with this person**: an invitation, and a request to continue. They
+  are off until someone turns them on, and signing out turns them off on that browser.
+- **The history says what is legend and what is not known**, and names its sources. We found no reliable
+  date for the first match of the three games, and the page says so.
+- **The opening rolls are computed when the page opens**, so they always fit the engine in use.
+- **All players are public**, as their profiles already were. The list never shows an email address.
+- **French uses "vous"**, unlike the other languages, because that is usual on French game sites.
+- **Saved matches on a device are limited to 20**, because browsers give little room.

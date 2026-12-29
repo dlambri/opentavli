@@ -5,12 +5,13 @@ import { en } from './i18n/en.ts';
 
 describe('pickLocale', () => {
   it('uses the first supported browser language', () => {
-    expect(pickLocale(['fr-FR', 'el-GR', 'en'])).toBe('el');
+    expect(pickLocale(['pt-PT', 'el-GR', 'en'])).toBe('el');
     expect(pickLocale(['de-AT'])).toBe('de');
+    expect(pickLocale(['fr-CA'])).toBe('fr');
   });
 
   it('falls back to English', () => {
-    expect(pickLocale(['fr', 'toString'])).toBe('en');
+    expect(pickLocale(['pt', 'toString'])).toBe('en');
   });
 });
 
@@ -47,6 +48,18 @@ const SAME: Partial<Record<Locale, readonly (keyof Messages)[]>> = {
     'account',
     'offline',
     'rating',
+  ],
+  fr: [
+    'portes',
+    'plakoto',
+    'fevga',
+    'tavli',
+    'chat',
+    'match',
+    'position',
+    'score',
+    'equity',
+    'long',
   ],
   ro: ['portes', 'plakoto', 'fevga', 'tavli', 'chat', 'hash', 'rapid', 'server', 'startTime'],
 };

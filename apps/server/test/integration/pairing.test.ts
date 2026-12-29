@@ -246,6 +246,7 @@ describe('rated matches', () => {
         seq,
         [{ key: null, at: Date.now(), action: { type: 'resignMatch', player } }],
         { winner: player === 0 ? 1 : 0, scores: [0, 0], endedBy: 'resignation' },
+        'finished',
       );
     const results = await Promise.allSettled([
       end(seen, 0),

@@ -99,6 +99,35 @@ export const ro: Messages = {
     'Alt joc începe din poziția lui de start. În Plakoto, un pul așezat peste un singur pul advers îl blochează.',
   editorBoardHelp: 'Săgețile schimbă câmpul. Enter sau Spațiu modifică acel câmp.',
 
+  history: 'Istorie',
+  historyTitle: 'Istoria jocului tavli',
+  historyHint: 'De unde vine jocul și ce este doar legendă.',
+  readHistory: 'Citește istoria',
+
+  tools: 'Instrumente',
+  openTool: 'Deschide',
+  analysisBoard: 'Tablă de analiză',
+  analysisBoardHint:
+    'Joacă o partidă de la început, cu estimarea motorului pentru fiecare aruncare.',
+  openings: 'Aruncări de deschidere',
+  openingsHint: 'Cea mai bună primă mutare pentru fiecare dintre cele 21 de aruncări.',
+  openingsIntro:
+    'Prima mutare pe care o preferă motorul nostru pentru fiecare aruncare. Alege o aruncare ca să o vezi pe tablă, împreună cu celelalte mutări bune.',
+  bestTurn: 'Cea mai bună mutare',
+  importTitle: 'Deschide o partidă din text',
+  importHint: 'Revezi și analizează o partidă sau o poziție pe care o ai ca text.',
+  importIntro:
+    'Lipește o partidă copiată dintr-o reluare de pe acest site sau o poziție. Rămâne în browserul tău.',
+  importWrong: 'Aceasta nu este o partidă sau o poziție completă și corectă.',
+  importOther: 'Deschide altă partidă',
+  gameText: 'Partida ca text',
+  copyText: 'Copiază textul',
+  diceCheckHint:
+    'Oricine poate verifica zarurile unui meci online încheiat. Este nevoie doar de adresa meciului.',
+  matchAddress: 'Adresa meciului',
+  badAddress: 'Aceasta nu este adresa unui meci.',
+  checkDice: 'Verifică zarurile',
+
   replay: 'Reluare',
   replayAndAnalysis: 'Reluare și analiză',
   noReplay: 'Nu există niciun meci terminat de reluat.',
@@ -166,6 +195,9 @@ export const ro: Messages = {
   blitz: 'Fulger',
   rapid: 'Rapid',
   classic: 'Clasic',
+  long: 'Lung',
+  unlimited: 'Nelimitat',
+  noTimeLimit: 'fără limită de timp și fără punctaj, pentru un joc de mai multe zile',
   clockDetail: (bank, seconds) =>
     `${bank} de fiecare jucător, plus ${count(seconds, 'secundă', 'secunde')} la fiecare tură`,
 
@@ -408,6 +440,19 @@ export const ro: Messages = {
   blockedPlayers: 'Jucători blocați',
   blockedNobody: 'Nu ai blocat pe nimeni.',
   playingNow: 'joacă acum',
+  allPlayers: 'Toți jucătorii',
+  order: 'Ordine',
+  newestFirst: 'Cei mai noi întâi',
+  joinedColumn: 'Înscriere',
+  previousPage: 'Pagina anterioară',
+  nextPage: 'Pagina următoare',
+  pageOf: (n, all) => `Pagina ${n} din ${all}`,
+  morePages: 'Mai multe pagini',
+  communityIntro: 'Cine joacă aici și ce se întâmplă acum.',
+  allTournaments: 'Toate turneele',
+  bestPlayers: 'Cei mai buni la tavli',
+  newPlayers: 'Jucători noi',
+
   follow: 'Urmărește',
   unfollow: 'Nu mai urmări',
   block: 'Blochează',
@@ -518,6 +563,55 @@ export const ro: Messages = {
   errorSuspended: 'Contul tău este suspendat.',
   errorHasTournament: 'Ai organizat deja un turneu. Poți organiza altul după ce se termină.',
 
+  onlinePlayer: 'Online, invitând un jucător după nume',
+  inviteName: 'Numele jucătorului',
+  inviteThis: (name) => `Invită ${name} la un meci`,
+  invitePlayer: 'Invită la un meci',
+  inviteNeedsAccount: 'Ai nevoie de un cont ca să inviți un jucător după nume.',
+  sendInvitation: 'Trimite invitația',
+  inviteSent: (name) => `Se așteaptă ${name}`,
+  inviteSentText: (name) =>
+    `${name} vede invitația ta pe paginile de aici și ca notificare, dacă le-a activat. Este valabilă 24 de ore. Meciul poate începe cât timp ții deschisă această pagină.`,
+  invitations: 'Invitații',
+  invitesYou: (name) => `${name} te invită la un meci.`,
+  hostHere: (name) => `${name} este aici și te așteaptă.`,
+  hostNotHere: (name) => `${name} nu este aici în acest moment.`,
+  invitedOther: 'Această invitație este pentru alt jucător.',
+  errorHostAway:
+    'Adversarul nu este aici acum, așa că meciul nu poate începe. Dacă a activat notificările, i-am spus că îl aștepți. Încearcă din nou când se întoarce.',
+
+  notifications: 'Notificări',
+  notificationsOff:
+    'Acest browser te poate anunța când cineva te invită la un meci sau vrea să continue unul, chiar și când site-ul este închis.',
+  notificationsOn: 'Acest browser te anunță despre invitații și meciuri în pauză.',
+  notificationsBlocked:
+    'Browserul tău blochează notificările acestui site. Le poți permite din setările browserului.',
+  notificationsUnsupported:
+    'Acest browser nu poate afișa notificări aici. Pe iPhone sau iPad, adaugă mai întâi site-ul pe ecranul principal.',
+  notificationsFailed: 'Notificările nu au putut fi schimbate. Încearcă din nou.',
+  turnOnNotifications: 'Activează notificările',
+  turnOffNotifications: 'Dezactivează notificările',
+
+  myGames: 'Jocurile mele',
+  unfinishedMatches: 'Meciuri neterminate',
+  noUnfinished: 'Nu ai meciuri neterminate.',
+  isHere: 'este aici',
+  yourTurn: 'Este rândul tău',
+  pausedMatch: 'În pauză',
+  goOn: 'Continuă',
+  runningHere: 'În desfășurare pe acest dispozitiv',
+  saveForLater: 'Salvează pentru mai târziu',
+  saveFailed: 'Acest browser nu a putut salva meciul, așa că el continuă aici.',
+  savedOnDevice: 'Salvate pe acest dispozitiv',
+  savedNote:
+    'Meciurile împotriva calculatorului și cele între doi jucători pe același dispozitiv se salvează doar în acest browser.',
+  savedFull: (n) =>
+    `Pe acest dispozitiv sunt deja ${count(n, 'meci salvat', 'meciuri salvate')}. Termină sau șterge unul ca să salvezi altul.`,
+  savedDamaged: 'Acest meci nu mai poate fi deschis.',
+  deleteSaved: 'Șterge',
+  deleteSavedQuestion: 'Ștergi acest meci salvat? Nu se poate anula.',
+  gamesSignIn: 'Cu un cont găsești aici și toate meciurile tale online încheiate.',
+
   invited: 'Ai fost invitat la un meci',
   join: 'Intră în meci',
   inviteTitle: 'Invită-ți adversarul',
@@ -540,6 +634,25 @@ export const ro: Messages = {
   timeLeft: (time) => `Timp rămas: ${time}`,
   littleTime: (player) => `${players[player]} mai are puțin timp.`,
   freeSeconds: (n) => `+${n} s`,
+
+  timeAndPause: 'Timp și pauză',
+  timeText: 'Pentru acestea este nevoie de acordul adversarului.',
+  askTime: (n) => `Încă ${count(n, 'minut', 'minute')} pentru amândoi`,
+  askPause: 'Pune pauză și salvează meciul',
+  pauseText:
+    'În pauză nu merge niciun ceas. Puteți pleca amândoi și continua în altă zi, în cel mult 90 de zile.',
+  proposedTime: (n) => `Ai propus încă ${count(n, 'minut', 'minute')} pentru amândoi.`,
+  proposedPause: 'Ai propus o pauză.',
+  proposedContinue: 'Ești gata. Meciul continuă când adversarul este de acord.',
+  offeredTime: (n) => `Adversarul propune încă ${count(n, 'minut', 'minute')} pentru amândoi.`,
+  offeredPause: 'Adversarul vrea să pună pauză și să continuați mai târziu.',
+  offeredContinue: 'Adversarul vrea să continuați meciul.',
+  proposalDeclined: 'Adversarul nu a fost de acord.',
+  matchPaused: 'Meciul este în pauză și salvat. Poți părăsi această pagină.',
+  continueMatch: 'Continuă meciul',
+  keptUntil: (date) => `Păstrat până la ${date}`,
+  matchExpired:
+    'Nimeni nu a continuat acest meci timp de 90 de zile, așa că s-a încheiat fără rezultat.',
 
   resign: 'Cedează',
   resignTitle: 'Ce vrei să cedezi?',

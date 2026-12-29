@@ -6,10 +6,14 @@ import {
   resolveReportSchema,
   sanctionSchema,
   setRelationSchema,
+  playersQuerySchema,
+  subscribeSchema,
+  unsubscribeSchema,
   type Audit,
   type Case,
   type Connections,
   type Leaderboard,
+  type PlayerList,
   type Relation,
   type Report,
   type Tournament,
@@ -19,12 +23,14 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { AppError } from '../errors.ts';
 import type { Moderation } from '../moderation/moderation.ts';
+import type { Notifications } from '../notifications/notifications.ts';
 import type { Sessions, User } from '../sessions.ts';
 import type { Tournaments } from '../tournaments/tournaments.ts';
 import type { Social } from './social.ts';
 
 interface Options {
   social: Social;
+  notifications: Notifications;
   tournaments: Tournaments;
   moderation: Moderation;
   sessions: Sessions;
@@ -40,7 +46,7 @@ type IdRequest = FastifyRequest<{ Params: { id: string } }>;
 const auditQuerySchema = z.object({ before: z.coerce.number().int().positive().optional() });
 
 export function registerCommunityRoutes(app: FastifyInstance, options: Options): void {
-  const { social, tournaments, moderation, sessions } = options;
+  const { social, notifications, tournaments, moderation, sessions } = options;
   const limited = {
     config: { rateLimit: { max: options.changesPerMinute, timeWindow: 60_000 } },
   };
@@ -78,6 +84,26 @@ export function registerCommunityRoutes(app: FastifyInstance, options: Options):
     const { on } = setRelationSchema.parse(request.body);
     return social.block((await sessions.needUser(request)).id, request.params.name, on);
   });
+
+  app.get('/api/players', async (request): Promise<PlayerList> =>
+    social.players(playersQuerySchema.parse(request.query)),
+  );
+
+  // Notifications
+
+  app.get('/api/notifications/key', () => ({ key: notifications.publicKey }));
+  app.post('/api/notifications/subscribe', limited, async (request) => {
+    const body = subscribeSchema.parse(request.body);
+    await notifications.subscribe((await sessions.needMember(request)).id, body);
+    return {};
+  });
+  app.post('/api/notifications/unsubscribe', limited, async (request) => {
+    const { endpoint } = unsubscribeSchema.parse(request.body);
+    await notifications.unsubscribe((await sessions.needUser(request)).id, endpoint);
+    return {};
+  });
+
+  // Leaderboards
 
   app.get(
     '/api/leaderboards/:category',

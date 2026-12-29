@@ -11,7 +11,10 @@ import {
   matchInfoSchema,
   matchRecordSchema,
   meSchema,
+  ownMatchesSchema,
+  playerListSchema,
   profileSchema,
+  pushKeySchema,
   ratingHistorySchema,
   relationSchema,
   reportsSchema,
@@ -34,7 +37,10 @@ import {
   type MatchInfo,
   type MatchRecord,
   type OpenMatch,
+  type OwnMatches,
   type Pairing,
+  type PlayerList,
+  type PlayersQuery,
   type Profile,
   type RatingCategory,
   type RatingHistory,
@@ -43,6 +49,7 @@ import {
   type Sanction,
   type SignIn,
   type SignUp,
+  type Subscribe,
   type Tournament,
   type TournamentPage,
   type Transcript,
@@ -68,6 +75,7 @@ async function request<T>(schema: z.ZodType<T>, path: string, init: RequestInit)
   throw new ApiError(data?.error ?? 'unavailable');
 }
 
+const nothingSchema = z.object({});
 const createdSchema = z.object({ id: matchIdSchema });
 const post = (body?: unknown): RequestInit => ({
   method: 'POST',
@@ -88,6 +96,13 @@ export const joinMatch = (id: string): Promise<MatchInfo> =>
 
 export const cancelMatch = (id: string): Promise<MatchInfo> =>
   request(matchInfoSchema, `/matches/${id}/cancel`, post());
+
+export const declineInvitation = (id: string) =>
+  request(nothingSchema, `/matches/${id}/decline`, post());
+
+/** Invitations for this person, and their matches that have not ended. */
+export const getOwnMatches = (): Promise<OwnMatches> =>
+  request(ownMatchesSchema, '/own-matches', {});
 
 /** Offers a rematch, or accepts the one that the opponent has offered. */
 export async function playRematch(id: string): Promise<string> {
@@ -111,7 +126,6 @@ export const findOpponent = (terms: Pairing): Promise<{ id: string }> =>
 
 // Accounts
 
-const nothingSchema = z.object({});
 const account = (path: string, body?: unknown) =>
   request(nothingSchema, `/account${path}`, post(body));
 
@@ -150,6 +164,19 @@ export const getHistory = (name: string, query: HistoryQuery): Promise<HistoryPa
 
 export const getLiveMatches = async (): Promise<LiveMatchInfo[]> =>
   (await request(liveMatchesSchema, '/live', {})).matches;
+
+export const getPlayers = (query: PlayersQuery): Promise<PlayerList> => {
+  const { search, order, page } = query;
+  const params = new URLSearchParams({ search, order, page: String(page) });
+  return request(playerListSchema, `/players?${params}`, {});
+};
+
+export const getPushKey = async (): Promise<string | null> =>
+  (await request(pushKeySchema, '/notifications/key', {})).key;
+export const subscribe = (body: Subscribe) =>
+  request(nothingSchema, '/notifications/subscribe', post(body));
+export const unsubscribe = (endpoint: string) =>
+  request(nothingSchema, '/notifications/unsubscribe', post({ endpoint }));
 
 export const getLeaderboard = (category: RatingCategory): Promise<Leaderboard> =>
   request(leaderboardSchema, `/leaderboards/${category}`, {});

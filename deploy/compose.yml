@@ -32,9 +32,10 @@ services:
       SMTP_URL: ${SMTP_URL:?}
       MAIL_FROM: ${MAIL_FROM:?}
       METRICS_TOKEN: ${METRICS_TOKEN:?}
+      PUSH_KEY: ${PUSH_KEY:-}
       # The web server above, which has an address in a private network.
       TRUSTED_PROXIES: uniquelocal
-    # The outside network is for sending emails.
+    # The outside network is for sending emails and notifications.
     networks: [outside, inside]
     depends_on:
       postgres: { condition: service_healthy }

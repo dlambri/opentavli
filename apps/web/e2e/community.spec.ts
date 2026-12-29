@@ -24,11 +24,18 @@ async function startPublic(host: Page, visitor: Page): Promise<string> {
   return pathname;
 }
 
-const openChat = (page: Page) => page.locator('.chat summary').click();
+/** On wide screens the chat is open from the start. */
+async function openChat(page: Page): Promise<void> {
+  const chat = page.locator('.chat');
+  if (!(await chat.evaluate((element: HTMLDetailsElement) => element.open))) {
+    await chat.locator('summary').click();
+  }
+}
 
 test('players chat, someone watches, and a moderator handles a report', async ({ browser }) => {
   test.setTimeout(120_000);
-  const [ann, bob] = [await member(browser, 'Ann'), await member(browser, 'Bob')];
+  const ann = await member(browser, 'Ann', { chatOpen: false });
+  const bob = await member(browser, 'Bob');
   const path = await startPublic(ann.page, bob.page);
 
   // Chat
@@ -130,7 +137,7 @@ test('someone follows and blocks players and looks at the leaderboard', async ({
   );
   await expectAccessible(page);
 
-  await page.getByRole('link', { name: dan.name, exact: true }).click();
+  await page.getByRole('listitem').getByRole('link', { name: dan.name, exact: true }).click();
   await page.getByRole('button', { name: 'Block' }).click();
   await expect(page.getByText('You have blocked this player.')).toBeVisible();
   await page.goto('/players');
@@ -210,6 +217,9 @@ test('the community pages work in Greek', async ({ browser }) => {
     ['/tournaments', 'Τουρνουά'],
     ['/leaderboard', 'Κατάταξη'],
     ['/players', 'Παίκτες'],
+    ['/community', 'Κοινότητα'],
+    ['/history', 'Η ιστορία του ταβλιού'],
+    ['/tools', 'Εργαλεία'],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();

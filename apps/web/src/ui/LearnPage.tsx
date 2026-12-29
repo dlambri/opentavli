@@ -46,6 +46,13 @@ export function LearnPage() {
           </div>
           <Link to="/rules">{t.openRules}</Link>
         </li>
+        <li>
+          <div>
+            <strong>{t.historyTitle}</strong>
+            <small>{t.historyHint}</small>
+          </div>
+          <Link to="/history">{t.readHistory}</Link>
+        </li>
       </ul>
       <h3>{t.practise}</h3>
       <ul className="rows">

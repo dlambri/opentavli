@@ -14,8 +14,12 @@ interface Props {
   settings: ClockSettings;
 }
 
+/** Nothing in a match without a time limit. */
+export const Clock = (props: Props) =>
+  props.settings.bankMs === null ? null : <RunningClock {...props} />;
+
 /** A player's remaining time. The server decides when it has run out. */
-export function Clock({ player, time, receivedAt, settings }: Props) {
+function RunningClock({ player, time, receivedAt, settings }: Props) {
   const t = useMessages();
   const running = time.running === player;
   const [now, setNow] = useState(receivedAt);

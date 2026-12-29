@@ -20,6 +20,13 @@ const PAGES = {
   '/leaderboard': 'Leaderboard – OpenTavli',
   '/tournaments': 'Tournaments – OpenTavli',
   '/players': 'Players – OpenTavli',
+  '/invite': 'Invite to a match – OpenTavli',
+  '/games': 'My games – OpenTavli',
+  '/history': 'The history of tavli – OpenTavli',
+  '/tools': 'Tools – OpenTavli',
+  '/openings': 'Opening rolls – OpenTavli',
+  '/import': 'Open a game from text – OpenTavli',
+  '/community': 'Community – OpenTavli',
   '/sign-in': 'Sign in – OpenTavli',
   '/sign-up': 'Create account – OpenTavli',
   '/forgot': 'Forgot your password? – OpenTavli',
@@ -28,12 +35,14 @@ const PAGES = {
   '/nowhere': 'Page not found – OpenTavli',
 };
 const PATHS = Object.keys(PAGES);
-const LOADING = /^(Loading…|Φόρτωση…|Wird geladen…|Cargando…|Caricamento…|Se încarcă…)$/;
+const LOADING =
+  /^(Loading…|Φόρτωση…|Wird geladen…|Cargando…|Caricamento…|Se încarcă…|Chargement…)$/;
 
 async function open(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await expect(page.getByRole('main')).toBeVisible();
-  await expect(page.getByText(LOADING)).toHaveCount(0);
+  // The engine needs some seconds for all opening rolls.
+  await expect(page.getByText(LOADING)).toHaveCount(0, { timeout: 30_000 });
 }
 
 const overflow = (page: Page) =>
@@ -41,7 +50,7 @@ const overflow = (page: Page) =>
 
 for (const theme of ['light', 'dark']) {
   test(`every page passes the automatic checks in the ${theme} theme`, async ({ browser }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const page = await newGuest(browser, { theme });
     for (const path of PATHS) {
       await open(page, path);
@@ -63,10 +72,10 @@ test('going to a page moves the focus there', async ({ browser }) => {
   await open(page, '/');
   const main = page.getByRole('main');
   await expect(main).not.toBeFocused();
-  await page.getByRole('link', { name: 'Leaderboard' }).press('Enter');
-  await expect(page).toHaveTitle(PAGES['/leaderboard']);
+  await page.getByRole('link', { name: 'Tournaments' }).press('Enter');
+  await expect(page).toHaveTitle(PAGES['/tournaments']);
   await expect(main).toBeFocused();
-  await expect(main).toHaveAccessibleName('Leaderboard');
+  await expect(main).toHaveAccessibleName('Tournaments');
   await page.goBack();
   await expect(page).toHaveTitle(PAGES['/']);
   await expect(main).toBeFocused();
@@ -89,7 +98,7 @@ for (const locale of LOCALES) {
   test(`pages fit when enlarged or with more space in the text (${locale})`, async ({
     browser,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const page = await newGuest(browser, { locale });
     for (const path of PATHS) {
       // As wide as a screen of 1280 pixels enlarged to 400%.
@@ -107,6 +116,8 @@ for (const locale of LOCALES) {
       const cut = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('main *, nav *, button')]
           .filter((element) => !element.closest('.visually-hidden, svg, input, select'))
+          // A wide table may be scrolled, if the keyboard can do it as well.
+          .filter((element) => !element.matches('.scroll[role=region][tabindex="0"]'))
           .filter(
             ({ scrollWidth, clientWidth }) => clientWidth > 0 && scrollWidth > clientWidth + 1,
           )

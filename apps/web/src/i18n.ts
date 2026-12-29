@@ -13,6 +13,7 @@ export const localeNames: Record<Locale, string> = {
   es: 'Español',
   it: 'Italiano',
   ro: 'Română',
+  fr: 'Français',
 };
 
 export const isLocale = (value: unknown): value is Locale =>
@@ -29,6 +30,7 @@ const loaders: Record<Exclude<Locale, 'en'>, () => Promise<Messages>> = {
   es: async () => (await import('./i18n/es.ts')).es,
   it: async () => (await import('./i18n/it.ts')).it,
   ro: async () => (await import('./i18n/ro.ts')).ro,
+  fr: async () => (await import('./i18n/fr.ts')).fr,
 };
 
 const loaded: Partial<Record<Locale, Messages>> = { en };

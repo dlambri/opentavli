@@ -54,7 +54,19 @@ test('tables with long names fit on a narrow screen', async ({ browser }) => {
       },
     }),
   );
-  for (const path of ['/tournament/000000000000', '/leaderboard']) {
+  await page.route('**/api/players?*', (route) =>
+    route.fulfill({
+      json: {
+        players: NAMES.map((name) => ({
+          name,
+          joinedAt: start,
+          ratings: [rating, rating, null, rating],
+        })),
+        total: 2,
+      },
+    }),
+  );
+  for (const path of ['/tournament/000000000000', '/leaderboard', '/players']) {
     await page.goto(path);
     await page.addStyleTag({ content: ':root { font-family: Verdana, "DejaVu Sans" !important }' });
     await expect(page.getByRole('row')).toHaveCount(3);

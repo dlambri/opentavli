@@ -44,6 +44,15 @@ const configSchema = z.object({
         .filter(Boolean),
     )
     .pipe(z.array(z.string().refine(isProxy, 'Not an address or network'))),
+  /**
+   * Turns on notifications of the browser: a secret key of 32 bytes in base64url. With another key,
+   * everyone has to turn them on again.
+   */
+  PUSH_KEY: z
+    .string()
+    .regex(/^([0-9A-Za-z_-]{43})?$/)
+    .transform((key) => key || undefined)
+    .optional(),
   /** Whoever sends this as a bearer token may read /api/metrics. Without it the page is off. */
   METRICS_TOKEN: z.string().min(16).optional(),
 });

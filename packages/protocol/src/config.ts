@@ -5,5 +5,5 @@ export const APP_NAME = 'OpenTavli';
 export const SOURCE_URL = 'https://github.com/dlambri/tavli';
 
 /** The languages of the app and of its emails. */
-export const LOCALES = ['en', 'el', 'de', 'es', 'it', 'ro'] as const;
+export const LOCALES = ['en', 'el', 'de', 'es', 'it', 'ro', 'fr'] as const;
 export type Locale = (typeof LOCALES)[number];

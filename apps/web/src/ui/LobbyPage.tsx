@@ -7,6 +7,7 @@ import { errorCode, findOpponent, getLobby } from '../online/api.ts';
 import { matchPath, navigate } from '../router.ts';
 import { useAccount } from './account.ts';
 import { Link } from './Link.tsx';
+import { OwnMatchList } from './OwnMatches.tsx';
 import { PlayerName } from './PlayerName.tsx';
 import { RatedChoice } from './SignInNote.tsx';
 import { describeClock, describeError, describeFormat, opponentName } from './texts.ts';
@@ -24,6 +25,7 @@ export function LobbyPage() {
   const t = useMessages();
   return (
     <div className="page">
+      <OwnMatchList />
       <h2>{t.quickPairing}</h2>
       <QuickPairing />
       <h2>{t.openMatches}</h2>
@@ -41,7 +43,7 @@ function QuickPairing() {
   const [format, setFormat] = useState<MatchFormat>(QUICK_FORMATS[0]);
   const [clock, setClock] = useState<ClockPreset>('rapid');
   const [wantsRated, setWantsRated] = useState(true);
-  const rated = wantsRated && !!account;
+  const rated = wantsRated && !!account && clock !== 'unlimited';
   const find = useMutation({
     mutationFn: findOpponent,
     onSuccess: ({ id }) => {
@@ -90,7 +92,7 @@ function QuickPairing() {
           </label>
         ))}
       </fieldset>
-      <RatedChoice checked={rated} onChange={setWantsRated} />
+      {clock !== 'unlimited' && <RatedChoice checked={rated} onChange={setWantsRated} />}
       <button type="submit" className="primary" aria-disabled={find.isPending}>
         {t.findOpponent}
       </button>

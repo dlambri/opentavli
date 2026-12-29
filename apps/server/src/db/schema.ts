@@ -4,6 +4,7 @@ import type {
   ChatMessage,
   ClockPreset,
   ClockSettings,
+  Locale,
   LoggedAction,
   MatchStatus,
   RatingCategory,
@@ -157,6 +158,8 @@ export const matches = pgTable(
     createdAt: time('created_at').notNull().defaultNow(),
     startedAt: time('started_at'),
     endedAt: time('ended_at'),
+    /** The account that is meant to join, if the host has named one. */
+    invitedId: uuid('invited_id').references(() => users.id, { onDelete: 'set null' }),
     /** How a finished match ended. No winner means a draw. */
     winner: smallint('winner').$type<0 | 1>(),
     scores: jsonb('scores').$type<[number, number]>(),
@@ -167,6 +170,7 @@ export const matches = pgTable(
   (table) => [
     index('matches_status').on(table.status),
     index('matches_tournament').on(table.tournamentId),
+    index('matches_invited').on(table.invitedId),
     index('matches_unchecked')
       .on(table.endedAt)
       .where(sql`${table.rated} AND ${table.status} = 'finished' AND ${table.checkedAt} IS NULL`),
@@ -374,6 +378,23 @@ export const suspendedEmails = pgTable('suspended_emails', {
   emailHash: text('email_hash').primaryKey(),
   until: time('until').notNull(),
 });
+
+/** The browsers that show notifications for an account. */
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    endpoint: text('endpoint').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** With these, only this browser can read a notification. */
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    locale: text('locale').$type<Locale>().notNull(),
+    createdAt: time('created_at').notNull().defaultNow(),
+  },
+  (table) => [index('push_subscriptions_user').on(table.userId)],
+);
 
 /** A single row saying when the server last ran, to stop the clocks while it is down. */
 export const serverState = pgTable('server_state', {

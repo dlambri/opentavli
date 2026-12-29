@@ -203,7 +203,37 @@ Dacă nu ai fost tu, ignoră acest email.`,
   }),
 };
 
-const texts: Record<Locale, Record<MailKind, Text>> = { en, el, de, es, it, ro };
+const fr: Record<MailKind, Text> = {
+  confirm: (name, link) => ({
+    subject: `Confirmez votre compte ${APP_NAME}`,
+    text: `Bonjour ${name},
+
+ouvrez ce lien pour confirmer votre adresse e-mail et commencer à jouer :
+${link}
+
+Le lien est valable 24 heures. Si vous n’avez pas créé ce compte, ignorez cet e-mail.`,
+  }),
+  reset: (name, link) => ({
+    subject: `Choisissez un nouveau mot de passe pour ${APP_NAME}`,
+    text: `Bonjour ${name},
+
+ouvrez ce lien pour choisir un nouveau mot de passe :
+${link}
+
+Le lien est valable une heure. Si vous ne l’avez pas demandé, ignorez cet e-mail. Votre mot de passe ne change pas.`,
+  }),
+  exists: (name, link) => ({
+    subject: `Vous avez déjà un compte ${APP_NAME}`,
+    text: `Bonjour ${name},
+
+quelqu’un a essayé de créer un compte avec cette adresse e-mail, mais vous en avez déjà un. Si c’était vous, connectez-vous ou demandez un nouveau mot de passe ici :
+${link}
+
+Si ce n’était pas vous, ignorez cet e-mail.`,
+  }),
+};
+
+const texts: Record<Locale, Record<MailKind, Text>> = { en, el, de, es, it, ro, fr };
 
 export const writeMail = (
   kind: MailKind,

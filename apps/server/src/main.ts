@@ -1,10 +1,15 @@
+import { SOURCE_URL } from '@opentavli/protocol';
 import { Redis } from 'ioredis';
 import pg from 'pg';
 import { smtpMailer } from './accounts/mail.ts';
 import { buildApp } from './app.ts';
 import { loadConfig } from './config.ts';
+import { webPusher } from './notifications/push.ts';
 
 const config = loadConfig(process.env);
+/** Push services want an HTTPS address for complaints, which a development server does not have. */
+const [site] = config.ORIGINS;
+const contact = site.startsWith('https:') ? site : SOURCE_URL;
 const pool = new pg.Pool({ connectionString: config.DATABASE_URL, connectionTimeoutMillis: 2000 });
 const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 1 });
 
@@ -17,6 +22,9 @@ const app = await buildApp({
   mailer: smtpMailer(config.SMTP_URL, config.MAIL_FROM),
   mailsPerHour: config.MAILS_PER_HOUR,
   trustedProxies: config.TRUSTED_PROXIES,
+  ...(config.PUSH_KEY !== undefined && {
+    pusher: webPusher(config.PUSH_KEY, contact),
+  }),
   ...(config.METRICS_TOKEN !== undefined && { metricsToken: config.METRICS_TOKEN }),
 });
 

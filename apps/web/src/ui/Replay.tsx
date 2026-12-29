@@ -8,11 +8,12 @@ import {
   type Turn,
 } from '@opentavli/rules';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { askEngine } from '../engine/client.ts';
 import { describeEnding, describeTurn } from '../game/describe.ts';
 import { diceUsage } from '../game/moves.ts';
 import type { ReplayedGame } from '../game/replay.ts';
+import { gameToText } from '../game/text.ts';
 import { useMessages, variantName, type Messages, type TextKey } from '../i18n.ts';
 import { positionPath } from '../router.ts';
 import { useSettings } from '../settings.ts';
@@ -65,7 +66,8 @@ export function Replay({ games, names, viewer, children }: Props) {
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     // The board and the list of games use the arrow keys themselves.
-    if (event.target instanceof Element && event.target.closest('.board, select, dialog')) return;
+    if (event.target instanceof Element && event.target.closest('.board, select, textarea, dialog'))
+      return;
     const turn = { ArrowLeft: at.turn - 1, ArrowRight: at.turn + 1, Home: 0, End: count }[
       event.key
     ];
@@ -218,10 +220,40 @@ export function Replay({ games, names, viewer, children }: Props) {
             <Link to={shared}>{t.openPosition}</Link>
           </p>
         )}
+        <GameText game={game} />
         {children}
         <p className="note">{t.replayKeys}</p>
       </section>
     </div>
+  );
+}
+
+/** The game as text, to keep it or to open it again under Tools. */
+function GameText({ game }: { game: ReplayedGame }) {
+  const t = useMessages();
+  const [copied, setCopied] = useState('');
+  const text = useMemo(() => gameToText(game), [game]);
+  return (
+    <details className="game-text">
+      <summary>{t.gameText}</summary>
+      <textarea readOnly rows={8} aria-label={t.gameText} value={text} />
+      <button
+        type="button"
+        onClick={() => {
+          navigator.clipboard.writeText(text).then(
+            () => {
+              setCopied(text);
+            },
+            () => {
+              // Not allowed. The text can still be selected and copied by hand.
+            },
+          );
+        }}
+      >
+        {t.copyText}
+      </button>
+      <span role="status">{copied === text && t.copied}</span>
+    </details>
   );
 }
 

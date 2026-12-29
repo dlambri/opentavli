@@ -1,7 +1,12 @@
 // Simulated players, in a process of their own. They speak to the server like the web client:
 // create, join, exchange seeds, play legal turns, and start again when a match ends.
 import { commitSeed, createSeed } from '@opentavli/dice';
-import type { ClientMessage, MatchView, ServerMessage } from '@opentavli/protocol';
+import {
+  isPlayAction,
+  type ClientMessage,
+  type MatchView,
+  type ServerMessage,
+} from '@opentavli/protocol';
 import {
   applyAction,
   createPlay,
@@ -126,7 +131,7 @@ class Player {
     if (!this.#play || actions.length === 0) return;
     this.#seen += actions.length;
     for (const action of actions) {
-      if (action.type !== 'resume') this.#play = applyAction(this.#play, action);
+      if (isPlayAction(action)) this.#play = applyAction(this.#play, action);
     }
     const { state, phase } = this.#play;
     if (state.turn === this.#slot && (phase === 'roll' || phase === 'move')) {

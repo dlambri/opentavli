@@ -7,6 +7,7 @@ import {
   guests,
   matches,
   matchPlayers,
+  pushSubscriptions,
   sessions,
   suspendedEmails,
   users,
@@ -26,7 +27,7 @@ export interface AccountsOptions {
 
 const CONFIRM_MS = 24 * 60 * 60 * 1000;
 const RESET_MS = 60 * 60 * 1000;
-const UNFINISHED = ['waiting', 'committing', 'revealing', 'playing'] as const;
+const UNFINISHED = ['waiting', 'committing', 'revealing', 'playing', 'paused'] as const;
 
 const UNIQUE_VIOLATION = '23505';
 function isUniqueViolation(error: unknown): boolean {
@@ -140,6 +141,8 @@ export class Accounts {
       }
       await tx.update(users).set({ passwordHash }).where(eq(users.id, id));
       await tx.delete(sessions).where(eq(sessions.userId, id));
+      // Whoever knew the old password may have asked for notifications.
+      await tx.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, id));
     });
     return id;
   }

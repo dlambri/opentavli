@@ -68,10 +68,30 @@ own files after 14 days (`KEEP_DAYS`). Run it every night with cron:
 15 3 * * * cd /home/you/tavli/deploy && ./backup.sh >> backup.log 2>&1
 ```
 
+With systemd, a timer does the same and also runs after a night in which the computer was off:
+
+```ini
+# ~/.config/systemd/user/tavli-backup.service
+[Service]
+Type=oneshot
+ExecStart=%h/tavli/deploy/backup.sh
+
+# ~/.config/systemd/user/tavli-backup.timer
+[Timer]
+OnCalendar=*-*-* 03:15:00
+Persistent=true
+[Install]
+WantedBy=timers.target
+```
+
+Turn it on with `systemctl --user enable --now tavli-backup.timer` and
+`loginctl enable-linger`, and try it with `systemctl --user start tavli-backup.service`.
+
 - **Copy the files to another computer.** A backup on the same disk is lost together with it.
 - **Keep them secret.** They hold email addresses, password hashes, chat, and the seeds of matches in
   play. Only the owner can read the files. Encrypt the copies.
-- **Keep `.env` as well**, apart from the backups. With another `COOKIE_SECRET`, everyone is signed out.
+- **Keep `.env` as well**, apart from the backups. With another `COOKIE_SECRET`, everyone is signed out, and
+  with another `PUSH_KEY`, nobody gets notifications until they turn them on again.
 - Redis needs no backup. The server fills it again.
 - An account that was deleted after a backup comes back when you restore it. Delete it again.
 

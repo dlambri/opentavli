@@ -1,5 +1,6 @@
 import type { MatchPlay, Player } from '@opentavli/rules';
 import { useState, type ReactNode } from 'react';
+import { MAX_SAVED, useSavedGames } from '../game/saved-games.ts';
 import { useGame } from '../game/store.ts';
 import { useMessages } from '../i18n.ts';
 import { Dialog } from './Dialog.tsx';
@@ -20,8 +21,11 @@ interface Props {
 /** The table of a match that runs in this browser. */
 export function LocalTable({ game, you, playerName, notice, buttons }: Props) {
   const t = useMessages();
-  const { partial, roll, move, undo, confirm, nextGame, leave } = useGame();
+  const { partial, roll, move, undo, confirm, nextGame, leave, saveForLater } = useGame();
+  const full = useSavedGames(({ saved }) => saved.length >= MAX_SAVED);
+  const over = game.phase === 'matchOver';
   const [leaving, setLeaving] = useState(false);
+  const [notSaved, setNotSaved] = useState(false);
   const stay = () => {
     setLeaving(false);
   };
@@ -43,6 +47,16 @@ export function LocalTable({ game, you, playerName, notice, buttons }: Props) {
         buttons={
           <>
             {buttons}
+            {!over && !full && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNotSaved(!saveForLater());
+                }}
+              >
+                {t.saveForLater}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -54,7 +68,9 @@ export function LocalTable({ game, you, playerName, notice, buttons }: Props) {
           </>
         }
       >
-        {game.phase === 'matchOver' && (
+        {notSaved && <p role="alert">{t.saveFailed}</p>}
+        {!over && full && <p className="note">{t.savedFull(MAX_SAVED)}</p>}
+        {over && (
           <p>
             <Link to="/replay">{t.replayAndAnalysis}</Link>
           </p>

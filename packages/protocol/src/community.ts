@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { CLOCK_PRESETS } from './clock.ts';
+import { CLOCK_PRESETS, TOURNAMENT_CLOCKS } from './clock.ts';
+import { LOCALES } from './config.ts';
 import { chatMessageSchema, cleanText, liveMatchSchema, matchIdSchema } from './online.ts';
-import { ratingSchema } from './ratings.ts';
+import { RATING_CATEGORIES, ratingSchema } from './ratings.ts';
 import { matchFormatSchema } from './rules-schemas.ts';
 
 const moment = z.iso.datetime();
@@ -41,6 +42,74 @@ export const leaderboardSchema = z.object({
 });
 export type Leaderboard = z.infer<typeof leaderboardSchema>;
 
+// All players
+
+/** By name, by the date of joining, or by one of the ratings. */
+export const PLAYER_ORDERS = ['name', 'joined', ...RATING_CATEGORIES] as const;
+export type PlayerOrder = (typeof PLAYER_ORDERS)[number];
+export const PLAYERS_PER_PAGE = 50;
+
+export const playersQuerySchema = z.object({
+  /** The start of a name. */
+  search: z
+    .string()
+    .regex(/^[0-9A-Za-z_-]{0,20}$/)
+    .default(''),
+  order: z.enum(PLAYER_ORDERS).default('name'),
+  /** Counted from 1. */
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+});
+export type PlayersQuery = z.infer<typeof playersQuerySchema>;
+
+export const listedPlayerSchema = z.object({
+  name: z.string(),
+  joinedAt: moment,
+  /** In the order of RATING_CATEGORIES. Null without a rated match. */
+  ratings: z.array(ratingSchema.nullable()),
+});
+export type ListedPlayer = z.infer<typeof listedPlayerSchema>;
+export const playerListSchema = z.object({
+  players: z.array(listedPlayerSchema),
+  /** How many there are on all pages. */
+  total: z.int(),
+});
+export type PlayerList = z.infer<typeof playerListSchema>;
+
+// Notifications
+
+/** The services of browser makers that pass notifications on. The server sends to no other place. */
+export const PUSH_HOSTS =
+  /^(fcm\.googleapis\.com|jmt17\.google\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[0-9a-z-]+\.notify\.windows\.com)$/;
+
+export const pushSubscriptionSchema = z.object({
+  endpoint: z
+    .url({ protocol: /^https$/, hostname: PUSH_HOSTS })
+    .max(1000)
+    // No user name and no other port.
+    .regex(/^https:\/\/[^/:@]+\//),
+  keys: z.object({
+    p256dh: z.string().regex(/^[0-9A-Za-z_-]{80,100}={0,2}$/),
+    auth: z.string().regex(/^[0-9A-Za-z_-]{16,40}={0,2}$/),
+  }),
+});
+export const subscribeSchema = z.object({
+  subscription: pushSubscriptionSchema,
+  /** The language of the notifications. */
+  locale: z.enum(LOCALES),
+});
+export type Subscribe = z.infer<typeof subscribeSchema>;
+export const unsubscribeSchema = z.object({ endpoint: z.string().max(1000) });
+/** Null when the server does not send notifications. */
+export const pushKeySchema = z.object({ key: z.string().nullable() });
+
+/** What the server sends to a browser, which shows it. */
+export const notificationSchema = z.object({
+  title: z.string(),
+  body: z.string(),
+  matchId: matchIdSchema,
+});
+export type Notification = z.infer<typeof notificationSchema>;
+
 // Arena tournaments
 
 /** In minutes. */
@@ -51,7 +120,7 @@ export const POINTS_FOR_DRAW = 1;
 
 export const createTournamentSchema = z.object({
   format: matchFormatSchema,
-  clock: z.enum(CLOCK_PRESETS),
+  clock: z.enum(TOURNAMENT_CLOCKS),
   rated: z.boolean(),
   startsAt: moment,
   minutes: z.union(TOURNAMENT_LENGTHS.map((length) => z.literal(length))),

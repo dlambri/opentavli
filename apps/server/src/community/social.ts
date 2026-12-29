@@ -1,16 +1,35 @@
 import {
+  PLAYERS_PER_PAGE,
   PROVISIONAL_DEVIATION,
+  RATING_CATEGORIES,
   usernameSchema,
   type Connections,
   type Leader,
   type Leaderboard,
+  type PlayerList,
+  type PlayersQuery,
   type RatingCategory,
   type Relation,
 } from '@opentavli/protocol';
-import { and, asc, eq, gt, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { Database } from '../db/database.ts';
 import { blocks, follows, ratings, users } from '../db/schema.ts';
 import { AppError } from '../errors.ts';
+import { isLively } from '../matches/match-store.ts';
+import { viewRating } from '../ratings/rating-store.ts';
 
 const LEADERS = 100;
 /** Someone who has not played a rated match for this long leaves the leaderboard. */
@@ -94,6 +113,7 @@ export class Social {
             SELECT m.id FROM match_players p JOIN matches m ON m.id = p.match_id
             WHERE p.user_id = ${users.id} AND m.status = 'playing'
               AND (m.lobby OR m.tournament_id IS NOT NULL)
+              AND ${isLively(sql`m.id`, sql`m.clock`)}
             ORDER BY m.started_at DESC LIMIT 1)`,
         })
         .from(follows)
@@ -108,6 +128,51 @@ export class Social {
         .orderBy(asc(sql`lower(${users.name})`)),
     ]);
     return { following, blocked };
+  }
+
+  /** All confirmed accounts, except suspended ones. */
+  async players({ search, order, page }: PlayersQuery): Promise<PlayerList> {
+    const byName = asc(sql`lower(${users.name})`);
+    // `_` stands for any character in LIKE.
+    const start = `${search.toLowerCase().replaceAll('_', '\\_')}%`;
+    const listed = and(
+      isNotNull(users.verifiedAt),
+      or(isNull(users.suspendedUntil), lte(users.suspendedUntil, new Date())),
+      sql`lower(${users.name}) LIKE ${start}`,
+    );
+    const [counted] = await this.#db.select({ n: count() }).from(users).where(listed);
+    const rating =
+      order === 'name' || order === 'joined'
+        ? null
+        : sql`(SELECT r.value FROM ratings r WHERE r.user_id = ${users.id} AND r.category = ${order}) DESC NULLS LAST`;
+    const first = rating ?? (order === 'joined' ? desc(users.createdAt) : byName);
+    const rows = await this.#db
+      .select({ id: users.id, name: users.name, joinedAt: users.createdAt })
+      .from(users)
+      .where(listed)
+      .orderBy(first, byName)
+      .limit(PLAYERS_PER_PAGE)
+      .offset((page - 1) * PLAYERS_PER_PAGE);
+    const rated = await this.#db
+      .select()
+      .from(ratings)
+      .where(
+        inArray(
+          ratings.userId,
+          rows.map(({ id }) => id),
+        ),
+      );
+    return {
+      total: counted?.n ?? 0,
+      players: rows.map(({ id, name, joinedAt }) => ({
+        name,
+        joinedAt: joinedAt.toISOString(),
+        ratings: RATING_CATEGORIES.map((category) => {
+          const row = rated.find((r) => r.userId === id && r.category === category);
+          return row && row.matches > 0 ? viewRating(row) : null;
+        }),
+      })),
+    };
   }
 
   /** The best players with a well-known rating who still play. Equal ratings share a place. */

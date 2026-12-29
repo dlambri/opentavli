@@ -17,7 +17,7 @@ import {
   getRelation,
   setRelation,
 } from '../online/api.ts';
-import { replayPath, verifyPath } from '../router.ts';
+import { invitePath, replayPath, verifyPath } from '../router.ts';
 import { useAccount } from './account.ts';
 import { Link } from './Link.tsx';
 import { Message } from './Message.tsx';
@@ -47,7 +47,14 @@ export function ProfilePage({ name }: { name: string }) {
           <Link to="/account">{t.account}</Link>
         </p>
       )}
-      {account && account.name !== data.name && <Relations name={data.name} />}
+      {account && account.name !== data.name && (
+        <>
+          <p className="links">
+            <Link to={invitePath(data.name)}>{t.invitePlayer}</Link>
+          </p>
+          <Relations name={data.name} />
+        </>
+      )}
       <h3>{t.ratings}</h3>
       <table>
         <thead>
@@ -68,7 +75,7 @@ export function ProfilePage({ name }: { name: string }) {
         </tbody>
       </table>
       <Ratings profile={data} />
-      <History name={data.name} />
+      <MatchHistory name={data.name} />
       {account?.moderator && <ModeratePlayer name={data.name} />}
     </div>
   );
@@ -145,7 +152,8 @@ function Ratings({ profile }: { profile: Profile }) {
   );
 }
 
-function History({ name }: { name: string }) {
+/** The finished online matches of an account. */
+export function MatchHistory({ name }: { name: string }) {
   const t = useMessages();
   const [category, setCategory] = useState<RatingCategory | ''>('');
   const [result, setResult] = useState<PastMatch['result'] | ''>('');

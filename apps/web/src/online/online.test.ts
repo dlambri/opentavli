@@ -62,6 +62,8 @@ function view(change: Partial<MatchView> = {}): MatchView {
     clock: 'rapid',
     rated: false,
     lobby: false,
+    invited: null,
+    proposal: null,
     clockSettings: { bankMs: 60_000, delayMs: 5000, pauseMs: 8000 },
     slot: 0,
     players: [

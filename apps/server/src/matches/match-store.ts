@@ -21,6 +21,8 @@ import {
   inArray,
   isNotNull,
   lt,
+  ne,
+  not,
   or,
   sql,
   type SQL,
@@ -67,6 +69,8 @@ export interface StoredMatch {
   createdAt: Date;
   endedAt: Date | null;
   tournamentId: string | null;
+  /** The account that is meant to join, if the host has named one. */
+  invited: { id: string; name: string } | null;
   /** By slot. The second player is missing while the match waits for one. */
   players: StoredPlayer[];
   log: LogEntry[];
@@ -91,6 +95,7 @@ export type NewMatch = Omit<
   | 'createdAt'
   | 'endedAt'
   | 'tournamentId'
+  | 'invited'
   | 'players'
   | 'log'
   | 'ratingChanges'
@@ -99,11 +104,19 @@ export type NewMatch = Omit<
 > & {
   host: Identity;
   rematchOf: string | null;
+  invitedId: string | null;
 };
 
 export const LIVE: MatchStatus[] = ['committing', 'revealing', 'playing'];
+/** Nobody waits long for a match with a clock. */
+const hasClock = ne(matches.clock, 'unlimited');
 
 const MAX_WATCHABLE = 50;
+const MAX_CURRENT = 50;
+
+/** Whether something happened lately in a match, which a match with a clock always means. */
+export const isLively = (id: SQL | typeof matches.id, clock: SQL | typeof matches.clock): SQL =>
+  sql`(${clock} <> 'unlimited' OR EXISTS (SELECT 1 FROM match_actions a WHERE a.match_id = ${id} AND a.at > extract(epoch FROM now() - interval '10 minutes') * 1000))`;
 
 export function viewOpponent(player: {
   guestId: string | null;
@@ -184,7 +197,7 @@ export class MatchStore {
 
   /** Creates a match of a tournament with both players in their seats. */
   async createSeated(
-    match: Omit<NewMatch, 'host' | 'rematchOf'> & {
+    match: Omit<NewMatch, 'host' | 'rematchOf' | 'invitedId'> & {
       tournamentId: string;
       serverSeed: string;
       serverHash: string;
@@ -204,8 +217,13 @@ export class MatchStore {
     // One snapshot for all four reads, so that they fit together.
     return this.#db.transaction(
       async (tx) => {
-        const [match] = await tx.select().from(matches).where(eq(matches.id, id));
-        if (!match) return null;
+        const [row] = await tx
+          .select({ match: matches, invited: { id: users.id, name: users.name } })
+          .from(matches)
+          .leftJoin(users, eq(users.id, matches.invitedId))
+          .where(eq(matches.id, id));
+        if (!row) return null;
+        const { match, invited } = row;
         const { players, ratingChanges: changes } = await loadPlayers(tx, id);
         const log = await tx
           .select()
@@ -231,6 +249,7 @@ export class MatchStore {
           .where(eq(matches.rematchOf, id));
         return {
           ...match,
+          invited,
           players,
           ratingChanges: changes,
           log: log.map(({ key, at, action }) => ({ key, at, action })),
@@ -306,6 +325,7 @@ export class MatchStore {
     firstSeq: number,
     entries: LogEntry[],
     outcome: Outcome | null,
+    status: MatchStatus,
   ): Promise<StoredMatch['ratingChanges']> {
     const write = (db: Database | Transaction) =>
       db
@@ -313,7 +333,16 @@ export class MatchStore {
         .values(entries.map((entry, i) => ({ ...entry, seq: firstSeq + i, matchId: id })));
     // Nearly every action. One statement is all or nothing by itself, and needs one round trip.
     if (!outcome) {
-      await write(this.#db);
+      const pausing = entries.some(
+        ({ action: { type } }) => type === 'pause' || type === 'continue',
+      );
+      if (!pausing) await write(this.#db);
+      else {
+        await this.#db.transaction(async (tx) => {
+          await write(tx);
+          await tx.update(matches).set({ status }).where(eq(matches.id, id));
+        });
+      }
       return null;
     }
     return this.#db.transaction(async (tx) => {
@@ -328,7 +357,7 @@ export class MatchStore {
           scores: [scores[0], scores[1]],
           endedBy,
         })
-        .where(and(eq(matches.id, id), eq(matches.status, 'playing')))
+        .where(and(eq(matches.id, id), inArray(matches.status, ['playing', 'paused'])))
         .returning({ rated: matches.rated, category: matches.category });
       if (!match) throw new Error('The match is not being played');
       if (!match.rated) return null;
@@ -438,7 +467,70 @@ export class MatchStore {
       .select({ id: matches.id })
       .from(matchPlayers)
       .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
-      .where(and(eq(matchPlayers.userId, userId), inArray(matches.status, ['waiting', ...LIVE])));
+      .where(
+        and(
+          eq(matchPlayers.userId, userId),
+          inArray(matches.status, ['waiting', 'paused', ...LIVE]),
+        ),
+      );
+    return rows.map(({ id }) => id);
+  }
+
+  /** The matches in play or paused of someone with these ids, the latest first. */
+  async currentOf(ids: readonly string[]): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.#db
+      .select({ id: matches.id })
+      .from(matchPlayers)
+      .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+      .where(
+        and(
+          or(inArray(matchPlayers.userId, [...ids]), inArray(matchPlayers.guestId, [...ids])),
+          inArray(matches.status, ['playing', 'paused']),
+        ),
+      )
+      .orderBy(desc(matches.startedAt))
+      .limit(MAX_CURRENT);
+    return rows.map(({ id }) => id);
+  }
+
+  /** The open matches to which an account is invited, and who invites it. Newest first. */
+  async invitationsFor(userId: string): Promise<{ id: string; hostId: string | null }[]> {
+    return this.#db
+      .select({ id: matches.id, hostId: matchPlayers.userId })
+      .from(matches)
+      .innerJoin(matchPlayers, eq(matchPlayers.matchId, matches.id))
+      .where(and(eq(matches.invitedId, userId), eq(matches.status, 'waiting')))
+      .orderBy(desc(matches.createdAt))
+      .limit(MAX_CURRENT);
+  }
+
+  /** The open matches to which an account invites someone. */
+  async invitationsBy(userId: string): Promise<{ id: string; invitedId: string | null }[]> {
+    return this.#db
+      .select({ id: matches.id, invitedId: matches.invitedId })
+      .from(matches)
+      .innerJoin(matchPlayers, eq(matchPlayers.matchId, matches.id))
+      .where(
+        and(
+          eq(matchPlayers.userId, userId),
+          eq(matches.status, 'waiting'),
+          isNotNull(matches.invitedId),
+        ),
+      );
+  }
+
+  /** Paused matches and matches without a limit in which nothing has happened since a time. */
+  async dormantSince(before: number): Promise<string[]> {
+    const rows = await this.#db
+      .select({ id: matches.id })
+      .from(matches)
+      .where(
+        and(
+          or(eq(matches.status, 'paused'), and(eq(matches.status, 'playing'), not(hasClock))),
+          sql`NOT EXISTS (SELECT 1 FROM ${matchActions} WHERE ${matchActions.matchId} = ${matches.id} AND ${matchActions.at} >= ${before})`,
+        ),
+      );
     return rows.map(({ id }) => id);
   }
 
@@ -451,7 +543,7 @@ export class MatchStore {
     const rows = await this.#db
       .select()
       .from(matches)
-      .where(and(eq(matches.status, 'playing'), isPublic))
+      .where(and(eq(matches.status, 'playing'), isPublic, isLively(matches.id, matches.clock)))
       .orderBy(desc(matches.startedAt))
       .limit(MAX_WATCHABLE);
     if (rows.length === 0) return [];
@@ -490,7 +582,7 @@ export class MatchStore {
     const rows = await this.#db
       .select({ id: matches.id })
       .from(matches)
-      .where(inArray(matches.status, LIVE));
+      .where(and(inArray(matches.status, LIVE), hasClock));
     return rows.map(({ id }) => id);
   }
 

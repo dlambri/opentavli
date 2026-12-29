@@ -1,9 +1,9 @@
 import type { ClientAction, MatchInfo } from '@opentavli/protocol';
 import type { MatchPlay, Player } from '@opentavli/rules';
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState } from 'react';
+import { use, useEffect, useId, useRef, useState } from 'react';
 import { useStore } from 'zustand';
-import { useMessages } from '../i18n.ts';
+import { LocaleContext, useMessages } from '../i18n.ts';
 import { cancelMatch, errorCode, playRematch } from '../online/api.ts';
 import { playedRolls } from '../online/dice-check.ts';
 import { MatchClient, type OnlineState } from '../online/match-client.ts';
@@ -18,10 +18,13 @@ import { DiceCheck } from './DiceCheck.tsx';
 import { Link } from './Link.tsx';
 import { MatchTerms } from './MatchPage.tsx';
 import { Message } from './Message.tsx';
+import { NotificationSettings } from './NotificationSettings.tsx';
+import { useOwnMatches } from './own-matches.ts';
 import { PlayerName } from './PlayerName.tsx';
 import { ResignDialog } from './ResignDialog.tsx';
 import { Table } from './Table.tsx';
-import { chatText, describeError, opponentName } from './texts.ts';
+import { Proposals, TimeDialog } from './TimeDialog.tsx';
+import { chatText, describeError, formatDate, opponentName } from './texts.ts';
 
 /** An online match, from the invitation to the dice check. Without a slot, one only watches. */
 export function OnlineMatch({ id, slot }: { id: string; slot: Player | null }) {
@@ -58,11 +61,17 @@ export function OnlineMatch({ id, slot }: { id: string; slot: Player | null }) {
   if (!view || !play) return offline || <p role="status">{t.loading}</p>;
   switch (view.status) {
     case 'cancelled':
-      return <Message text={t.matchCancelled} />;
+      return <Message text={play.match ? t.matchExpired : t.matchCancelled} />;
     case 'waiting':
       return (
         <div className="page">
-          {view.lobby ? <LobbyWait match={view} /> : <Invite match={view} />}
+          {view.lobby ? (
+            <LobbyWait match={view} />
+          ) : view.invited !== null ? (
+            <InviteByName match={view} name={view.invited} />
+          ) : (
+            <Invite match={view} />
+          )}
           {offline}
         </div>
       );
@@ -105,6 +114,31 @@ function LobbyWait({ match }: { match: MatchInfo }) {
         {t.stopWaiting}
       </button>
       {cancel.error && <p role="alert">{describeError(t, errorCode(cancel.error))}</p>}
+    </>
+  );
+}
+
+/** Waiting for a player who was invited by name. */
+function InviteByName({ match, name }: { match: MatchInfo; name: string }) {
+  const t = useMessages();
+  const cancel = useCancel(match);
+  return (
+    <>
+      <h2>{t.inviteSent(name)}</h2>
+      <p role="status">{t.inviteSentText(name)}</p>
+      <MatchTerms match={match} />
+      <div className="buttons">
+        <button
+          type="button"
+          onClick={() => {
+            cancel.mutate();
+          }}
+        >
+          {t.withdrawInvitation}
+        </button>
+      </div>
+      {cancel.error && <p role="alert">{describeError(t, errorCode(cancel.error))}</p>}
+      <NotificationSettings />
     </>
   );
 }
@@ -176,8 +210,10 @@ interface PlayingProps {
 /** The chat, its unread messages, and the newest of them. */
 function useChat({ client, slot, state, view }: Omit<PlayingProps, 'play'>) {
   const t = useMessages();
-  const { muteChat } = useSettings();
-  const [open, setOpen] = useState(false);
+  const { muteChat, chatOpen } = useSettings();
+  // With enough room beside the board, it is open from the start.
+  const [hasRoom] = useState(() => matchMedia('(width >= 60rem)').matches);
+  const open = chatOpen ?? hasRoom;
   // What was there when the page opened counts as seen.
   const [seen, setSeen] = useState(view.chat.length);
   const opponent = view.players[other(slot)];
@@ -206,7 +242,7 @@ function useChat({ client, slot, state, view }: Omit<PlayingProps, 'play'>) {
         open={open}
         unread={unread.length}
         onToggle={(isOpen) => {
-          setOpen(isOpen);
+          if (isOpen !== open) useSettings.setState({ chatOpen: isOpen });
           setSeen(count);
         }}
       />
@@ -279,6 +315,9 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
   const t = useMessages();
   const { partial, pending, connection, time, timeAt, finishedGame } = state;
   const [resigning, setResigning] = useState(false);
+  const [timing, setTiming] = useState(false);
+  const locale = use(LocaleContext);
+  const paused = view.status === 'paused';
   const rematch = useMutation({
     mutationFn: () => playRematch(view.id),
     onSuccess: (id) => {
@@ -286,6 +325,9 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
     },
   });
 
+  // When a paused match will be removed.
+  const own = useOwnMatches(paused);
+  const current = own.data?.matches.find(({ id }) => id === view.id);
   const { chat, notice } = useChat({ client, slot, state, view });
   const { tournamentId } = view;
   const opponent = other(slot);
@@ -293,6 +335,7 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
   const busy =
     pending !== null ||
     connection !== 'open' ||
+    paused ||
     (over && view.status !== 'finished') ||
     rematch.isPending;
   const act = (action: ClientAction) => {
@@ -312,7 +355,9 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
   const change = view.ratingChanges?.[slot];
   const rematchOffered = view.rematch?.by === opponent;
 
-  const yourTurn = !over && play.state.turn === slot;
+  const canChangeTime =
+    !over && !paused && tournamentId === null && view.clockSettings.bankMs !== null;
+  const yourTurn = !over && !paused && play.state.turn === slot;
   useEffect(() => {
     markYourTurn(yourTurn);
     return () => {
@@ -373,6 +418,21 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
                 {button(t.decline, { type: 'answerResign', accept: false })}
               </div>
             )}
+            {paused && (
+              <div className="offer">
+                <p>
+                  {t.matchPaused}{' '}
+                  {current?.keptUntil && t.keptUntil(formatDate(locale, current.keptUntil))}
+                </p>
+              </div>
+            )}
+            <Proposals
+              client={client}
+              slot={slot}
+              proposal={view.proposal}
+              declined={state.declined}
+              paused={paused}
+            />
             {notice}
             {change && <p>{t.newRating(change.after, change.after - change.before)}</p>}
             {rematchOffered && <p role="alert">{t.rematchOffered}</p>}
@@ -381,14 +441,26 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
         }
         buttons={
           !over && (
-            <button
-              type="button"
-              onClick={() => {
-                setResigning(true);
-              }}
-            >
-              {t.resign}
-            </button>
+            <>
+              {canChangeTime && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTiming(true);
+                  }}
+                >
+                  {t.timeAndPause}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setResigning(true);
+                }}
+              >
+                {t.resign}
+              </button>
+            </>
           )
         }
       >
@@ -410,9 +482,20 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
         <ResignDialog
           play={play}
           you={slot}
+          paused={paused}
           onAct={act}
           onClose={() => {
             setResigning(false);
+          }}
+        />
+      )}
+      {timing && canChangeTime && (
+        <TimeDialog
+          onPropose={(terms) => {
+            client.propose(terms);
+          }}
+          onClose={() => {
+            setTiming(false);
           }}
         />
       )}

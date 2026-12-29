@@ -77,6 +77,15 @@ thread (`apps/server/src/moderation/compare-worker.ts`).
 
 `packages/engine/README.md` explains the levels, the analysis and how the weights were found.
 
+## Saved games and tools
+
+- **Matches on one device** are put aside in the browser's storage (`game/saved-games.ts`), as the same list
+  of actions as the current one. The server never gets them.
+- **Tools** use what exists: the analysis board, the editor, the puzzles and the dice check. The table of
+  opening rolls asks the engine when the page opens. `game/text.ts` turns a replayed game into the text
+  format of `packages/rules` and back.
+- **The history of tavli** (`learn/history.ts`) has its texts in `history-texts/`, one file per language.
+
 ## Learning
 
 - **Lessons** (`apps/web/src/learn/lessons.ts`) are positions, rolls and goals. The board itself allows only
@@ -118,6 +127,11 @@ If a write fails, the copy in memory is dropped and the clients reconnect to a f
 - **Clients** send `seq`, the number of actions they have seen, and a random key. An outdated `seq`
   is rejected; a known key is answered without repeating the action. After a reconnection the
   client gets a full snapshot and sends an unanswered action again with the same key.
+- **More time and pauses.** A proposal is in memory only. When the opponent accepts, one action goes into
+  the log: `addTime`, `pause` or `continue`. They move the clocks and never the game, like `resume`, so the
+  reducer of the rules does not know them. A paused match rejects every other action.
+- **Long matches.** Paused matches and those without a clock leave memory when nobody is connected, and
+  come back from the log. After 90 days without play they end without a result.
 - **Restart.** The server notes every 2 seconds that it is alive. On start it resumes unfinished
   matches and gives back the time since the last note.
 - **Sessions.** `sessions.ts` finds out who asks: a guest, an account, or both. A guest is a random token in a signed, HttpOnly, Secure, SameSite=Strict cookie. The
@@ -142,6 +156,12 @@ If a write fails, the copy in memory is dropped and the clients reconnect to a f
 
 ## Community
 
+- **Invitations by name** are matches with `invited_id`. Only that account may join, and only while the
+  host has the page open, because the match starts at once. `GET /api/own-matches` lists the invitations
+  and unfinished matches of whoever asks, and every page except a match asks for it regularly.
+- **Notifications** (`apps/server/src/notifications`) go through the push services of the browser makers,
+  encrypted for one browser. The server sends them only to the hosts in `PUSH_HOSTS`. An address that no
+  longer exists is deleted. The service worker shows them, so development has none.
 - **Watching.** The socket of a match also accepts people without a seat. They get the same
   snapshots and actions, but never seeds or chat, and the server closes the connection if they send
   anything. The dice secrets become public only with the transcript, after the match.

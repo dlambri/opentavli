@@ -93,6 +93,35 @@ export const en = {
     'Another game starts from its start position. In Plakoto, a checker placed on a single opposing checker pins it.',
   editorBoardHelp: 'Arrow keys move between points. Enter or Space changes the chosen point.',
 
+  history: 'History',
+  historyTitle: 'The history of tavli',
+  historyHint: 'Where the game comes from, and what is only a legend.',
+  readHistory: 'Read the history',
+
+  tools: 'Tools',
+  openTool: 'Open',
+  analysisBoard: 'Analysis board',
+  analysisBoardHint:
+    'Play through a game from the start, with the engine’s estimate for every roll.',
+  openings: 'Opening rolls',
+  openingsHint: 'The best first turn for each of the 21 rolls.',
+  openingsIntro:
+    'The first turn that our engine likes best, for every roll. Choose a roll to see it on the board, with the other good turns.',
+  bestTurn: 'Best turn',
+  importTitle: 'Open a game from text',
+  importHint: 'Replay and analyse a game or position that you have as text.',
+  importIntro:
+    'Paste a game that was copied from a replay on this site, or a position. It stays in your browser.',
+  importWrong: 'This is not a complete and correct game or position.',
+  importOther: 'Open another game',
+  gameText: 'Game as text',
+  copyText: 'Copy text',
+  diceCheckHint:
+    'Everyone can check the dice of a finished online match. You only need the address of the match.',
+  matchAddress: 'Address of the match',
+  badAddress: 'This is not the address of a match.',
+  checkDice: 'Check the dice',
+
   replay: 'Replay',
   replayAndAnalysis: 'Replay and analysis',
   noReplay: 'There is no finished match to replay.',
@@ -159,6 +188,9 @@ export const en = {
   blitz: 'Blitz',
   rapid: 'Rapid',
   classic: 'Classic',
+  long: 'Long',
+  unlimited: 'Unlimited',
+  noTimeLimit: 'no time limit and not rated, to play over many days',
   clockDetail: (bank: string, seconds: number): string =>
     `${bank} per player, plus ${seconds} seconds for every turn`,
 
@@ -405,6 +437,19 @@ export const en = {
   blockedPlayers: 'Blocked players',
   blockedNobody: 'You have not blocked anyone.',
   playingNow: 'playing now',
+  allPlayers: 'All players',
+  order: 'Order',
+  newestFirst: 'Newest first',
+  joinedColumn: 'Joined',
+  previousPage: 'Previous page',
+  nextPage: 'Next page',
+  pageOf: (n: number, all: number): string => `Page ${n} of ${all}`,
+  morePages: 'More pages',
+  communityIntro: 'Who plays here, and what is going on now.',
+  allTournaments: 'All tournaments',
+  bestPlayers: 'Best tavli players',
+  newPlayers: 'New players',
+
   follow: 'Follow',
   unfollow: 'Stop following',
   block: 'Block',
@@ -516,6 +561,55 @@ export const en = {
   errorHasTournament:
     'You have already planned a tournament. You can plan another when it is over.',
 
+  onlinePlayer: 'Online, by inviting a player by name',
+  inviteName: 'Name of the player',
+  inviteThis: (name: string): string => `Invite ${name} to a match`,
+  invitePlayer: 'Invite to a match',
+  inviteNeedsAccount: 'You need an account to invite a player by name.',
+  sendInvitation: 'Send invitation',
+  inviteSent: (name: string): string => `Waiting for ${name}`,
+  inviteSentText: (name: string): string =>
+    `${name} sees your invitation on the pages here, and as a notification if they have turned them on. It stays open for 24 hours. The match can start while you have this page open.`,
+  invitations: 'Invitations',
+  invitesYou: (name: string): string => `${name} invites you to a match.`,
+  hostHere: (name: string): string => `${name} is here and waits for you.`,
+  hostNotHere: (name: string): string => `${name} is not here at the moment.`,
+  invitedOther: 'This invitation is for another player.',
+  errorHostAway:
+    'Your opponent is not here now, so the match cannot start. If they have turned on notifications, we have told them that you are ready. Please try again when they are back.',
+
+  notifications: 'Notifications',
+  notificationsOff:
+    'This browser can notify you when someone invites you to a match or wants to continue one, even when this site is closed.',
+  notificationsOn: 'This browser notifies you about invitations and paused matches.',
+  notificationsBlocked:
+    'Your browser blocks notifications from this site. You can allow them in the settings of the browser.',
+  notificationsUnsupported:
+    'This browser cannot show notifications here. On an iPhone or iPad, add this site to the Home Screen first.',
+  notificationsFailed: 'The notifications could not be changed. Please try again.',
+  turnOnNotifications: 'Turn on notifications',
+  turnOffNotifications: 'Turn off notifications',
+
+  myGames: 'My games',
+  unfinishedMatches: 'Unfinished matches',
+  noUnfinished: 'You have no unfinished matches.',
+  isHere: 'is here',
+  yourTurn: 'Your turn',
+  pausedMatch: 'Paused',
+  goOn: 'Continue',
+  runningHere: 'Being played on this device',
+  saveForLater: 'Save for later',
+  saveFailed: 'This browser could not save the match, so it goes on here.',
+  savedOnDevice: 'Saved on this device',
+  savedNote:
+    'Matches against the computer and between two players on one device are saved only in this browser.',
+  savedFull: (n: number): string =>
+    `There are already ${n} saved matches on this device. Finish or delete one to save another.`,
+  savedDamaged: 'This match can no longer be opened.',
+  deleteSaved: 'Delete',
+  deleteSavedQuestion: 'Delete this saved match? This cannot be undone.',
+  gamesSignIn: 'With an account, you also find all your finished online matches here.',
+
   invited: 'You are invited to a match',
   join: 'Join match',
   inviteTitle: 'Invite your opponent',
@@ -538,6 +632,26 @@ export const en = {
   timeLeft: (time: string): string => `Time left: ${time}`,
   littleTime: (player: Player): string => `${players[player]} has little time left.`,
   freeSeconds: (n: number): string => `+${n} s`,
+
+  timeAndPause: 'Time and pause',
+  timeText: 'These need the agreement of your opponent.',
+  askTime: (n: number): string => `${count(n, 'more minute', 'more minutes')} for both`,
+  askPause: 'Pause and save the match',
+  pauseText:
+    'During a pause no clock runs. You can both leave and continue on another day, within 90 days.',
+  proposedTime: (n: number): string =>
+    `You proposed ${count(n, 'more minute', 'more minutes')} for both.`,
+  proposedPause: 'You proposed a pause.',
+  proposedContinue: 'You are ready. The match continues when your opponent agrees.',
+  offeredTime: (n: number): string =>
+    `Your opponent proposes ${count(n, 'more minute', 'more minutes')} for both.`,
+  offeredPause: 'Your opponent wants to pause the match and continue later.',
+  offeredContinue: 'Your opponent is ready to continue the match.',
+  proposalDeclined: 'Your opponent declined.',
+  matchPaused: 'The match is paused and saved. You can leave this page.',
+  continueMatch: 'Continue the match',
+  keptUntil: (date: string): string => `Kept until ${date}`,
+  matchExpired: 'Nobody continued this match for 90 days, so it ended without a result.',
 
   resign: 'Resign',
   resignTitle: 'What do you want to resign?',

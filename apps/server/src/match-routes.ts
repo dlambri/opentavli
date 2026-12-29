@@ -8,6 +8,7 @@ import {
   type MatchInfo,
   type MatchRecord,
   type OpenMatch,
+  type OwnMatches,
   type Transcript,
 } from '@opentavli/protocol';
 import type { Player } from '@opentavli/rules';
@@ -15,7 +16,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { AppError } from './errors.ts';
 import type { Connection, LiveMatch } from './matches/live-match.ts';
 import type { Lobby } from './matches/lobby.ts';
-import type { MatchService } from './matches/match-service.ts';
+import type { Invitee, MatchService } from './matches/match-service.ts';
 import type { Metrics } from './metrics.ts';
 import { idsOf, type Sessions } from './sessions.ts';
 
@@ -24,6 +25,8 @@ interface Options {
   lobby: Lobby;
   sessions: Sessions;
   metrics: Metrics;
+  /** Fails if no account has this name. */
+  findPlayerId: (name: string) => Promise<string>;
   /** Requests per minute and address that create or join matches. */
   joinsPerMinute: number;
   /** Messages per second and connection, on average. */
@@ -45,7 +48,7 @@ const MAX_BUFFERED_BYTES = 1_000_000;
 
 /** Returns a function that counts the open WebSockets. */
 export function registerMatchRoutes(app: FastifyInstance, options: Options): () => number {
-  const { service, lobby, sessions, joinsPerMinute, socketsPerAddress } = options;
+  const { service, lobby, sessions, findPlayerId, joinsPerMinute, socketsPerAddress } = options;
   const limited = { config: { rateLimit: { max: joinsPerMinute, timeWindow: 60_000 } } };
   const idOf = (request: MatchRequest): string => {
     const id = matchIdSchema.safeParse(request.params.id);
@@ -57,9 +60,20 @@ export function registerMatchRoutes(app: FastifyInstance, options: Options): () 
     const body = createMatchSchema.parse(request.body);
     const [identity, viewer] = await sessions.identify(request, reply);
     if (body.lobby) await lobby.withdrawOwn(viewer);
-    const id = await service.create(identity, body);
+    let invitee: Invitee | undefined;
+    if (body.invite !== undefined) {
+      if (!viewer.user) throw new AppError('signIn');
+      invitee = { id: await findPlayerId(body.invite), hostName: viewer.user.name };
+    }
+    const id = await service.create(identity, body, invitee);
     void reply.code(201);
     return { id };
+  });
+
+  /** The invitations and unfinished matches of the person asking. */
+  app.get('/api/own-matches', async (request, reply): Promise<OwnMatches> => {
+    void reply.header('cache-control', 'no-store');
+    return service.own(await sessions.find(request));
   });
 
   app.get('/api/lobby', async (request): Promise<{ matches: OpenMatch[] }> => ({
@@ -97,6 +111,11 @@ export function registerMatchRoutes(app: FastifyInstance, options: Options): () 
     if (slot === null) throw new AppError('notAllowed');
     await match.cancelInvitation();
     return match.info(slot);
+  });
+
+  app.post('/api/matches/:id/decline', async (request: MatchRequest) => {
+    await service.decline(idOf(request), (await sessions.needUser(request)).id);
+    return {};
   });
 
   app.post('/api/matches/:id/rematch', limited, async (request: MatchRequest) => {

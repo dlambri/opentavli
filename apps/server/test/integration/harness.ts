@@ -1,5 +1,6 @@
 import { commitSeed, createSeed } from '@opentavli/dice';
 import {
+  isPlayAction,
   serverMessageSchema,
   type ChatContent,
   type ClientAction,
@@ -15,7 +16,6 @@ import {
   DEFAULT_CONFIG,
   legalTurns,
   type MatchPlay,
-  type PlayAction,
 } from '@opentavli/rules';
 import type { FastifyInstance } from 'fastify';
 import { Redis } from 'ioredis';
@@ -35,7 +35,7 @@ const config = loadConfig(process.env);
  * Each test file counts its requests in a Redis database of its own. Otherwise the rate limits of
  * one file, or of a running development server, would stop another.
  */
-type RedisIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+type RedisIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 export function redisUrl(index: RedisIndex): string {
   const url = new URL(config.REDIS_URL);
@@ -131,6 +131,11 @@ export async function startServer(
   });
   await app.listen({ host: '127.0.0.1', port: 0 });
   const url = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+  // Asking the server many times while it connects would use up the requests of a low limit.
+  await until('the connections are open', async () => {
+    await pool.query('SELECT 1');
+    return redis.status === 'ready';
+  });
   await until('the server is ready', async () => (await fetch(`${url}/api/health/ready`)).ok);
   return {
     app,
@@ -256,7 +261,7 @@ export class Guest {
   #follow(actions: MatchView['actions']): void {
     if (!this.view) throw new Error('No snapshot yet');
     this.play = actions
-      .filter((action): action is PlayAction => action.type !== 'resume')
+      .filter(isPlayAction)
       .reduce(applyAction, this.play ?? createPlay(this.view.format, this.view.config));
   }
 

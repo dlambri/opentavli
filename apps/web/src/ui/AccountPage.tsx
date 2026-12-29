@@ -3,11 +3,13 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useMessages } from '../i18n.ts';
 import { deleteAccount, errorCode, EXPORT_PATH, signOut } from '../online/api.ts';
+import { turnOffNotifications } from '../notifications.ts';
 import { navigate, playerPath } from '../router.ts';
 import { useAccount, useAccountChanged } from './account.ts';
 import { Dialog } from './Dialog.tsx';
 import { Link } from './Link.tsx';
 import { Message } from './Message.tsx';
+import { NotificationSettings } from './NotificationSettings.tsx';
 import { Field } from './SignInPages.tsx';
 import { describeError } from './texts.ts';
 
@@ -25,7 +27,11 @@ function Details({ account }: { account: Account }) {
   const changed = useAccountChanged();
   const [deleting, setDeleting] = useState(false);
   const leave = useMutation({
-    mutationFn: signOut,
+    mutationFn: async () => {
+      // The next person at this browser must not get them. Signing out matters more, though.
+      await turnOffNotifications().catch(() => null);
+      await signOut();
+    },
     onSuccess: async () => {
       await changed();
       navigate('/');
@@ -39,10 +45,12 @@ function Details({ account }: { account: Account }) {
       </p>
       <p className="links">
         <Link to={playerPath(account.name)}>{t.yourProfile}</Link>
+        <Link to="/games">{t.myGames}</Link>
         <a href={EXPORT_PATH} download>
           {t.exportData}
         </a>
       </p>
+      <NotificationSettings />
       <div className="buttons">
         <button
           type="button"

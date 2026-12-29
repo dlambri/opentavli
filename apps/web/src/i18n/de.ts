@@ -93,6 +93,35 @@ export const de: Messages = {
   editorBoardHelp:
     'Mit den Pfeiltasten wechselst du das Feld. Enter oder Leertaste ändert das gewählte Feld.',
 
+  history: 'Geschichte',
+  historyTitle: 'Die Geschichte des Tavli',
+  historyHint: 'Woher das Spiel kommt und was nur eine Legende ist.',
+  readHistory: 'Geschichte lesen',
+
+  tools: 'Werkzeuge',
+  openTool: 'Öffnen',
+  analysisBoard: 'Analysebrett',
+  analysisBoardHint:
+    'Spiele eine Partie von Anfang an durch, mit der Schätzung der Engine für jeden Wurf.',
+  openings: 'Eröffnungswürfe',
+  openingsHint: 'Der beste erste Zug für jeden der 21 Würfe.',
+  openingsIntro:
+    'Der erste Zug, den unsere Engine für jeden Wurf am besten findet. Wähle einen Wurf, um ihn mit den anderen guten Zügen auf dem Brett zu sehen.',
+  bestTurn: 'Bester Zug',
+  importTitle: 'Partie aus Text öffnen',
+  importHint: 'Sieh dir eine Partie oder Stellung an, die du als Text hast, und analysiere sie.',
+  importIntro:
+    'Füge eine Partie ein, die aus einer Wiederholung auf dieser Seite kopiert wurde, oder eine Stellung. Sie bleibt in deinem Browser.',
+  importWrong: 'Das ist keine vollständige und richtige Partie oder Stellung.',
+  importOther: 'Andere Partie öffnen',
+  gameText: 'Partie als Text',
+  copyText: 'Text kopieren',
+  diceCheckHint:
+    'Alle können die Würfel eines beendeten Online-Matches prüfen. Nötig ist nur die Adresse des Matches.',
+  matchAddress: 'Adresse des Matches',
+  badAddress: 'Das ist nicht die Adresse eines Matches.',
+  checkDice: 'Würfel prüfen',
+
   replay: 'Wiederholung',
   replayAndAnalysis: 'Wiederholung und Analyse',
   noReplay: 'Es gibt kein beendetes Match zum Nachspielen.',
@@ -159,6 +188,9 @@ export const de: Messages = {
   blitz: 'Blitz',
   rapid: 'Schnell',
   classic: 'Klassisch',
+  long: 'Lang',
+  unlimited: 'Unbegrenzt',
+  noTimeLimit: 'ohne Zeitlimit und ohne Wertung, zum Spielen über viele Tage',
   clockDetail: (bank, seconds) => `${bank} für jede Seite, dazu ${seconds} Sekunden für jeden Zug`,
 
   matchFormat: (n) => `Bis ${n} Punkte`,
@@ -402,6 +434,19 @@ export const de: Messages = {
   blockedPlayers: 'Blockierte Spieler',
   blockedNobody: 'Du hast niemanden blockiert.',
   playingNow: 'spielt gerade',
+  allPlayers: 'Alle Spieler',
+  order: 'Reihenfolge',
+  newestFirst: 'Neueste zuerst',
+  joinedColumn: 'Dabei seit',
+  previousPage: 'Vorige Seite',
+  nextPage: 'Nächste Seite',
+  pageOf: (n, all) => `Seite ${n} von ${all}`,
+  morePages: 'Weitere Seiten',
+  communityIntro: 'Wer hier spielt und was gerade los ist.',
+  allTournaments: 'Alle Turniere',
+  bestPlayers: 'Die Besten im Tavli',
+  newPlayers: 'Neu dabei',
+
   follow: 'Folgen',
   unfollow: 'Nicht mehr folgen',
   block: 'Blockieren',
@@ -516,6 +561,57 @@ export const de: Messages = {
   errorHasTournament:
     'Du hast schon ein Turnier geplant. Du kannst ein weiteres planen, wenn es vorbei ist.',
 
+  onlinePlayer: 'Online, mit einer Einladung an einen Namen',
+  inviteName: 'Name der Person',
+  inviteThis: (name) => `${name} zu einem Match einladen`,
+  invitePlayer: 'Zu einem Match einladen',
+  inviteNeedsAccount: 'Um jemanden mit Namen einzuladen, brauchst du ein Konto.',
+  sendInvitation: 'Einladung senden',
+  inviteSent: (name) => `Warten auf ${name}`,
+  inviteSentText: (name) =>
+    `${name} sieht deine Einladung hier auf den Seiten und als Benachrichtigung, falls sie eingeschaltet sind. Sie gilt 24 Stunden. Das Match kann beginnen, solange du diese Seite geöffnet hast.`,
+  invitations: 'Einladungen',
+  invitesYou: (name) => `${name} lädt dich zu einem Match ein.`,
+  hostHere: (name) => `${name} ist hier und wartet auf dich.`,
+  hostNotHere: (name) => `${name} ist gerade nicht hier.`,
+  invitedOther: 'Diese Einladung ist für jemand anderen.',
+  errorHostAway:
+    'Dein Gegner ist gerade nicht hier, deshalb kann das Match nicht beginnen. Falls dort Benachrichtigungen eingeschaltet sind, haben wir Bescheid gegeben, dass du bereit bist. Versuche es noch einmal, wenn dein Gegner zurück ist.',
+
+  notifications: 'Benachrichtigungen',
+  notificationsOff:
+    'Dieser Browser kann dich benachrichtigen, wenn dich jemand zu einem Match einlädt oder eines fortsetzen möchte, auch wenn diese Seite geschlossen ist.',
+  notificationsOn: 'Dieser Browser benachrichtigt dich über Einladungen und unterbrochene Matches.',
+  notificationsBlocked:
+    'Dein Browser blockiert Benachrichtigungen dieser Seite. Du kannst sie in den Einstellungen des Browsers erlauben.',
+  notificationsUnsupported:
+    'Dieser Browser kann hier keine Benachrichtigungen anzeigen. Füge die Seite auf einem iPhone oder iPad zuerst zum Home-Bildschirm hinzu.',
+  notificationsFailed:
+    'Die Benachrichtigungen konnten nicht geändert werden. Versuche es noch einmal.',
+  turnOnNotifications: 'Benachrichtigungen einschalten',
+  turnOffNotifications: 'Benachrichtigungen ausschalten',
+
+  myGames: 'Meine Spiele',
+  unfinishedMatches: 'Offene Matches',
+  noUnfinished: 'Du hast keine offenen Matches.',
+  isHere: 'ist hier',
+  yourTurn: 'Du bist am Zug',
+  pausedMatch: 'Unterbrochen',
+  goOn: 'Weiter',
+  runningHere: 'Läuft auf diesem Gerät',
+  saveForLater: 'Für später speichern',
+  saveFailed: 'Dieser Browser konnte das Match nicht speichern, deshalb geht es hier weiter.',
+  savedOnDevice: 'Auf diesem Gerät gespeichert',
+  savedNote:
+    'Matches gegen den Computer und zu zweit an einem Gerät werden nur in diesem Browser gespeichert.',
+  savedFull: (n) =>
+    `Auf diesem Gerät sind schon ${n} Matches gespeichert. Beende oder lösche eines, um ein weiteres zu speichern.`,
+  savedDamaged: 'Dieses Match kann nicht mehr geöffnet werden.',
+  deleteSaved: 'Löschen',
+  deleteSavedQuestion:
+    'Dieses gespeicherte Match löschen? Das kann nicht rückgängig gemacht werden.',
+  gamesSignIn: 'Mit einem Konto findest du hier auch alle beendeten Online-Matches.',
+
   invited: 'Du bist zu einem Match eingeladen',
   join: 'Beitreten',
   inviteTitle: 'Lade deinen Gegner ein',
@@ -538,6 +634,25 @@ export const de: Messages = {
   timeLeft: (time) => `Verbleibende Zeit: ${time}`,
   littleTime: (player) => `${players[player]} hat nur noch wenig Zeit.`,
   freeSeconds: (n) => `+${n} s`,
+
+  timeAndPause: 'Zeit und Pause',
+  timeText: 'Dafür muss dein Gegner zustimmen.',
+  askTime: (n) => `${count(n, 'Minute', 'Minuten')} mehr für beide`,
+  askPause: 'Match unterbrechen und speichern',
+  pauseText:
+    'In einer Pause läuft keine Uhr. Ihr könnt beide gehen und an einem anderen Tag weiterspielen, innerhalb von 90 Tagen.',
+  proposedTime: (n) => `Du hast ${count(n, 'Minute', 'Minuten')} mehr für beide vorgeschlagen.`,
+  proposedPause: 'Du hast eine Pause vorgeschlagen.',
+  proposedContinue: 'Du bist bereit. Das Match geht weiter, sobald dein Gegner zustimmt.',
+  offeredTime: (n) => `Dein Gegner schlägt ${count(n, 'Minute', 'Minuten')} mehr für beide vor.`,
+  offeredPause: 'Dein Gegner möchte das Match unterbrechen und später weiterspielen.',
+  offeredContinue: 'Dein Gegner möchte das Match fortsetzen.',
+  proposalDeclined: 'Dein Gegner hat abgelehnt.',
+  matchPaused: 'Das Match ist unterbrochen und gespeichert. Du kannst diese Seite verlassen.',
+  continueMatch: 'Match fortsetzen',
+  keptUntil: (date) => `Aufbewahrt bis ${date}`,
+  matchExpired:
+    'Dieses Match wurde 90 Tage lang nicht fortgesetzt und endete deshalb ohne Ergebnis.',
 
   resign: 'Aufgeben',
   resignTitle: 'Was möchtest du aufgeben?',

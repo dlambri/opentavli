@@ -238,3 +238,31 @@ Known limitations:
 - The five languages other than English have not been checked by native speakers.
 - Names, chat messages and tournament titles stay in the language in which people wrote them. Only the
   ready-made phrases are translated.
+
+## Phase 10
+
+The owner asked for eleven additions.
+
+- Clocks: **long** (25 minutes and 20 free seconds per turn) and **unlimited**, which is always casual.
+- During an online match, players can propose 2, 5 or 10 more minutes for both, or a pause. Nothing
+  changes until the opponent agrees. A paused match is kept for 90 days and continues when both are
+  ready.
+- Matches on one device, also against the computer, can be saved and continued later, up to 20 of them.
+- Invitations by name, shown on every page, and notifications of the browser for invitations and paused
+  matches. "My games" lists everything that has not ended, and with an account also what has.
+- The chat, which existed already, is open from the start on wide screens and stays as it was left.
+- The list of all players with their four ratings, with search and different orders.
+- Pages for the history of tavli, with sources, for tools and for the community.
+- French as the seventh language.
+- A draft of the privacy notice for the owner to read. It is not in the app yet.
+- Nightly backups on the server of the beta, each restored into an empty database as a test.
+
+Known limitations:
+
+- Nobody gets a notification on an iPhone before adding the site to the Home Screen, and it was not
+  tested on a real phone. Browser tests cover what the app does with a message, not its way through the
+  services of the browser makers.
+- An invited player can start the match only while the host has it open.
+- The backups are on the same computer as the database.
+- No forum, blog or teams. They need people who moderate them.
+- French has not been checked by a native speaker either.

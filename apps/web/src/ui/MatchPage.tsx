@@ -1,10 +1,12 @@
 import type { MatchInfo } from '@opentavli/protocol';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMessages } from '../i18n.ts';
-import { errorCode, getMatch, joinMatch } from '../online/api.ts';
+import { declineInvitation, errorCode, getMatch, joinMatch } from '../online/api.ts';
+import { navigate } from '../router.ts';
 import { useAccount } from './account.ts';
 import { Message } from './Message.tsx';
 import { OnlineMatch } from './OnlineMatch.tsx';
+import { OWN_MATCHES, useOwnMatches } from './own-matches.ts';
 import { PlayerName } from './PlayerName.tsx';
 import { SignInNote } from './SignInNote.tsx';
 import { describeClock, describeError, describeFormat, enabledRules } from './texts.ts';
@@ -57,6 +59,23 @@ function Invitation({ match }: { match: MatchInfo }) {
   });
   const { data: account } = useAccount();
   const [host] = match.players;
+  const { invited } = match;
+  const isInvited = invited !== null && account?.name === invited;
+  const own = useOwnMatches(isInvited);
+  const invitation = own.data?.invitations.find(({ id }) => id === match.id);
+  const decline = useMutation({
+    mutationFn: () => declineInvitation(match.id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: OWN_MATCHES });
+      navigate('/');
+    },
+  });
+  if (invited !== null && account === undefined) return <p role="status">{t.loading}</p>;
+  if (invited !== null && !isInvited) {
+    return <Message text={account ? t.invitedOther : t.errorSignIn} />;
+  }
+  const name = host?.name ?? t.guest;
+  const problem = join.error ?? decline.error;
   return (
     <div className="page">
       <h2>{t.invited}</h2>
@@ -66,21 +85,37 @@ function Invitation({ match }: { match: MatchInfo }) {
         </p>
       )}
       <MatchTerms match={match} />
+      {invitation && (
+        <p role="status">{invitation.hostOnline ? t.hostHere(name) : t.hostNotHere(name)}</p>
+      )}
       {match.rated && account === null ? (
         <SignInNote />
       ) : (
-        <button
-          type="button"
-          className="primary"
-          aria-disabled={join.isPending}
-          onClick={() => {
-            if (!join.isPending) join.mutate();
-          }}
-        >
-          {t.join}
-        </button>
+        <div className="buttons">
+          <button
+            type="button"
+            className="primary"
+            aria-disabled={join.isPending}
+            onClick={() => {
+              if (!join.isPending) join.mutate();
+            }}
+          >
+            {t.join}
+          </button>
+          {isInvited && (
+            <button
+              type="button"
+              aria-disabled={decline.isPending}
+              onClick={() => {
+                if (!decline.isPending) decline.mutate();
+              }}
+            >
+              {t.decline}
+            </button>
+          )}
+        </div>
       )}
-      {join.error && <p role="alert">{describeError(t, errorCode(join.error))}</p>}
+      {problem && <p role="alert">{describeError(t, errorCode(problem))}</p>}
     </div>
   );
 }

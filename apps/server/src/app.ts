@@ -22,7 +22,7 @@ import { Accounts } from './accounts/accounts.ts';
 import type { Mailer } from './accounts/mail.ts';
 import { Profiles } from './accounts/profiles.ts';
 import { registerCommunityRoutes } from './community/community-routes.ts';
-import { Social } from './community/social.ts';
+import { findPlayer, Social } from './community/social.ts';
 import { AppError, safeError } from './errors.ts';
 import { registerMatchRoutes } from './match-routes.ts';
 import { Metrics } from './metrics.ts';
@@ -31,6 +31,8 @@ import { MatchService } from './matches/match-service.ts';
 import { MatchStore } from './matches/match-store.ts';
 import { Moderation } from './moderation/moderation.ts';
 import { Signals } from './moderation/signals.ts';
+import { Notifications } from './notifications/notifications.ts';
+import type { Pusher } from './notifications/push.ts';
 import { Sessions } from './sessions.ts';
 import { Tournaments } from './tournaments/tournaments.ts';
 
@@ -43,6 +45,8 @@ export interface AppOptions {
   /** Web origins that may use the API, such as https://example.org. Emails link to the first. */
   origins: [string, ...string[]];
   mailer: Mailer;
+  /** Without it, there are no notifications. */
+  pusher?: Pusher;
   /** Reverse proxies that may name the address of a visitor. */
   trustedProxies?: string[];
   /** Opens /api/metrics to whoever sends it. */
@@ -112,6 +116,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     metrics.error('match');
     app.log.error({ err: error }, 'Match error');
   };
+  const notifications = new Notifications(db, options.pusher ?? null, (error) => {
+    metrics.error('push');
+    app.log.error({ err: error }, 'Could not send a notification');
+  });
   const lobbyStore = new LobbyStore(redis);
   const service = new MatchService({
     store: new MatchStore(db),
@@ -119,6 +127,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     clockFor: options.clockFor ?? clockFor,
     seedTimeoutMs: options.seedTimeoutMs ?? 30_000,
     onError,
+    onWanted: (matchId, { playerId, why, by }) => {
+      notifications.notify(playerId, why, by, matchId);
+    },
   });
   const accounts = new Accounts({
     db,
@@ -186,6 +197,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     await check(() => signals.close(), probeTimeoutMs);
     await service.close();
     await check(() => accounts.close(), probeTimeoutMs);
+    await check(() => notifications.close(), probeTimeoutMs);
     if (prepared) await service.heartbeat().catch(onError);
   });
 
@@ -242,6 +254,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     lobby: new Lobby(lobbyStore, service),
     sessions,
     metrics,
+    findPlayerId: async (name) => (await findPlayer(db, name)).id,
     joinsPerMinute: options.joinsPerMinute ?? 30,
     messagesPerSecond: options.messagesPerSecond ?? 5,
     socketsPerMinute: options.socketsPerMinute ?? 60,
@@ -259,6 +272,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   registerCommunityRoutes(app, {
     social: new Social(db),
+    notifications,
     tournaments,
     moderation,
     sessions,

@@ -9,7 +9,7 @@ screen reader. That is the next step before calling the app accessible.
 - axe in Chrome on every kind of page, in the light and the dark theme, at desktop size and at 360 px.
 - Browser tests that play a game with the keyboard alone, and check titles, focus, the skip link, and
   that nothing is cut off at 320 px (400% zoom), with text at 200%, and with the text spacing of
-  criterion 1.4.12, in all six languages.
+  criterion 1.4.12, in all seven languages.
 - A test that computes the contrast of the three boards, because axe does not look at drawings.
 - By hand: reading the code of each page, and looking at the boards also in forced colors.
 
@@ -23,7 +23,7 @@ screen reader. That is the next step before calling the app accessible.
 | 1.4.3, 1.4.11 Contrast           | Text 4.5 to 1. Checkers, points and marks 3 to 1 by their body or their edge    |
 | 1.4.12 Text spacing              | Nothing is cut off                                                              |
 | 2.1.1 Keyboard, 2.5.7 Dragging   | Dragging is optional. Selecting two places does the same                        |
-| 2.2.1 Timing                     | A clock is essential in online matches. Three speeds. Other games have none     |
+| 2.2.1 Timing                     | No clock at all is a choice. Players can agree on more time or a pause          |
 | 2.3.3 Movement (AAA)             | Follows the setting of the system, and has a switch of its own                  |
 | 2.4.1 Skip blocks                | "Skip to content" is the first stop                                             |
 | 2.4.2 Page titled                | Each page has its own title                                                     |
@@ -45,5 +45,6 @@ screen reader. That is the next step before calling the app accessible.
 
 - The boards keep their colors in forced colors mode, because the colors carry the players. The board
   "contrast" has the strongest ones.
-- The texts in Greek, German, Spanish, Italian and Romanian, also those for screen readers, have not been
+- The table of all players is wider than a phone. It scrolls sideways, also with the keyboard.
+- The texts in Greek, German, Spanish, Italian, Romanian and French, also those for screen readers, have not been
   checked by native speakers.

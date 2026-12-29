@@ -2,16 +2,18 @@ import { commitSeed, createSeed, DICE_PROTOCOL_VERSION } from '@opentavli/dice';
 import {
   categoryOf,
   isStandardRules,
+  KEEP_DORMANT_DAYS,
   type ClockPreset,
   type ClockSettings,
   type CreateMatch,
   type LiveMatchInfo,
+  type OwnMatches,
 } from '@opentavli/protocol';
 import { DEFAULT_CONFIG, RULES_VERSION, RulesError, type MatchFormat } from '@opentavli/rules';
 import { randomInt } from 'node:crypto';
 import { AppError } from '../errors.ts';
 import { checkSuspension, identityOf, idsOf, type Identity, type Viewer } from '../sessions.ts';
-import { invitationExpired, LiveMatch } from './live-match.ts';
+import { invitationExpired, LiveMatch, type Wanted } from './live-match.ts';
 import type { LobbyStore } from './lobby.ts';
 import type { MatchStore } from './match-store.ts';
 
@@ -21,7 +23,22 @@ export interface MatchServiceOptions {
   clockFor: (preset: ClockPreset, format: MatchFormat) => ClockSettings;
   seedTimeoutMs: number;
   onError: (error: unknown) => void;
+  /** Called when someone is needed for a match who may not know it. */
+  onWanted: (
+    matchId: string,
+    wanted: Omit<Wanted, 'why'> & { why: Wanted['why'] | 'invite' },
+  ) => void;
 }
+
+/** An account that a host has chosen as the opponent. */
+export interface Invitee {
+  id: string;
+  /** The name of the host. */
+  hostName: string;
+}
+
+/** An account can wait for the answers of this many players. */
+const MAX_INVITATIONS = 10;
 
 /** A player who breaks this many seed exchanges in an hour must wait. */
 const MAX_SEED_FAILURES = 3;
@@ -62,11 +79,76 @@ export class MatchService {
     await store.markAlive(now);
   }
 
-  async create(host: Identity, request: CreateMatch): Promise<string> {
-    const id = await this.#create(host, request, null);
+  async create(host: Identity, request: CreateMatch, invitee?: Invitee): Promise<string> {
+    if (invitee) await this.#checkInvitee(host, request, invitee.id);
+    const id = await this.#create(host, request, null, invitee?.id ?? null);
     if (id === null) throw new AppError('unavailable');
+    if (invitee) {
+      const { onWanted } = this.#options;
+      onWanted(id, { playerId: invitee.id, why: 'invite', by: invitee.hostName });
+    }
     if (request.lobby) await this.#list(await this.get(id));
     return id;
+  }
+
+  /** A new invitation to the same player takes the place of the old one. */
+  async #checkInvitee(host: Identity, { lobby }: CreateMatch, inviteeId: string): Promise<void> {
+    if (host.kind !== 'account') throw new AppError('signIn');
+    if (lobby || host.id === inviteeId) throw new AppError('invalid');
+    if ((await this.blocked(host)).includes(inviteeId)) throw new AppError('notAllowed');
+    const open = await this.#options.store.invitationsBy(host.id);
+    const same = open.filter(({ invitedId }) => invitedId === inviteeId);
+    if (open.length - same.length >= MAX_INVITATIONS) throw new AppError('tooMany');
+    await this.withdraw(same.map(({ id }) => id));
+  }
+
+  /** What someone is invited to and plays. */
+  async own(viewer: Viewer): Promise<OwnMatches> {
+    const { store } = this.#options;
+    const ids = idsOf(viewer);
+    const { user } = viewer;
+    const [playing, invitations, blocked] = await Promise.all([
+      store.currentOf(ids),
+      user ? store.invitationsFor(user.id) : Promise.resolve([]),
+      user ? store.blocked(user.id) : Promise.resolve<string[]>([]),
+    ]);
+    const allowed = invitations.filter(({ hostId }) => !blocked.includes(hostId ?? ''));
+    return {
+      invitations: await this.#collect(
+        allowed.map(({ id }) => id),
+        (match) => (user ? match.invitationFor(user.id) : null),
+      ),
+      matches: await this.#collect(playing, (match) => {
+        const slot = match.slotOf(ids);
+        return slot === null ? null : match.current(slot);
+      }),
+    };
+  }
+
+  /** Leaves out matches that have just ended, or whose rules are too old. */
+  async #collect<T>(ids: readonly string[], view: (match: LiveMatch) => T | null): Promise<T[]> {
+    const found: T[] = [];
+    for (const id of ids) {
+      try {
+        const item = view(await this.get(id));
+        if (item !== null) found.push(item);
+      } catch (error) {
+        if (!(error instanceof AppError || error instanceof RulesError)) throw error;
+      }
+    }
+    return found;
+  }
+
+  /** The invited player says no. */
+  async decline(id: string, userId: string): Promise<void> {
+    const match = await this.get(id);
+    if (!match.invitationFor(userId)) throw new AppError('closed');
+    await match.cancelInvitation();
+  }
+
+  /** The matches that wait for this account. */
+  async invitationsFor(userId: string): Promise<string[]> {
+    return (await this.#options.store.invitationsFor(userId)).map(({ id }) => id);
   }
 
   /** Returns null if the old match already has a rematch. */
@@ -74,10 +156,12 @@ export class MatchService {
     host: Identity,
     request: CreateMatch,
     rematchOf: string | null,
+    invitedId: string | null = null,
   ): Promise<string | null> {
     const { format, config, clock, rated, lobby } = request;
     if (rated && host.kind !== 'account') throw new AppError('signIn');
-    if (rated && !isStandardRules(config)) throw new AppError('invalid');
+    // Nobody could be made to finish a match without a time limit.
+    if (rated && (!isStandardRules(config) || clock === 'unlimited')) throw new AppError('invalid');
     await this.checkFailures(host);
     const id = createId();
     const created = await this.#options.store.create({
@@ -92,6 +176,7 @@ export class MatchService {
       diceVersion: DICE_PROTOCOL_VERSION,
       host,
       rematchOf,
+      invitedId,
     });
     return created ? id : null;
   }
@@ -213,8 +298,17 @@ export class MatchService {
     return this.#live.size;
   }
 
-  /** Removes old invitations that led to no match. */
+  /** Removes old invitations that led to no match, and matches that nobody has continued. */
   async cleanUp(): Promise<void> {
+    const now = Date.now();
+    const before = now - KEEP_DORMANT_DAYS * 24 * 60 * 60 * 1000;
+    for (const id of await this.#options.store.dormantSince(before)) {
+      try {
+        await (await this.get(id)).expire(now);
+      } catch (error) {
+        this.#options.onError(error);
+      }
+    }
     await this.#options.store.deleteUnplayed(new Date(Date.now() - KEEP_UNPLAYED_MS));
   }
 
@@ -242,7 +336,7 @@ export class MatchService {
   }
 
   async #load(id: string): Promise<LiveMatch> {
-    const { store, seedTimeoutMs, onError } = this.#options;
+    const { store, seedTimeoutMs, onError, onWanted } = this.#options;
     const stored = await store.load(id);
     if (!stored) throw new AppError('notFound');
     // Until the rules change there is one version, and old matches must not run on new rules.
@@ -256,6 +350,9 @@ export class MatchService {
         void this.#forget(id, match);
       },
       onInvitation: () => void this.#list(match),
+      onWanted: (wanted) => {
+        onWanted(id, wanted);
+      },
     });
     return match;
   }

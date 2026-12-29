@@ -16,26 +16,34 @@ import { useMessages, variantName } from '../i18n.ts';
 import { createMatch, errorCode } from '../online/api.ts';
 import { matchPath, navigate } from '../router.ts';
 import { useAccount } from './account.ts';
+import { Link } from './Link.tsx';
+import { Field } from './SignInPages.tsx';
 import { RatedChoice } from './SignInNote.tsx';
 import { describeClock, describeError, levelName, RULE_KEYS } from './texts.ts';
 
 const TARGETS: readonly MatchTarget[] = [3, 5, 7];
 
-export function Setup({
-  onStart,
-}: {
+interface Props {
   onStart: (f: MatchFormat, config: RuleConfig, bot?: Level) => void;
-}) {
+  /** Invites this player instead of asking who plays. When empty, it asks for the name. */
+  invitee?: string;
+}
+
+export function Setup({ onStart, invitee }: Props) {
   const t = useMessages();
+  const isNamed = !!invitee;
   const [kind, setKind] = useState<'tavli' | Variant>('tavli');
   const [length, setLength] = useState<MatchTarget | 1>(DEFAULT_MATCH_TARGET);
-  const [where, setWhere] = useState<'bot' | 'device' | 'link' | 'lobby'>('device');
+  const [where, setWhere] = useState<'bot' | 'device' | 'player' | 'link' | 'lobby'>(
+    invitee === undefined ? 'device' : 'player',
+  );
   const [level, setLevel] = useState<Level>(3);
-  const online = where === 'link' || where === 'lobby';
+  const [name, setName] = useState(invitee ?? '');
+  const online = where !== 'bot' && where !== 'device';
   const { data: account } = useAccount();
   const [wantsRated, setWantsRated] = useState(false);
-  const rated = online && wantsRated && !!account;
   const [clock, setClock] = useState<ClockPreset>('rapid');
+  const rated = online && wantsRated && !!account && clock !== 'unlimited';
   const [config, setConfig] = useState<RuleConfig>(DEFAULT_CONFIG);
 
   const heading = useRef<HTMLHeadingElement>(null);
@@ -86,17 +94,18 @@ export function Setup({
             clock,
             rated,
             lobby: where === 'lobby',
+            ...(where === 'player' && { invite: name.trim() }),
           });
         }
       }}
     >
-      <p>{t.tagline}</p>
+      {invitee === undefined && <p>{t.tagline}</p>}
       <h2 ref={heading} tabIndex={-1}>
-        {t.newMatch}
+        {isNamed ? t.inviteThis(invitee) : invitee === undefined ? t.newMatch : t.invitePlayer}
       </h2>
-      <fieldset>
+      <fieldset hidden={isNamed}>
         <legend>{t.where}</legend>
-        {(['bot', 'device', 'link', 'lobby'] as const).map((option) => (
+        {(['bot', 'device', 'player', 'link', 'lobby'] as const).map((option) => (
           <label className="check" key={option}>
             <input
               type="radio"
@@ -111,6 +120,7 @@ export function Setup({
                 {
                   bot: t.bot,
                   device: t.thisDevice,
+                  player: t.onlinePlayer,
                   link: t.online,
                   lobby: t.onlineLobby,
                 }[option]
@@ -119,6 +129,16 @@ export function Setup({
           </label>
         ))}
       </fieldset>
+      {where === 'player' && account === null && (
+        <p>
+          {t.inviteNeedsAccount} <Link to="/sign-in">{t.signIn}</Link>
+        </p>
+      )}
+      {where === 'player' && !isNamed && account && (
+        <div className="form">
+          <Field label={t.inviteName} autoComplete="off" value={name} onChange={setName} />
+        </div>
+      )}
       {where === 'bot' && (
         <fieldset>
           <legend>{t.botLevel}</legend>
@@ -190,7 +210,7 @@ export function Setup({
           ))}
         </fieldset>
       )}
-      {online && <RatedChoice checked={rated} onChange={setWantsRated} />}
+      {online && clock !== 'unlimited' && <RatedChoice checked={rated} onChange={setWantsRated} />}
       <details hidden={rated}>
         <summary>{t.houseRules}</summary>
         {RULE_KEYS.map((key) => checkbox(t[key], config[key], { [key]: !config[key] }))}
@@ -199,7 +219,15 @@ export function Setup({
         })}
       </details>
       <button type="submit" className="primary" aria-disabled={create.isPending}>
-        {{ bot: t.start, device: t.start, link: t.createLink, lobby: t.openMatch }[where]}
+        {
+          {
+            bot: t.start,
+            device: t.start,
+            player: t.sendInvitation,
+            link: t.createLink,
+            lobby: t.openMatch,
+          }[where]
+        }
       </button>
       {create.error && <p role="alert">{describeError(t, errorCode(create.error))}</p>}
     </form>

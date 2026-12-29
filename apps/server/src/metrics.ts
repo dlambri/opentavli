@@ -68,7 +68,7 @@ export class Metrics {
     this.#messages.observe({ type }, (performance.now() - startedAt) / 1000);
   }
 
-  error(source: 'match' | 'request' | 'mail'): void {
+  error(source: 'match' | 'request' | 'mail' | 'push'): void {
     this.#errors.inc({ source });
   }
 

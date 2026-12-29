@@ -8,6 +8,7 @@ const LANGUAGES = {
   es: ['Español', '¿Cuesta algo?'],
   it: ['Italiano', 'Costa qualcosa?'],
   ro: ['Română', 'Costă ceva?'],
+  fr: ['Français', 'Est-ce que cela coûte quelque chose ?'],
 } as const;
 
 test('the rules show an example for every game and lead to the lessons', async ({ browser }) => {

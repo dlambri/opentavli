@@ -52,6 +52,37 @@ async function openPage(request: Request): Promise<Response> {
 const openFile = async (request: Request): Promise<Response> =>
   (await caches.match(request, { cacheName: CACHE, ignoreVary: true })) ?? fetch(request);
 
+/** What the server sends. See `notificationSchema` in packages/protocol. */
+interface Message {
+  title: string;
+  body: string;
+  matchId: string;
+}
+
+worker.addEventListener('push', (event) => {
+  const { title, body, matchId } = event.data?.json() as Message;
+  event.waitUntil(
+    worker.registration.showNotification(title, {
+      body,
+      icon: '/icon-192.png',
+      tag: matchId,
+      data: matchId,
+    }),
+  );
+});
+
+worker.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const path = `/match/${String(event.notification.data)}`;
+  const open = async () => {
+    const pages = await worker.clients.matchAll({ type: 'window' });
+    const page = pages.find(({ url }) => new URL(url).pathname === path);
+    // Another page is left alone, because someone may be playing there.
+    await (page ? page.focus() : worker.clients.openWindow(path));
+  };
+  event.waitUntil(open());
+});
+
 worker.addEventListener('fetch', (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);

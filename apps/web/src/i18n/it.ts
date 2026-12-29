@@ -92,6 +92,34 @@ export const it: Messages = {
     'Un altro gioco parte dalla sua posizione iniziale. In Plakoto, una pedina messa sopra una sola pedina avversaria la blocca.',
   editorBoardHelp: 'Le frecce cambiano punta. Invio o Spazio modifica la punta scelta.',
 
+  history: 'Storia',
+  historyTitle: 'La storia del tavli',
+  historyHint: 'Da dove viene il gioco e che cosa è solo leggenda.',
+  readHistory: 'Leggi la storia',
+
+  tools: 'Strumenti',
+  openTool: 'Apri',
+  analysisBoard: 'Tavola di analisi',
+  analysisBoardHint: 'Gioca una partita dall’inizio, con la stima del motore per ogni lancio.',
+  openings: 'Lanci di apertura',
+  openingsHint: 'La migliore prima giocata per ognuno dei 21 lanci.',
+  openingsIntro:
+    'La prima giocata che il nostro motore preferisce per ogni lancio. Scegli un lancio per vederla sulla tavola, con le altre giocate buone.',
+  bestTurn: 'Giocata migliore',
+  importTitle: 'Apri una partita da un testo',
+  importHint: 'Rivedi e analizza una partita o una posizione che hai come testo.',
+  importIntro:
+    'Incolla una partita copiata da un replay di questo sito, oppure una posizione. Rimane nel tuo browser.',
+  importWrong: 'Questa non è una partita o posizione completa e corretta.',
+  importOther: 'Apri un’altra partita',
+  gameText: 'Partita come testo',
+  copyText: 'Copia il testo',
+  diceCheckHint:
+    'Chiunque può controllare i dadi di un incontro online finito. Serve solo il suo indirizzo.',
+  matchAddress: 'Indirizzo dell’incontro',
+  badAddress: 'Questo non è l’indirizzo di un incontro.',
+  checkDice: 'Controlla i dadi',
+
   replay: 'Rivedi',
   replayAndAnalysis: 'Rivedi e analizza',
   noReplay: 'Non c’è un incontro finito da rivedere.',
@@ -160,6 +188,9 @@ export const it: Messages = {
   blitz: 'Lampo',
   rapid: 'Rapido',
   classic: 'Classico',
+  long: 'Lungo',
+  unlimited: 'Illimitato',
+  noTimeLimit: 'senza limiti di tempo e non classificato, per giocare in più giorni',
   clockDetail: (bank, seconds) => `${bank} a testa, più ${seconds} secondi per ogni turno`,
 
   matchFormat: (n) => `Si vince a ${n} punti`,
@@ -402,6 +433,19 @@ export const it: Messages = {
   blockedPlayers: 'Giocatori esclusi',
   blockedNobody: 'Non hai escluso nessuno.',
   playingNow: 'sta giocando',
+  allPlayers: 'Tutti i giocatori',
+  order: 'Ordine',
+  newestFirst: 'Prima i più nuovi',
+  joinedColumn: 'Iscrizione',
+  previousPage: 'Pagina precedente',
+  nextPage: 'Pagina successiva',
+  pageOf: (n, all) => `Pagina ${n} di ${all}`,
+  morePages: 'Altre pagine',
+  communityIntro: 'Chi gioca qui e che cosa succede adesso.',
+  allTournaments: 'Tutti i tornei',
+  bestPlayers: 'I migliori a tavli',
+  newPlayers: 'Nuovi giocatori',
+
   follow: 'Segui',
   unfollow: 'Smetti di seguire',
   block: 'Escludi',
@@ -515,6 +559,55 @@ export const it: Messages = {
   errorHasTournament:
     'Hai già organizzato un torneo. Potrai organizzarne un altro quando sarà finito.',
 
+  onlinePlayer: 'Online, invitando un giocatore per nome',
+  inviteName: 'Nome del giocatore',
+  inviteThis: (name) => `Invita ${name} a un incontro`,
+  invitePlayer: 'Invita a un incontro',
+  inviteNeedsAccount: 'Per invitare un giocatore per nome serve un account.',
+  sendInvitation: 'Invia l’invito',
+  inviteSent: (name) => `In attesa di ${name}`,
+  inviteSentText: (name) =>
+    `${name} vede il tuo invito nelle pagine di questo sito, e come notifica se le ha attivate. Vale 24 ore. L’incontro può iniziare finché tieni aperta questa pagina.`,
+  invitations: 'Inviti',
+  invitesYou: (name) => `${name} ti invita a un incontro.`,
+  hostHere: (name) => `${name} è qui e ti aspetta.`,
+  hostNotHere: (name) => `${name} non è qui in questo momento.`,
+  invitedOther: 'Questo invito è per un altro giocatore.',
+  errorHostAway:
+    'Il tuo avversario ora non è qui, quindi l’incontro non può iniziare. Se ha attivato le notifiche, gli abbiamo detto che lo aspetti. Riprova quando torna.',
+
+  notifications: 'Notifiche',
+  notificationsOff:
+    'Questo browser può avvisarti quando qualcuno ti invita a un incontro o vuole continuarne uno, anche quando questo sito è chiuso.',
+  notificationsOn: 'Questo browser ti avvisa degli inviti e degli incontri in pausa.',
+  notificationsBlocked:
+    'Il tuo browser blocca le notifiche di questo sito. Puoi consentirle nelle impostazioni del browser.',
+  notificationsUnsupported:
+    'Questo browser non può mostrare notifiche qui. Su iPhone o iPad, aggiungi prima questo sito alla schermata Home.',
+  notificationsFailed: 'Non è stato possibile cambiare le notifiche. Riprova.',
+  turnOnNotifications: 'Attiva le notifiche',
+  turnOffNotifications: 'Disattiva le notifiche',
+
+  myGames: 'Le mie partite',
+  unfinishedMatches: 'Incontri non finiti',
+  noUnfinished: 'Non hai incontri da finire.',
+  isHere: 'è qui',
+  yourTurn: 'Tocca a te',
+  pausedMatch: 'In pausa',
+  goOn: 'Continua',
+  runningHere: 'In corso su questo dispositivo',
+  saveForLater: 'Salva per dopo',
+  saveFailed: 'Questo browser non ha potuto salvare l’incontro, quindi continua qui.',
+  savedOnDevice: 'Salvati su questo dispositivo',
+  savedNote:
+    'Gli incontri contro il computer e tra due persone sullo stesso dispositivo sono salvati solo in questo browser.',
+  savedFull: (n) =>
+    `Su questo dispositivo ci sono già ${n} incontri salvati. Finiscine o eliminane uno per salvarne un altro.`,
+  savedDamaged: 'Questo incontro non si può più aprire.',
+  deleteSaved: 'Elimina',
+  deleteSavedQuestion: 'Eliminare questo incontro salvato? Non si può annullare.',
+  gamesSignIn: 'Con un account trovi qui anche tutti gli incontri online che hai finito.',
+
   invited: 'Hai ricevuto l’invito a un incontro',
   join: 'Entra nell’incontro',
   inviteTitle: 'Invita il tuo avversario',
@@ -537,6 +630,26 @@ export const it: Messages = {
   timeLeft: (time) => `Tempo rimasto: ${time}`,
   littleTime: (player) => `Al ${players[player]} resta poco tempo.`,
   freeSeconds: (n) => `+${n} s`,
+
+  timeAndPause: 'Tempo e pausa',
+  timeText: 'Per questo serve l’accordo del tuo avversario.',
+  askTime: (n) => `${count(n, 'minuto', 'minuti')} in più per entrambi`,
+  askPause: 'Metti in pausa e salva l’incontro',
+  pauseText:
+    'Durante una pausa nessun orologio va avanti. Potete uscire entrambi e continuare un altro giorno, entro 90 giorni.',
+  proposedTime: (n) => `Hai proposto ${count(n, 'minuto', 'minuti')} in più per entrambi.`,
+  proposedPause: 'Hai proposto una pausa.',
+  proposedContinue: 'Da parte tua è tutto pronto. L’incontro continua quando l’avversario accetta.',
+  offeredTime: (n) =>
+    `Il tuo avversario propone ${count(n, 'minuto', 'minuti')} in più per entrambi.`,
+  offeredPause: 'Il tuo avversario vuole mettere in pausa l’incontro e continuarlo più tardi.',
+  offeredContinue: 'Il tuo avversario vuole continuare l’incontro.',
+  proposalDeclined: 'Il tuo avversario ha rifiutato.',
+  matchPaused: 'L’incontro è in pausa e salvato. Puoi lasciare questa pagina.',
+  continueMatch: 'Continua l’incontro',
+  keptUntil: (date) => `Conservato fino al ${date}`,
+  matchExpired:
+    'Nessuno ha continuato questo incontro per 90 giorni, quindi è finito senza risultato.',
 
   resign: 'Abbandona',
   resignTitle: 'Che cosa vuoi abbandonare?',

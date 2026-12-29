@@ -17,6 +17,7 @@ import {
   matches,
   matchPlayers,
   matchSignals,
+  pushSubscriptions,
   ratingChanges,
   ratings,
   reports,
@@ -222,7 +223,7 @@ export class Profiles {
         .orderBy(asc(tournamentPlayers.joinedAt)),
       this.#db.select().from(matchSignals).where(eq(matchSignals.userId, userId)),
     ]);
-    const [current, changes, signedIn] = await Promise.all([
+    const [current, changes, signedIn, browsers] = await Promise.all([
       this.#db.select().from(ratings).where(eq(ratings.userId, userId)),
       this.#db
         .select()
@@ -233,10 +234,19 @@ export class Profiles {
         .select({ createdAt: sessions.createdAt, expiresAt: sessions.expiresAt })
         .from(sessions)
         .where(eq(sessions.userId, userId)),
+      this.#db
+        .select({
+          endpoint: pushSubscriptions.endpoint,
+          locale: pushSubscriptions.locale,
+          createdAt: pushSubscriptions.createdAt,
+        })
+        .from(pushSubscriptions)
+        .where(eq(pushSubscriptions.userId, userId)),
     ]);
     return {
       account: user,
       sessions: signedIn,
+      notifications: browsers,
       ratings: current.map((row) => ({ ...row, userId: undefined })),
       ratingHistory: changes.map((row) => ({ ...row, userId: undefined })),
       matches: played,

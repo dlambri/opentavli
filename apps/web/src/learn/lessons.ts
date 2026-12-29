@@ -13,6 +13,7 @@ import { de } from './lesson-texts/de.ts';
 import { el } from './lesson-texts/el.ts';
 import { en } from './lesson-texts/en.ts';
 import { es } from './lesson-texts/es.ts';
+import { fr } from './lesson-texts/fr.ts';
 import { it } from './lesson-texts/it.ts';
 import { ro } from './lesson-texts/ro.ts';
 
@@ -26,7 +27,7 @@ export interface StepText {
 /** One text for every step, in the order of the steps. */
 export type LessonTexts = Readonly<Record<Variant, readonly StepText[]>>;
 
-const TEXTS: Readonly<Record<Locale, LessonTexts>> = { en, el, de, es, it, ro };
+const TEXTS: Readonly<Record<Locale, LessonTexts>> = { en, el, de, es, it, ro, fr };
 
 /** A turn to play. The board allows only legal turns, and the goal says which of them count. */
 interface Task {
@@ -150,6 +151,7 @@ const withTexts = (variant: Variant, steps: readonly Omit<LessonStep, 'texts'>[]
         es: textIn('es'),
         it: textIn('it'),
         ro: textIn('ro'),
+        fr: textIn('fr'),
       },
     };
   });

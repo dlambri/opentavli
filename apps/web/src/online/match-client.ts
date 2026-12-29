@@ -1,6 +1,7 @@
 import { commitSeed } from '@opentavli/dice';
 import {
   HEARTBEAT_MS,
+  isPlayAction,
   serverMessageSchema,
   type ChatContent,
   type ChatRefusal,
@@ -9,6 +10,7 @@ import {
   type ClockView,
   type LoggedAction,
   type MatchView,
+  type ProposalTerms,
   type ServerMessage,
 } from '@opentavli/protocol';
 import { applyAction, createPlay, type MatchPlay, type Turn } from '@opentavli/rules';
@@ -32,6 +34,8 @@ export interface OnlineState {
   exchangeBroken: boolean;
   /** Why the latest chat message was not sent. */
   chatRefusal: ChatRefusal | null;
+  /** The opponent has just said no to a proposal. */
+  declined: boolean;
 }
 
 export interface PendingAction {
@@ -77,6 +81,7 @@ export class MatchClient {
     pending: null,
     exchangeBroken: false,
     chatRefusal: null,
+    declined: false,
   }));
   readonly #id: string;
   readonly #openSocket: (id: string) => Socket;
@@ -146,6 +151,19 @@ export class MatchClient {
     this.store.setState({ chatRefusal: null });
     this.#send({ type: 'chat', id, content });
   };
+
+  propose(terms: ProposalTerms): void {
+    this.store.setState({ declined: false });
+    this.#send({ type: 'propose', terms });
+  }
+
+  /** Accepts, declines or withdraws the proposal that is shown now. */
+  answerProposal(answer: 'accept' | 'decline' | 'withdraw'): void {
+    const id = this.store.getState().view?.proposal?.id;
+    if (id === undefined) return;
+    if (answer === 'withdraw') this.#send({ type: 'withdrawProposal', id });
+    else this.#send({ type: 'answerProposal', id, accept: answer === 'accept' });
+  }
 
   act(action: ClientAction): void {
     const { play, pending } = this.store.getState();
@@ -243,6 +261,15 @@ export class MatchClient {
           this.store.setState({ view: { ...view, chat: [...view.chat, message.message] } });
         }
         return;
+      case 'proposal':
+        if (view) {
+          const { proposal, declinedBy } = message;
+          this.store.setState({
+            view: { ...view, proposal },
+            declined: declinedBy !== null && declinedBy !== view.slot,
+          });
+        }
+        return;
       case 'chatRefused':
         if (this.#unsent.delete(message.id)) {
           this.store.setState({ chatRefusal: message.reason });
@@ -279,7 +306,7 @@ export class MatchClient {
     let play = start;
     let finishedGame: MatchPlay | null = null;
     for (const action of actions) {
-      if (action.type === 'resume') continue;
+      if (!isPlayAction(action)) continue;
       if (action.type === 'next') finishedGame = play;
       play = applyAction(play, action);
     }

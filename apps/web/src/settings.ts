@@ -20,6 +20,8 @@ const settingsSchema = z.object({
   autoConfirm: z.boolean(),
   /** Hides what opponents write. */
   muteChat: z.boolean(),
+  /** Null until someone opens or closes the chat. */
+  chatOpen: z.boolean().nullable(),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
@@ -35,6 +37,7 @@ function load(): Settings {
     autoRoll: false,
     autoConfirm: false,
     muteChat: false,
+    chatOpen: null,
   };
   try {
     const saved = settingsSchema.partial().parse(JSON.parse(readStorage(STORAGE_KEY) ?? '{}'));

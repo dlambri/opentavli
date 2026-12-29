@@ -1,8 +1,7 @@
 import {
-  CLOCK_PRESETS,
   MAX_TOURNAMENT_AHEAD_MS,
+  TOURNAMENT_CLOCKS,
   TOURNAMENT_LENGTHS,
-  type ClockPreset,
   type Tournament,
 } from '@opentavli/protocol';
 import type { MatchFormat } from '@opentavli/rules';
@@ -63,7 +62,7 @@ export function TournamentsPage() {
   );
 }
 
-function TournamentList(props: { title: string; tournaments: readonly Tournament[] }) {
+export function TournamentList(props: { title: string; tournaments: readonly Tournament[] }) {
   const { title, tournaments } = props;
   const t = useMessages();
   const locale = use(LocaleContext);
@@ -110,7 +109,7 @@ const FIRST_START_MS = 10 * 60_000;
 function PlanTournament() {
   const t = useMessages();
   const [format, setFormat] = useState('0');
-  const [clock, setClock] = useState<ClockPreset>('blitz');
+  const [clock, setClock] = useState<(typeof TOURNAMENT_CLOCKS)[number]>('blitz');
   const [minutes, setMinutes] = useState('60');
   const [rated, setRated] = useState(true);
   const [opened] = useState(() => Date.now());
@@ -145,7 +144,7 @@ function PlanTournament() {
       <Select
         label={t.clock}
         value={clock}
-        options={CLOCK_PRESETS.map((preset) => [preset, t[preset]] as const)}
+        options={TOURNAMENT_CLOCKS.map((preset) => [preset, t[preset]] as const)}
         onChange={setClock}
       />
       <label>

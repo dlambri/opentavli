@@ -1,6 +1,6 @@
-import { DEFAULT_CONFIG, type RuleConfig } from '@opentavli/rules';
+import { DEFAULT_CONFIG, type PlayAction, type RuleConfig } from '@opentavli/rules';
 import { z } from 'zod';
-import { CLOCK_PRESETS } from './clock.ts';
+import { CLOCK_PRESETS, EXTRA_MINUTES } from './clock.ts';
 import { opponentSchema, ratingChangeSchema } from './ratings.ts';
 import {
   diceSchema,
@@ -29,6 +29,8 @@ export const createMatchSchema = z.object({
   rated: z.boolean(),
   /** Whether everyone can see the invitation, or only those who get the link. */
   lobby: z.boolean(),
+  /** The name of an account. Only this player can then join. */
+  invite: z.string().max(20).optional(),
 });
 export type CreateMatch = z.infer<typeof createMatchSchema>;
 
@@ -43,23 +45,25 @@ export type Pairing = z.infer<typeof pairingSchema>;
 
 /**
  * waiting: for a second player. committing: for the hashes of the players' seeds. revealing: for
- * the seeds. cancelled: the match never started.
+ * the seeds. paused: both players agreed to continue later. cancelled: the match never started, or
+ * nobody continued it for a long time.
  */
 export const matchStatusSchema = z.enum([
   'waiting',
   'committing',
   'revealing',
   'playing',
+  'paused',
   'finished',
   'cancelled',
 ]);
 export type MatchStatus = z.infer<typeof matchStatusSchema>;
 
-export const matchInfoSchema = createMatchSchema.extend({
+export const matchInfoSchema = createMatchSchema.omit({ invite: true }).extend({
   id: matchIdSchema,
   status: matchStatusSchema,
   clockSettings: z.object({
-    bankMs: milliseconds,
+    bankMs: milliseconds.nullable(),
     delayMs: milliseconds,
     pauseMs: milliseconds,
   }),
@@ -69,6 +73,8 @@ export const matchInfoSchema = createMatchSchema.extend({
   players: pair(opponentSchema.nullable()),
   /** The tournament that the match belongs to. */
   tournamentId: matchIdSchema.nullable(),
+  /** The account that is meant to join, while the match waits for it. */
+  invited: z.string().nullable(),
 });
 export type MatchInfo = z.infer<typeof matchInfoSchema>;
 
@@ -86,6 +92,42 @@ export const openMatchSchema = z.object({
 });
 export type OpenMatch = z.infer<typeof openMatchSchema>;
 export const lobbySchema = z.object({ matches: z.array(openMatchSchema) });
+
+/** An invitation for the person asking. */
+export const invitationSchema = z.object({
+  id: matchIdSchema,
+  at: moment,
+  format: matchFormatSchema,
+  clock: z.enum(CLOCK_PRESETS),
+  rated: z.boolean(),
+  host: opponentSchema,
+  /** The match can only begin while the host is there. */
+  hostOnline: z.boolean(),
+});
+export type Invitation = z.infer<typeof invitationSchema>;
+
+/** A match that the person asking plays and that has not ended. */
+export const currentMatchSchema = z.object({
+  id: matchIdSchema,
+  format: matchFormatSchema,
+  clock: z.enum(CLOCK_PRESETS),
+  rated: z.boolean(),
+  opponent: opponentSchema,
+  opponentOnline: z.boolean(),
+  paused: z.boolean(),
+  yourTurn: z.boolean(),
+  /** The person's own points, then the opponent's. */
+  score: z.tuple([z.int(), z.int()]),
+  /** When a paused match, or one without a time limit, will be removed. */
+  keptUntil: moment.nullable(),
+});
+export type CurrentMatch = z.infer<typeof currentMatchSchema>;
+
+export const ownMatchesSchema = z.object({
+  invitations: z.array(invitationSchema),
+  matches: z.array(currentMatchSchema),
+});
+export type OwnMatches = z.infer<typeof ownMatchesSchema>;
 
 export const errorCodeSchema = z.enum([
   'invalid',
@@ -110,6 +152,8 @@ export const errorCodeSchema = z.enum([
   'suspended',
   /** Everyone can plan one tournament at a time. */
   'hasTournament',
+  /** The host of an invitation is not there now, so the match cannot begin. */
+  'hostAway',
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 export const errorSchema = z.object({ error: errorCodeSchema });
@@ -197,6 +241,23 @@ export const liveMatchSchema = z.object({
 export type LiveMatchInfo = z.infer<typeof liveMatchSchema>;
 export const liveMatchesSchema = z.object({ matches: z.array(liveMatchSchema) });
 
+// Agreements between the two players that change the time, not the game
+
+export const proposalTermsSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('time'), minutes: z.literal(EXTRA_MINUTES) }),
+  z.object({ type: z.literal('pause') }),
+  /** Only in a paused match, and only while the player who asks is there. */
+  z.object({ type: z.literal('continue') }),
+]);
+export type ProposalTerms = z.infer<typeof proposalTermsSchema>;
+
+export const proposalSchema = z.object({
+  id: z.int(),
+  by: playerSchema,
+  terms: proposalTermsSchema,
+});
+export type Proposal = z.infer<typeof proposalSchema>;
+
 // WebSocket, client to server
 
 export const clientActionSchema = z.discriminatedUnion('type', [
@@ -222,17 +283,34 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   }),
   /** The id is chosen by the client. Sending it again never repeats the message. */
   z.object({ type: z.literal('chat'), id: z.uuid(), content: chatContentSchema }),
+  z.object({ type: z.literal('propose'), terms: proposalTermsSchema }),
+  /** The id says which proposal is meant, in case it has just changed. */
+  z.object({ type: z.literal('answerProposal'), id: z.int(), accept: z.boolean() }),
+  z.object({ type: z.literal('withdrawProposal'), id: z.int() }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 
 // WebSocket, server to client
 
-/** `resume` marks a server restart. It moves the clock, not the game. */
-export const loggedActionSchema = z.union([
-  playActionSchema,
+/** What moves the clock, not the game. */
+export const clockActionSchema = z.discriminatedUnion('type', [
+  /** The server was down for a while. */
   z.object({ type: z.literal('resume'), pausedMs: milliseconds }),
+  /** Both players got more time. */
+  z.object({ type: z.literal('addTime'), ms: milliseconds }),
+  z.object({ type: z.literal('pause') }),
+  z.object({ type: z.literal('continue') }),
 ]);
+export type ClockAction = z.infer<typeof clockActionSchema>;
+
+export const loggedActionSchema = z.union([playActionSchema, clockActionSchema]);
 export type LoggedAction = z.infer<typeof loggedActionSchema>;
+
+const CLOCK_ACTIONS: ReadonlySet<string> = new Set(
+  clockActionSchema.options.map(({ shape }) => shape.type.value),
+);
+export const isPlayAction = (action: LoggedAction): action is PlayAction =>
+  !CLOCK_ACTIONS.has(action.type);
 
 export const clockViewSchema = z.object({
   banks: pair(milliseconds),
@@ -257,6 +335,8 @@ export const matchViewSchema = matchInfoSchema.extend({
   ratingChanges: pair(ratingChangeSchema).nullable(),
   /** A new match between the same players, if one has been offered. */
   rematch: z.object({ id: matchIdSchema, by: playerSchema }).nullable(),
+  /** What one player has proposed to the other. Null for people who only watch. */
+  proposal: proposalSchema.nullable(),
   /** Empty for people who only watch. */
   chat: z.array(chatMessageSchema),
   watchers: z.int(),
@@ -279,6 +359,12 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rejected'), key: z.uuid(), reason: rejectionSchema }),
   z.object({ type: z.literal('presence'), online: pair(z.boolean()), watchers: z.int() }),
   z.object({ type: z.literal('chat'), message: chatMessageSchema }),
+  z.object({
+    type: z.literal('proposal'),
+    proposal: proposalSchema.nullable(),
+    /** Who just said no, if someone did. */
+    declinedBy: playerSchema.nullable(),
+  }),
   z.object({ type: z.literal('chatRefused'), id: z.uuid(), reason: chatRefusalSchema }),
   z.object({
     type: z.literal('rematch'),

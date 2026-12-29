@@ -12,6 +12,7 @@ import {
 import { create } from 'zustand';
 import { readStorage, writeStorage } from '../storage.ts';
 import { restoreGame, serializeGame } from './saved-game.ts';
+import { saveGame, takeSaved } from './saved-games.ts';
 
 const STORAGE_KEY = 'local-game';
 
@@ -25,6 +26,10 @@ interface GameStore {
   hasLeft: boolean;
   start: (format: MatchFormat, config: RuleConfig, bot?: Level) => void;
   leave: () => void;
+  /** Puts the match aside, to continue it later. Returns false if the browser cannot keep it. */
+  saveForLater: () => boolean;
+  /** Continues a match that was put aside. The current one is put aside, unless it is over. */
+  openSaved: (id: string) => void;
   /** Rolls for the start of the match or for a turn. */
   roll: () => void;
   move: (steps: Turn) => void;
@@ -50,6 +55,18 @@ export const useGame = create<GameStore>()((set, get) => {
     },
     leave: () => {
       set({ game: null, partial: [], hasLeft: true });
+    },
+    saveForLater: () => {
+      const { game, partial, bot, leave } = get();
+      const running = game && game.phase !== 'matchOver';
+      if (running && !saveGame(serializeGame({ game, partial, bot }))) return false;
+      leave();
+      return true;
+    },
+    openSaved: (id) => {
+      if (!get().saveForLater()) return;
+      const saved = takeSaved(id);
+      if (saved) set({ bot: undefined, ...saved });
     },
     roll: () => {
       const type = get().game?.phase === 'opening' ? 'opening' : 'roll';

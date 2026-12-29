@@ -87,3 +87,35 @@ test('keeps no answers of the server', async ({ browser }) => {
   expect(paths).toContain('/');
   expect(paths.filter((path) => path.startsWith('/api'))).toEqual([]);
 });
+
+test('shows what the server sends to a closed page', async ({ browser }) => {
+  const page = await newGuest(browser);
+  await page.context().grantPermissions(['notifications']);
+  const session = await page.context().newCDPSession(page);
+  const registered = new Promise<string>((resolve) => {
+    session.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+      const [first] = registrations;
+      if (first) resolve(first.registrationId);
+    });
+  });
+  await session.send('ServiceWorker.enable');
+  await install(page);
+  // Chrome without a window forgets notifications at once, so the test notes them instead.
+  const [worker] = page.context().serviceWorkers();
+  if (!worker) throw new Error('No service worker');
+  await worker.evaluate(() => {
+    const shown: unknown[] = [];
+    Object.assign(globalThis, { shown });
+    ServiceWorkerRegistration.prototype.showNotification = (title, options) => {
+      shown.push([title, options?.body, options?.data]);
+      return Promise.resolve();
+    };
+  });
+  await session.send('ServiceWorker.deliverPushMessage', {
+    origin: new URL(page.url()).origin,
+    registrationId: await registered,
+    data: JSON.stringify({ title: 'OpenTavli', body: 'Ada invites you.', matchId: 'abcdefghijkl' }),
+  });
+  const shown = () => worker.evaluate(() => (globalThis as unknown as { shown: unknown[] }).shown);
+  await expect.poll(shown).toEqual([['OpenTavli', 'Ada invites you.', 'abcdefghijkl']]);
+});

@@ -1,18 +1,26 @@
 import { commitSeed, createSeed, deriveRoll } from '@opentavli/dice';
-import type {
-  ChatMessage,
-  ChatRefusal,
-  ClientAction,
-  ClientMessage,
-  LoggedAction,
-  MatchInfo,
-  MatchRecord,
-  MatchView,
-  Rejection,
-  ServerMessage,
-  Transcript,
+import {
+  isPlayAction,
+  KEEP_DORMANT_DAYS,
+  type ChatMessage,
+  type ChatRefusal,
+  type ClientAction,
+  type ClientMessage,
+  type ClockAction,
+  type CurrentMatch,
+  type Invitation,
+  type LoggedAction,
+  type MatchInfo,
+  type MatchRecord,
+  type MatchStatus,
+  type MatchView,
+  type Proposal,
+  type ProposalTerms,
+  type Rejection,
+  type ServerMessage,
+  type Transcript,
 } from '@opentavli/protocol';
-import { RulesError, type Dice, type PlayAction, type Player } from '@opentavli/rules';
+import { otherPlayer, RulesError, type Dice, type PlayAction, type Player } from '@opentavli/rules';
 import { AppError } from '../errors.ts';
 import type { Identity } from '../sessions.ts';
 import {
@@ -41,6 +49,16 @@ export interface LiveMatchOptions {
   onAbandon: () => void;
   /** Called when `openInvitation` may have changed. */
   onInvitation: () => void;
+  /** Called when someone is needed who does not have the match open. */
+  onWanted: (wanted: Wanted) => void;
+}
+
+export interface Wanted {
+  playerId: string;
+  /** join: a guest of theirs is there. continue: the opponent wants to go on. */
+  why: 'join' | 'continue';
+  /** The name of the other one, or null for a guest. */
+  by: string | null;
 }
 
 /** A match in the lobby that can be joined now. */
@@ -55,6 +73,12 @@ const INVITATION_MS = 24 * 60 * 60 * 1000;
 const ARRIVAL_MS = 10_000;
 /** How long the host of a match in the lobby may be away before it is withdrawn. */
 const ABSENCE_MS = 60_000;
+
+/** After a no, the same player can ask again after this time. */
+const PROPOSAL_REST_MS = 15_000;
+/** The same person is not called again for the same match within this time. */
+const WANTED_REST_MS = 10 * 60_000;
+const KEEP_DORMANT_MS = KEEP_DORMANT_DAYS * 24 * 60 * 60 * 1000;
 
 /** How long people can write to each other after a match. */
 const CHAT_AFTER_MS = 60 * 60 * 1000;
@@ -94,6 +118,12 @@ export class LiveMatch {
   /** When the host was last seen, or this copy was loaded. Null before the host has connected. */
   #hostLeftAt: number | null = null;
   readonly #loadedAt = Date.now();
+  #proposal: Proposal | null = null;
+  #proposals = 0;
+  /** When a proposal of each player was last declined. */
+  readonly #declinedAt: [number, number] = [0, 0];
+  /** When each player was last called. */
+  readonly #wantedAt: [number, number] = [0, 0];
 
   constructor(match: StoredMatch, options: LiveMatchOptions) {
     this.#match = match;
@@ -118,7 +148,7 @@ export class LiveMatch {
     const { id, status, format, config, clock, clockSettings, rated, lobby } = this.#match;
     const [host = null, visitor = null] = this.#match.players.map(({ view }) => view);
     const players: MatchInfo['players'] = [host, visitor];
-    const { tournamentId } = this.#match;
+    const { tournamentId, invited } = this.#match;
     return {
       id,
       status,
@@ -131,7 +161,65 @@ export class LiveMatch {
       slot,
       players,
       tournamentId,
+      invited: status === 'waiting' ? (invited?.name ?? null) : null,
     };
+  }
+
+  /** The invitation as the invited account sees it, or null if it is not open. */
+  invitationFor(userId: string): Invitation | null {
+    const { id, status, invited, format, clock, rated, players, createdAt } = this.#match;
+    const [host] = players;
+    if (status !== 'waiting' || invited?.id !== userId || !host) return null;
+    if (invitationExpired(this.#match)) return null;
+    return {
+      id,
+      at: createdAt.toISOString(),
+      format,
+      clock,
+      rated,
+      host: host.view,
+      hostOnline: this.#connections[0].size > 0,
+    };
+  }
+
+  /** The match as it stands for one of its players, or null if it is not being played. */
+  current(slot: Player): CurrentMatch | null {
+    const { id, status, format, clock, rated, players } = this.#match;
+    const opponent = players[otherPlayer(slot)];
+    if ((status !== 'playing' && status !== 'paused') || !opponent) return null;
+    const scores = this.#state.play.match?.scores ?? [0, 0];
+    return {
+      id,
+      format,
+      clock,
+      rated,
+      opponent: opponent.view,
+      opponentOnline: this.#connections[otherPlayer(slot)].size > 0,
+      paused: status === 'paused',
+      yourTurn: this.#state.play.state.turn === slot,
+      score: [scores[slot], scores[otherPlayer(slot)]],
+      keptUntil: this.#isDormant()
+        ? new Date(this.#lastActionAt() + KEEP_DORMANT_MS).toISOString()
+        : null,
+    };
+  }
+
+  #lastActionAt(): number {
+    return this.#match.log.at(-1)?.at ?? this.#match.createdAt.getTime();
+  }
+
+  /** Whether the match can wait for a long time, because no clock runs. */
+  #isDormant(): boolean {
+    const { status, clockSettings } = this.#match;
+    return status === 'paused' || (status === 'playing' && clockSettings.bankMs === null);
+  }
+
+  /** Ends a match without a result that nobody has continued for a long time. */
+  expire(now: number): Promise<void> {
+    return this.#enqueue(async () => {
+      if (!this.#isDormant() || now - this.#lastActionAt() < KEEP_DORMANT_MS) return;
+      await this.#cancel([]);
+    });
   }
 
   /** The accounts or guests by slot. */
@@ -143,7 +231,7 @@ export class LiveMatch {
   record(): MatchRecord | null {
     const { status, log } = this.#match;
     if (status !== 'finished') return null;
-    return { actions: log.flatMap(({ action }) => (action.type === 'resume' ? [] : [action])) };
+    return { actions: log.map(({ action }) => action).filter(isPlayAction) };
   }
 
   /** The seeds and rolls of a finished match, or null before that. */
@@ -223,6 +311,11 @@ export class LiveMatch {
     if (!group.delete(connection) || this.#closed) return;
     this.#broadcast(this.#presence());
     if (slot === 0) this.#hostLeftAt = Date.now();
+    // Continuing starts the clocks, so whoever asks for it has to be there.
+    const { by, terms } = this.#proposal ?? {};
+    if (slot !== null && by === slot && terms?.type === 'continue' && group.size === 0) {
+      this.#setProposal(null);
+    }
     if (this.#waitsInLobby()) this.#options.onInvitation();
   }
 
@@ -234,6 +327,15 @@ export class LiveMatch {
       if (this.#match.status !== 'waiting') throw new AppError('full');
       if (invitationExpired(this.#match)) throw new AppError('closed');
       if (this.#match.lobby && !this.openInvitation()) throw new AppError('closed');
+      const { invited } = this.#match;
+      if (invited) {
+        if (visitor.id !== invited.id) throw new AppError('notAllowed');
+        // Otherwise the seed exchange would fail, and count against the host.
+        if (this.#connections[0].size === 0) {
+          this.#want(0, 'join', invited.name);
+          throw new AppError('hostAway');
+        }
+      }
       if (this.#match.rated && visitor.kind !== 'account') throw new AppError('signIn');
       const serverSeed = createSeed();
       const serverHash = commitSeed(serverSeed);
@@ -273,7 +375,22 @@ export class LiveMatch {
           const { id, content } = message;
           const reason = await this.#chat(slot, { id, slot, content });
           if (reason) connection.send({ type: 'chatRefused', id, reason });
+          return;
         }
+        case 'propose':
+          return this.#propose(slot, connection, message.terms);
+        case 'answerProposal': {
+          const proposal = this.#proposal;
+          if (proposal?.id !== message.id || proposal.by === slot) return;
+          if (message.accept) return this.#agree(proposal.terms);
+          this.#declinedAt[proposal.by] = Date.now();
+          this.#setProposal(null, slot);
+          return;
+        }
+        case 'withdrawProposal':
+          if (this.#proposal?.id === message.id && this.#proposal.by === slot) {
+            this.#setProposal(null);
+          }
       }
     });
   }
@@ -295,6 +412,7 @@ export class LiveMatch {
         case 'revealing':
           return this.#cancel([slot]);
         case 'playing':
+        case 'paused':
           await this.#append([
             { key: null, at: Date.now(), action: { type: 'resignMatch', player: slot } },
           ]);
@@ -318,7 +436,7 @@ export class LiveMatch {
     const live =
       status === 'committing' ||
       status === 'revealing' ||
-      status === 'playing' ||
+      (status === 'playing' && !this.#isDormant()) ||
       this.#waitsInLobby();
     const idle = !live && this.#everyone().length === 0;
     if (idle && this.#wasIdle) this.#closed = true;
@@ -384,6 +502,7 @@ export class LiveMatch {
     const now = Date.now();
     const open =
       status === 'playing' ||
+      status === 'paused' ||
       (status === 'finished' && now - (endedAt?.getTime() ?? 0) < CHAT_AFTER_MS);
     if (!open || chat.length >= MAX_CHAT_MESSAGES) return 'closed';
     const recent = this.#chatTimes[slot].filter((at) => now - at < CHAT_WINDOW_MS);
@@ -399,13 +518,75 @@ export class LiveMatch {
     return null;
   }
 
+  /** Tournaments go on by a plan, and a match without a limit has no time to give or to stop. */
+  #mayPropose({ type }: ProposalTerms): boolean {
+    const { status, tournamentId, clockSettings } = this.#match;
+    if (type === 'continue') return status === 'paused';
+    return status === 'playing' && tournamentId === null && clockSettings.bankMs !== null;
+  }
+
+  async #propose(slot: Player, connection: Connection, terms: ProposalTerms): Promise<void> {
+    if (!this.#mayPropose(terms)) return;
+    const opponent = otherPlayer(slot);
+    const known = this.#proposal;
+    const minutes = (t: ProposalTerms) => (t.type === 'time' ? t.minutes : null);
+    if (known?.terms.type === terms.type && minutes(known.terms) === minutes(terms)) {
+      // Both want the same.
+      if (known.by !== slot) await this.#agree(terms);
+      return;
+    }
+    if (terms.type !== 'continue' && Date.now() - this.#declinedAt[slot] < PROPOSAL_REST_MS) {
+      connection.send({ type: 'proposal', proposal: known, declinedBy: opponent });
+      return;
+    }
+    this.#setProposal({ id: ++this.#proposals, by: slot, terms });
+    if (terms.type === 'continue') {
+      this.#want(opponent, 'continue', this.#match.players[slot]?.view.name ?? null);
+    }
+  }
+
+  #setProposal(proposal: Proposal | null, declinedBy: Player | null = null): void {
+    this.#proposal = proposal;
+    for (const connection of [...this.#connections[0], ...this.#connections[1]]) {
+      connection.send({ type: 'proposal', proposal, declinedBy });
+    }
+  }
+
+  /** Does what both players want. */
+  async #agree(terms: ProposalTerms): Promise<void> {
+    this.#setProposal(null);
+    if (!this.#mayPropose(terms)) return;
+    const at = Date.now();
+    const deadline = clockDeadline(this.#state.clock, this.#match.clockSettings);
+    const action: ClockAction =
+      terms.type === 'time' ? { type: 'addTime', ms: terms.minutes * 60_000 } : terms;
+    try {
+      if (deadline !== null && at >= deadline) await this.#timeout();
+      else await this.#append([{ key: null, at, action }]);
+    } catch (error) {
+      this.#options.onError(error);
+      this.#abandon();
+    }
+  }
+
+  /** Calls a player who does not have the match open. */
+  #want(slot: Player, why: Wanted['why'], by: string | null): void {
+    const playerId = this.#match.players[slot]?.playerId;
+    const now = Date.now();
+    if (!playerId || this.#connections[slot].size > 0) return;
+    if (now - this.#wantedAt[slot] < WANTED_REST_MS) return;
+    this.#wantedAt[slot] = now;
+    this.#options.onWanted({ playerId, why, by });
+  }
+
   /** Returns why the action was rejected, or null if it holds. */
   async #act(
     slot: Player,
     { key, seq, action }: Extract<ClientMessage, { type: 'act' }>,
   ): Promise<Rejection | null> {
     if (this.#match.log.some((entry) => entry.key === key)) return null;
-    if (this.#match.status !== 'playing') return 'notPlaying';
+    const resignsWhilePaused = this.#match.status === 'paused' && action.type === 'resignMatch';
+    if (this.#match.status !== 'playing' && !resignsWhilePaused) return 'notPlaying';
     const at = Date.now();
     const deadline = clockDeadline(this.#state.clock, this.#match.clockSettings);
     if (deadline !== null && at >= deadline) {
@@ -476,23 +657,31 @@ export class LiveMatch {
     const { match, endedBy } = state.play;
     const outcome =
       match?.over && endedBy ? { winner: match.winner, scores: match.scores, endedBy } : null;
-    const changes = await this.#options.store.append(this.#match.id, seq, entries, outcome);
+    const status: MatchStatus = outcome
+      ? 'finished'
+      : state.clock.pausedAt === undefined
+        ? 'playing'
+        : 'paused';
+    const statusChanged = status !== this.#match.status;
+    const { store } = this.#options;
+    const changes = await store.append(this.#match.id, seq, entries, outcome, status);
     this.#state = state;
     this.#match = {
       ...this.#match,
-      status: outcome ? 'finished' : 'playing',
+      status,
       endedAt: outcome ? new Date() : null,
       ratingChanges: changes,
       log: [...this.#match.log, ...entries],
     };
+    if (statusChanged) this.#proposal = null;
     this.#schedule();
     this.#broadcast({
       type: 'actions',
       seq,
       actions: entries.map((entry) => entry.action),
-      time: viewClock(state.clock, Date.now()),
+      time: viewClock(state.clock, this.#match.clockSettings, Date.now()),
     });
-    if (outcome) this.#changed();
+    if (statusChanged) this.#changed();
   }
 
   async #timeout(): Promise<void> {
@@ -595,11 +784,12 @@ export class LiveMatch {
         players[1] !== undefined && done(players[1]),
       ],
       actions: log.map((entry) => entry.action),
-      time: viewClock(this.#state.clock, Date.now()),
+      time: viewClock(this.#state.clock, this.#match.clockSettings, Date.now()),
       online: this.#online(),
       transcript: this.transcript(),
       ratingChanges: this.#match.ratingChanges,
       rematch,
+      proposal: slot === null ? null : this.#proposal,
       chat: slot === null ? [] : this.#match.chat,
       watchers: this.#watchers.size,
     };

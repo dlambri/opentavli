@@ -4,11 +4,15 @@ import { lazy, Suspense, use, useEffect, useRef, useState } from 'react';
 import { useGame } from '../game/store.ts';
 import { LocaleContext, messagesIn, shownLocale, useMessages } from '../i18n.ts';
 import { errorCode } from '../online/api.ts';
+import { refreshNotifications } from '../notifications.ts';
 import { setPageTitle } from '../page-title.ts';
-import { playerPath, useRoute } from '../router.ts';
+import { playerPath, useHash, useRoute } from '../router.ts';
 import { useSettings } from '../settings.ts';
 import { useAccount } from './account.ts';
 import { AccountPage } from './AccountPage.tsx';
+import { CommunityPage } from './CommunityPage.tsx';
+import { GamesPage } from './GamesPage.tsx';
+import { InvitationBanner, OwnMatchList, SavedGames } from './OwnMatches.tsx';
 import { BotMatch } from './BotMatch.tsx';
 import { ConfirmPage, ForgotPage, ResetPage, SignInPage, SignUpPage } from './SignInPages.tsx';
 import { Link } from './Link.tsx';
@@ -34,6 +38,18 @@ import { VerifyPage } from './VerifyPage.tsx';
 // Most visits need none of these, so they load on first use.
 const EditorPage = lazy(() =>
   import('./EditorPage.tsx').then((module) => ({ default: module.EditorPage })),
+);
+const HistoryPage = lazy(() =>
+  import('./HistoryPage.tsx').then((module) => ({ default: module.HistoryPage })),
+);
+const ToolsPage = lazy(() =>
+  import('./ToolsPage.tsx').then((module) => ({ default: module.ToolsPage })),
+);
+const OpeningsPage = lazy(() =>
+  import('./ToolsPage.tsx').then((module) => ({ default: module.OpeningsPage })),
+);
+const ImportPage = lazy(() =>
+  import('./ToolsPage.tsx').then((module) => ({ default: module.ImportPage })),
 );
 const LearnPage = lazy(() =>
   import('./LearnPage.tsx').then((module) => ({ default: module.LearnPage })),
@@ -65,12 +81,27 @@ const queryClient = new QueryClient({
 
 function Page() {
   const route = useRoute();
-  const { game, bot, start } = useGame();
+  const hash = useHash();
+  const { game, bot } = useGame();
   const t = useMessages();
   switch (route.page) {
     case 'home':
-      if (!game) return <Setup onStart={start} />;
+      if (!game) return <Home />;
       return bot ? <BotMatch game={game} level={bot} /> : <LocalMatch game={game} />;
+    case 'invite':
+      return <Invite key={hash} name={hash} />;
+    case 'games':
+      return <GamesPage />;
+    case 'history':
+      return <HistoryPage />;
+    case 'tools':
+      return <ToolsPage />;
+    case 'openings':
+      return <OpeningsPage />;
+    case 'import':
+      return <ImportPage />;
+    case 'community':
+      return <CommunityPage />;
     case 'match':
       return <MatchPage key={route.id} id={route.id} />;
     case 'matchReplay':
@@ -124,6 +155,25 @@ function Page() {
   }
 }
 
+function Home() {
+  const { start } = useGame();
+  return (
+    <>
+      <div className="setup own">
+        <OwnMatchList />
+        <SavedGames />
+      </div>
+      <Setup onStart={start} />
+    </>
+  );
+}
+
+/** Inviting the player whose name is in the address. */
+function Invite({ name }: { name: string }) {
+  const { start } = useGame();
+  return <Setup onStart={start} invitee={name} />;
+}
+
 function Navigation() {
   const t = useMessages();
   const { data: account, isPending } = useAccount();
@@ -148,18 +198,28 @@ function Community() {
   const { page } = useRoute();
   const { game } = useGame();
   const { data: account } = useAccount();
+  const name = account?.name;
+  useEffect(() => {
+    if (name === undefined) return;
+    refreshNotifications(locale).catch(() => {
+      // The next visit tries again.
+    });
+  }, [name, locale]);
   const hasBoard = page === 'home' ? game !== null : BOARD_PAGES.includes(page);
   if (hasBoard) return null;
   return (
     <>
-      <nav className="community links" aria-label={t.community}>
+      <nav className="community links" aria-label={t.morePages}>
         <Link to="/learn">{t.learn}</Link>
         <Link to="/rules">{t.rules}</Link>
+        <Link to="/history">{t.history}</Link>
         <Link to="/puzzles">{t.puzzles}</Link>
+        <Link to="/tools">{t.tools}</Link>
         <Link to="/watch">{t.watch}</Link>
         <Link to="/tournaments">{t.tournaments}</Link>
-        <Link to="/leaderboard">{t.leaderboard}</Link>
+        <Link to="/community">{t.community}</Link>
         <Link to="/players">{t.players}</Link>
+        <Link to="/games">{t.myGames}</Link>
         {account?.moderator && <Link to="/moderation">{t.moderation}</Link>}
       </nav>
       {account?.suspendedUntil && (
@@ -201,6 +261,7 @@ function Main() {
   });
   return (
     <main ref={main} id="content" tabIndex={-1} aria-label={title ?? t.newMatch}>
+      <InvitationBanner />
       <div aria-live="polite">{!online && <p className="banner">{t.noNetwork}</p>}</div>
       <Suspense fallback={<p role="status">{t.loading}</p>}>
         <Page />

@@ -133,7 +133,8 @@ export function registerAccountRoutes(app: FastifyInstance, options: Options): v
     const { password } = deleteAccountSchema.parse(request.body);
     const { id } = await sessions.needUser(request);
     await accounts.checkPassword(id, password);
-    await service.withdraw(await accounts.openInvitations(id));
+    const invitedTo = await service.invitationsFor(id);
+    await service.withdraw([...(await accounts.openInvitations(id)), ...invitedTo]);
     await accounts.delete(id);
     await sessions.signOut(request, reply);
     return {};

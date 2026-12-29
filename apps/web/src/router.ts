@@ -32,6 +32,8 @@ function subscribe(listener: () => void): () => void {
 const PAGES = {
   '/': 'home',
   '/lobby': 'lobby',
+  '/invite': 'invite',
+  '/games': 'games',
   '/sign-in': 'signIn',
   '/sign-up': 'signUp',
   '/confirm': 'confirm',
@@ -44,6 +46,11 @@ const PAGES = {
   '/learn': 'learn',
   '/puzzles': 'puzzles',
   '/rules': 'rules',
+  '/history': 'history',
+  '/tools': 'tools',
+  '/openings': 'openings',
+  '/import': 'import',
+  '/community': 'community',
   '/watch': 'watch',
   '/leaderboard': 'leaderboard',
   '/tournaments': 'tournaments',
@@ -74,6 +81,8 @@ export function parseRoute(path: string): Route {
 
 export const matchPath = (id: string): string => `/match/${id}`;
 export const tournamentPath = (id: string): string => `/tournament/${id}`;
+/** The page for inviting someone. */
+export const invitePath = (name: string): string => `/invite#${name}`;
 export const playerPath = (name: string): string => `/player/${name}`;
 export const replayPath = (id: string): string => `/match/${id}/replay`;
 /** The position is behind `#`, because it has dots like a file name. */
