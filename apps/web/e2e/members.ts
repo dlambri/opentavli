@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 
-const MAIL = 'http://localhost:8026/api/v1';
+const MAIL = `${process.env['MAIL_URL'] ?? 'http://localhost:8026'}/api/v1`;
 const PASSWORD = 'correct horse battery';
 
 /** The link in the newest email to an address, from the mail catcher of Docker Compose. */
