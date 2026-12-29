@@ -58,6 +58,39 @@ export async function playByClicking(page: Page, until: string[]): Promise<void>
   expect(problem).toBeNull();
 }
 
+/** Starts a match against the computer. */
+export async function startBotMatch(page: Page, options: string[]): Promise<void> {
+  await page.goto('/');
+  await page.getByLabel('Against the computer').check();
+  for (const option of options) await page.getByLabel(option, { exact: true }).check();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.locator('.board')).toBeVisible();
+}
+
+/** Plays the person's turns until the game ends or the person has moved often enough. */
+export async function playAgainstBot(page: Page, turns: number): Promise<void> {
+  const problem = await page.evaluate(async (wanted) => {
+    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    let confirmed = 0;
+    for (const end = Date.now() + 200_000; Date.now() < end; await pause(5)) {
+      const main = document.querySelector<HTMLButtonElement>('.controls .primary');
+      const text = main?.textContent ?? '';
+      if (['New match', 'Next game'].includes(text)) return null;
+      if (main?.getAttribute('aria-disabled') === 'false') {
+        if (text === 'Confirm' || text === 'Pass') confirmed++;
+        main.click();
+        if (confirmed >= wanted) return null;
+        continue;
+      }
+      document.querySelector<HTMLButtonElement>('[data-source]')?.click();
+      await pause(0);
+      document.querySelector<HTMLButtonElement>('[data-target]')?.click();
+    }
+    return 'The game did not end';
+  }, turns);
+  expect(problem).toBeNull();
+}
+
 export async function expectAccessible(page: Page): Promise<void> {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

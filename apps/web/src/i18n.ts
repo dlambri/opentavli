@@ -377,7 +377,12 @@ const en = {
   phraseGoodGame: 'Good game!',
   phraseGoodbye: 'Goodbye!',
 
+  match: 'Match',
+  pageNotFound: 'Page not found',
   mainMenu: 'Main menu',
+  skipToContent: 'Skip to content',
+  noNetwork:
+    'You are offline. You can still play against the computer or with someone on this device, learn, and solve puzzles.',
   community: 'Community',
   leaderboard: 'Leaderboard',
   rank: 'Rank',
@@ -526,6 +531,7 @@ const en = {
   opponentsTurn: 'Opponent’s turn',
   reconnecting: 'Connection lost. Reconnecting…',
   timeLeft: (time: string): string => `Time left: ${time}`,
+  littleTime: (player: Player): string => `${players[player]} has little time left.`,
   freeSeconds: (n: number): string => `+${n} s`,
 
   resign: 'Resign',
@@ -958,7 +964,12 @@ const el: Messages = {
   phraseGoodGame: 'Καλό παιχνίδι!',
   phraseGoodbye: 'Αντίο!',
 
+  match: 'Αγώνας',
+  pageNotFound: 'Η σελίδα δεν βρέθηκε',
   mainMenu: 'Κύριο μενού',
+  skipToContent: 'Μετάβαση στο περιεχόμενο',
+  noNetwork:
+    'Δεν έχεις σύνδεση. Μπορείς ακόμα να παίξεις με τον υπολογιστή ή με κάποιον στην ίδια συσκευή, να μάθεις και να λύσεις γρίφους.',
   community: 'Κοινότητα',
   leaderboard: 'Κατάταξη',
   rank: 'Θέση',
@@ -1109,6 +1120,7 @@ const el: Messages = {
   opponentsTurn: 'Παίζει ο αντίπαλος',
   reconnecting: 'Η σύνδεση χάθηκε. Γίνεται επανασύνδεση…',
   timeLeft: (time) => `Χρόνος που απομένει: ${time}`,
+  littleTime: (player) => `Απομένει λίγος χρόνος στα ${playersEl[player]}.`,
   freeSeconds: (n) => `+${n} δ`,
 
   resign: 'Εγκατάλειψη',

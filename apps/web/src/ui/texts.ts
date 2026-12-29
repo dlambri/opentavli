@@ -12,6 +12,7 @@ import {
 import type { MatchFormat, RuleConfig, Variant } from '@opentavli/rules';
 import { variantName, type Locale, type Messages, type TextKey } from '../i18n.ts';
 import type { DiceProblem } from '../online/dice-check.ts';
+import type { Route } from '../router.ts';
 
 export const RULE_KEYS = [
   'allowHitAndRunInHome',
@@ -160,3 +161,42 @@ export function describeProblem(t: Messages, problem: DiceProblem): string {
       return t.problemRollsDiffer;
   }
 }
+
+/** The name of a page, or null for the start page. */
+export function titleOf(t: Messages, route: Route): string | null {
+  switch (route.page) {
+    case 'home':
+      return null;
+    case 'player':
+      return route.name;
+    case 'lesson':
+      return `${t.lesson}: ${variantName(t, route.variant)}`;
+    default:
+      return t[TITLES[route.page]];
+  }
+}
+
+const TITLES: Record<Exclude<Route['page'], 'home' | 'player' | 'lesson'>, TextKey> = {
+  account: 'account',
+  confirm: 'confirmTitle',
+  editor: 'editor',
+  forgot: 'forgotPassword',
+  leaderboard: 'leaderboard',
+  learn: 'learn',
+  lobby: 'lobby',
+  match: 'match',
+  matchReplay: 'replay',
+  moderation: 'moderation',
+  notFound: 'pageNotFound',
+  players: 'players',
+  position: 'position',
+  puzzles: 'puzzles',
+  replay: 'replay',
+  reset: 'resetTitle',
+  signIn: 'signIn',
+  signUp: 'signUp',
+  tournament: 'tournament',
+  tournaments: 'tournaments',
+  verify: 'diceCheck',
+  watch: 'watch',
+};

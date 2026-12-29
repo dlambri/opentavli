@@ -8,6 +8,7 @@ import { cancelMatch, errorCode, playRematch } from '../online/api.ts';
 import { playedRolls } from '../online/dice-check.ts';
 import { MatchClient, type OnlineState } from '../online/match-client.ts';
 import { other } from '../game/describe.ts';
+import { markYourTurn } from '../page-title.ts';
 import { matchPath, navigate, replayPath, tournamentPath, verifyPath } from '../router.ts';
 import { useSettings } from '../settings.ts';
 import { playSound } from '../sound.ts';
@@ -313,10 +314,9 @@ function Playing({ client, slot, state, view, play }: PlayingProps) {
 
   const yourTurn = !over && play.state.turn === slot;
   useEffect(() => {
-    const { title } = document;
-    if (yourTurn) document.title = `● ${title}`;
+    markYourTurn(yourTurn);
     return () => {
-      document.title = title;
+      markYourTurn(false);
     };
   }, [yourTurn]);
 

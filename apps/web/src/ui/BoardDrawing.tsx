@@ -135,15 +135,19 @@ function Direction({ state, viewer }: { state: GameState; viewer: Player }) {
 
 function Highlight({ place, kind }: { place: Place; kind: 'source' | 'target' | 'selected' }) {
   const box = placeBox(place);
+  const shape = {
+    x: box.x + 2,
+    y: box.y + 2,
+    width: box.width - 4,
+    height: box.height - 4,
+    rx: 6,
+  };
   return (
-    <rect
-      x={box.x + 2}
-      y={box.y + 2}
-      width={box.width - 4}
-      height={box.height - 4}
-      rx={6}
-      className={`highlight ${kind}`}
-    />
+    <>
+      {/* The light edge shows the mark on the dark frame. */}
+      <rect {...shape} className="highlight halo" />
+      <rect {...shape} className={`highlight ${kind}`} />
+    </>
   );
 }
 

@@ -1,9 +1,10 @@
 import { APP_NAME, SOURCE_URL } from '@opentavli/protocol';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { lazy, Suspense, use, useEffect, useState } from 'react';
+import { lazy, Suspense, use, useEffect, useRef, useState } from 'react';
 import { useGame } from '../game/store.ts';
 import { catalogs, LocaleContext, useMessages } from '../i18n.ts';
 import { errorCode } from '../online/api.ts';
+import { setPageTitle } from '../page-title.ts';
 import { playerPath, useRoute } from '../router.ts';
 import { useSettings } from '../settings.ts';
 import { useAccount } from './account.ts';
@@ -24,9 +25,10 @@ import { MatchPage } from './MatchPage.tsx';
 import { Message } from './Message.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
 import { Setup } from './Setup.tsx';
-import { describeEnd } from './texts.ts';
+import { describeEnd, titleOf } from './texts.ts';
 import { TournamentPage } from './TournamentPage.tsx';
 import { TournamentsPage } from './TournamentsPage.tsx';
+import { useOnline } from './useOnline.ts';
 import { VerifyPage } from './VerifyPage.tsx';
 
 // Most visits need none of these, so they load on first use.
@@ -47,9 +49,14 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       // An answer with a reason will not change by asking again.
-      retry: (failures, error) => errorCode(error) === 'unavailable' && failures < 3,
+      retry: (failures, error) =>
+        navigator.onLine && errorCode(error) === 'unavailable' && failures < 3,
       refetchOnWindowFocus: false,
+      // Without a network, say so at once instead of waiting for it. Then ask again.
+      networkMode: 'always',
+      refetchOnReconnect: true,
     },
+    mutations: { networkMode: 'always' },
   },
 });
 
@@ -119,7 +126,9 @@ function Navigation() {
     <nav aria-label={t.mainMenu}>
       <Link to="/lobby">{t.lobby}</Link>
       {account ? (
-        <Link to={playerPath(account.name)}>{account.name}</Link>
+        <Link to={playerPath(account.name)} className="own">
+          {account.name}
+        </Link>
       ) : (
         !isPending && <Link to="/sign-in">{t.signIn}</Link>
       )}
@@ -169,6 +178,31 @@ const BOARD_PAGES: readonly string[] = [
   'puzzles',
 ];
 
+/** The content of the page. Going to another page names it and moves the focus there. */
+function Main() {
+  const t = useMessages();
+  const route = useRoute();
+  const online = useOnline();
+  const main = useRef<HTMLElement>(null);
+  const title = titleOf(t, route);
+  const shown = useRef(location.pathname);
+  useEffect(() => {
+    setPageTitle(title);
+    if (shown.current === location.pathname) return;
+    shown.current = location.pathname;
+    // Some pages choose a better place themselves.
+    if (!main.current?.contains(document.activeElement)) main.current?.focus();
+  });
+  return (
+    <main ref={main} id="content" tabIndex={-1} aria-label={title ?? t.newMatch}>
+      <div role="status">{!online && <p className="banner">{t.noNetwork}</p>}</div>
+      <Suspense fallback={<p role="status">{t.loading}</p>}>
+        <Page />
+      </Suspense>
+    </main>
+  );
+}
+
 export function App() {
   const { locale, theme, boardTheme, reduceMotion } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -184,6 +218,17 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <LocaleContext value={locale}>
+        <a
+          className="skip"
+          href="#content"
+          onClick={(event) => {
+            // The address after # belongs to the pages.
+            event.preventDefault();
+            document.getElementById('content')?.focus();
+          }}
+        >
+          {catalogs[locale].skipToContent}
+        </a>
         <header>
           <h1>
             <Link to="/">{APP_NAME}</Link>
@@ -199,11 +244,7 @@ export function App() {
           </button>
         </header>
         <Community />
-        <main>
-          <Suspense fallback={<p role="status">{catalogs[locale].loading}</p>}>
-            <Page />
-          </Suspense>
-        </main>
+        <Main />
         <footer>
           <a href={SOURCE_URL}>{catalogs[locale].sourceCode}</a>
         </footer>

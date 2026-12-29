@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p service-worker",
     "test": "vitest run --root ../.. apps/web",
     "e2e": "playwright test --trace off"
   },

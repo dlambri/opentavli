@@ -43,6 +43,10 @@ export function Clock({ player, time, receivedAt, settings }: Props) {
       >
         {text}
       </span>
+      {/* Always there, so that screen readers notice the text. */}
+      <span role="status" className="visually-hidden">
+        {running && bank < LOW_MS && t.littleTime(player)}
+      </span>
     </>
   );
 }

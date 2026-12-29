@@ -1,44 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, newGuest, playByClicking, primary, seedDice } from './play.ts';
+import {
+  expectAccessible,
+  newGuest,
+  playAgainstBot,
+  playByClicking,
+  primary,
+  seedDice,
+  startBotMatch,
+} from './play.ts';
 
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
     throw error;
   });
 });
-
-/** Starts a match against the computer. */
-async function startBotMatch(page: Page, options: string[]): Promise<void> {
-  await page.goto('/');
-  await page.getByLabel('Against the computer').check();
-  for (const option of options) await page.getByLabel(option, { exact: true }).check();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.locator('.board')).toBeVisible();
-}
-
-/** Plays the person's turns until the game ends or the person has moved often enough. */
-async function playAgainstBot(page: Page, turns: number): Promise<void> {
-  const problem = await page.evaluate(async (wanted) => {
-    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-    let confirmed = 0;
-    for (const end = Date.now() + 200_000; Date.now() < end; await pause(5)) {
-      const main = document.querySelector<HTMLButtonElement>('.controls .primary');
-      const text = main?.textContent ?? '';
-      if (['New match', 'Next game'].includes(text)) return null;
-      if (main?.getAttribute('aria-disabled') === 'false') {
-        if (text === 'Confirm' || text === 'Pass') confirmed++;
-        main.click();
-        if (confirmed >= wanted) return null;
-        continue;
-      }
-      document.querySelector<HTMLButtonElement>('[data-source]')?.click();
-      await pause(0);
-      document.querySelector<HTMLButtonElement>('[data-target]')?.click();
-    }
-    return 'The game did not end';
-  }, turns);
-  expect(problem).toBeNull();
-}
 
 const turnList = (page: Page) => page.locator('.turns button');
 

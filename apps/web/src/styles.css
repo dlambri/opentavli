@@ -16,8 +16,10 @@
   --field: #d9c096;
   --odd: #8f7345;
   --even: #6b7a3f;
+  --point-edge: #745c33;
   --white: #fbf5e6;
-  --white-mark: #a98f5f;
+  --white-mark: #9c8355;
+  --white-edge: #6d6252;
   --black: #2a211b;
   --black-mark: #d8bf92;
   --highlight: #0b4f8a;
@@ -37,8 +39,10 @@
   --field: #e6eef0;
   --odd: #7fa9bd;
   --even: #c9b48a;
+  --point-edge: #5a7b8f;
   --white: #ffffff;
   --white-mark: #7f97a5;
+  --white-edge: #3f4f59;
   --black: #12283a;
   --black-mark: #9fc6dc;
   --highlight: #8a2f00;
@@ -51,8 +55,10 @@
   --field: #ffffff;
   --odd: #b8b8b8;
   --even: #dedede;
+  --point-edge: #595959;
   --white: #ffffff;
   --white-mark: #000000;
+  --white-edge: #000000;
   --black: #000000;
   --black-mark: #ffffff;
   --highlight: #0037c4;
@@ -65,6 +71,22 @@ body {
   color: var(--text);
 }
 
+.skip {
+  position: absolute;
+  z-index: 2;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+}
+
+.skip:not(:focus) {
+  transform: translateY(-200%);
+}
+
+/* It gets the focus only so that keyboards and screen readers go on from here. */
+main:focus {
+  outline: none;
+}
+
 header,
 main {
   box-sizing: border-box;
@@ -75,9 +97,10 @@ main {
 
 header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.25rem 0.75rem;
 }
 
 h1 {
@@ -120,19 +143,17 @@ header nav {
   display: flex;
   flex: 1;
   justify-content: end;
-  gap: 1rem;
-  min-width: 0;
+  gap: 0.75rem;
 }
 
 /* A long name is cut off, so that the header stays one line high above the board. */
-header nav a {
+header nav .own {
+  flex: 1 0 auto;
+  width: 3.5rem;
   overflow: hidden;
+  text-align: end;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-header nav a:first-child {
-  flex: none;
 }
 
 /* Easy to hit with a finger. */
@@ -885,6 +906,10 @@ progress {
 .field {
   fill: var(--field);
 }
+.point {
+  stroke: var(--point-edge);
+  stroke-width: 1.5;
+}
 .point.odd {
   fill: var(--odd);
 }
@@ -925,14 +950,16 @@ progress {
 }
 
 .checker circle:first-child {
-  stroke: #6d6252;
   stroke-width: 2;
 }
 .checker.player-0 circle:first-child {
   fill: var(--white);
+  stroke: var(--white-edge);
 }
+/* The light edge shows a black checker on the dark bar. */
 .checker.player-1 circle:first-child {
   fill: var(--black);
+  stroke: var(--black-mark);
 }
 .checker.player-0 .mark {
   fill: none;
@@ -964,14 +991,13 @@ progress {
   stroke: var(--black);
 }
 
-.slab {
-  stroke: #6d6252;
-}
 .tray.player-0 .slab {
   fill: var(--white);
+  stroke: var(--white-edge);
 }
 .tray.player-1 .slab {
   fill: var(--black);
+  stroke: var(--black-mark);
 }
 .drawing .tray-count {
   fill: #1d1710;
@@ -981,6 +1007,10 @@ progress {
   fill: none;
   stroke: var(--highlight);
   pointer-events: none;
+}
+.highlight.halo {
+  stroke: var(--frame-text);
+  stroke-width: 6;
 }
 .highlight.source {
   stroke-width: 2;
