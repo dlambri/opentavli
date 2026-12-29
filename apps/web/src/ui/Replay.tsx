@@ -1,10 +1,4 @@
-import {
-  ANALYSIS_SETTINGS,
-  EVALUATORS,
-  summarise,
-  type TurnAnalysis,
-  type Verdict,
-} from '@opentavli/engine';
+import { ANALYSIS_SETTINGS, summarise, type TurnAnalysis, type Verdict } from '@opentavli/engine';
 import {
   encode,
   formatTurn,
@@ -13,8 +7,10 @@ import {
   type Player,
   type Turn,
 } from '@opentavli/rules';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import { describeEnding, describePlayer, describeTurn } from '../game/describe.ts';
+import { askEngine } from '../engine/client.ts';
+import { describeEnding, describeTurn } from '../game/describe.ts';
 import { diceUsage } from '../game/moves.ts';
 import type { ReplayedGame } from '../game/replay.ts';
 import { useMessages, variantName, type Messages, type TextKey } from '../i18n.ts';
@@ -23,6 +19,7 @@ import { useSettings } from '../settings.ts';
 import { Board } from './Board.tsx';
 import { Dice } from './Dice.tsx';
 import { Link } from './Link.tsx';
+import { FlipButton, PositionText } from './PositionText.tsx';
 import { formatPoints, formatSignedPoints } from './texts.ts';
 import { useAnalysis, type GameAnalysis } from './useAnalysis.ts';
 
@@ -212,20 +209,9 @@ export function Replay({ games, names, viewer, children }: Props) {
           }}
         />
         <TurnList turns={game.turns} current={at.turn} analysis={analysis} onGo={go} />
-        <details>
-          <summary>{t.positionText}</summary>
-          <PositionText state={game.turns[at.turn]?.before ?? game.end.state} />
-        </details>
+        <PositionText state={game.turns[at.turn]?.before ?? game.end.state} />
         <div className="buttons">
-          <button
-            type="button"
-            aria-pressed={flipped}
-            onClick={() => {
-              useSettings.setState({ flipped: !flipped });
-            }}
-          >
-            {t.flipBoard}
-          </button>
+          <FlipButton />
         </div>
         {shared && (
           <p>
@@ -241,16 +227,6 @@ export function Replay({ games, names, viewer, children }: Props) {
 
 const scoreBefore = (games: readonly ReplayedGame[], index: number): readonly [number, number] =>
   games[index - 1]?.end.match?.scores ?? [0, 0];
-
-function PositionText({ state }: { state: GameState }) {
-  const t = useMessages();
-  return (
-    <>
-      <p>{describePlayer(t, state, 0)}</p>
-      <p>{describePlayer(t, state, 1)}</p>
-    </>
-  );
-}
 
 function TurnList(props: {
   turns: readonly PlayedTurn[];
@@ -436,9 +412,14 @@ function Summary(props: {
 
 export function AnalysisNote({ variant }: { variant: GameState['variant'] }) {
   const t = useMessages();
+  const { data: engine } = useQuery({
+    queryKey: ['engine', 'name', variant],
+    queryFn: () => askEngine('name', { variant }),
+    retry: false,
+  });
   return (
     <p className="note">
-      {t.analysisNote} {t.analysisSettings(EVALUATORS[variant].id, ANALYSIS_SETTINGS.candidates)}
+      {t.analysisNote} {engine && t.analysisSettings(engine, ANALYSIS_SETTINGS.candidates)}
     </p>
   );
 }

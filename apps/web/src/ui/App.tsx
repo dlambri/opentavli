@@ -1,6 +1,6 @@
 import { APP_NAME, SOURCE_URL } from '@opentavli/protocol';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { use, useEffect, useState } from 'react';
+import { lazy, Suspense, use, useEffect, useState } from 'react';
 import { useGame } from '../game/store.ts';
 import { catalogs, LocaleContext, useMessages } from '../i18n.ts';
 import { errorCode } from '../online/api.ts';
@@ -29,6 +29,20 @@ import { TournamentPage } from './TournamentPage.tsx';
 import { TournamentsPage } from './TournamentsPage.tsx';
 import { VerifyPage } from './VerifyPage.tsx';
 
+// Most visits need none of these, so they load on first use.
+const EditorPage = lazy(() =>
+  import('./EditorPage.tsx').then((module) => ({ default: module.EditorPage })),
+);
+const LearnPage = lazy(() =>
+  import('./LearnPage.tsx').then((module) => ({ default: module.LearnPage })),
+);
+const LessonPage = lazy(() =>
+  import('./LearnPage.tsx').then((module) => ({ default: module.LessonPage })),
+);
+const PuzzlesPage = lazy(() =>
+  import('./PuzzlesPage.tsx').then((module) => ({ default: module.PuzzlesPage })),
+);
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -55,6 +69,14 @@ function Page() {
       return <LocalReplayPage />;
     case 'position':
       return <PositionPage />;
+    case 'editor':
+      return <EditorPage />;
+    case 'learn':
+      return <LearnPage />;
+    case 'lesson':
+      return <LessonPage key={route.variant} variant={route.variant} />;
+    case 'puzzles':
+      return <PuzzlesPage />;
     case 'verify':
       return <VerifyPage key={route.id} id={route.id} />;
     case 'watch':
@@ -117,6 +139,8 @@ function Community() {
   return (
     <>
       <nav className="community links" aria-label={t.community}>
+        <Link to="/learn">{t.learn}</Link>
+        <Link to="/puzzles">{t.puzzles}</Link>
         <Link to="/watch">{t.watch}</Link>
         <Link to="/tournaments">{t.tournaments}</Link>
         <Link to="/leaderboard">{t.leaderboard}</Link>
@@ -135,7 +159,15 @@ function Community() {
   );
 }
 
-const BOARD_PAGES: readonly string[] = ['match', 'matchReplay', 'replay', 'position'];
+const BOARD_PAGES: readonly string[] = [
+  'match',
+  'matchReplay',
+  'replay',
+  'position',
+  'editor',
+  'lesson',
+  'puzzles',
+];
 
 export function App() {
   const { locale, theme, boardTheme, reduceMotion } = useSettings();
@@ -168,7 +200,9 @@ export function App() {
         </header>
         <Community />
         <main>
-          <Page />
+          <Suspense fallback={<p role="status">{catalogs[locale].loading}</p>}>
+            <Page />
+          </Suspense>
         </main>
         <footer>
           <a href={SOURCE_URL}>{catalogs[locale].sourceCode}</a>

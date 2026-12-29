@@ -1,4 +1,5 @@
 import {
+  applyTurn,
   decode,
   encode,
   result,
@@ -9,17 +10,15 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { askEngine } from '../engine/client.ts';
-import { describePlayer } from '../game/describe.ts';
-import { useMessages, variantName } from '../i18n.ts';
-import { positionPath, replaceAddress, useHash } from '../router.ts';
-import { useSettings } from '../settings.ts';
-import { Board } from './Board.tsx';
+import { useMessages } from '../i18n.ts';
+import { editorPath, navigate, positionPath, replaceAddress, useHash } from '../router.ts';
 import { CopyLink } from './CopyLink.tsx';
+import { Link } from './Link.tsx';
 import { Message } from './Message.tsx';
+import { FlipButton, PositionText } from './PositionText.tsx';
 import { AnalysisNote, TurnOptions } from './Replay.tsx';
 import { formatSignedPoints } from './texts.ts';
-
-const nothing = () => undefined;
+import { TurnBoard } from './TurnBoard.tsx';
 
 /** Reads `position` or `position/63`. */
 function parseAddress(hash: string): { state: GameState; dice: Roll | null } | null {
@@ -34,7 +33,7 @@ function parseAddress(hash: string): { state: GameState; dice: Roll | null } | n
   }
 }
 
-/** One position from a link, with an estimate or the best turns for a roll. */
+/** An analysis board: an estimate for a position, the best turns for a roll, and playing on. */
 export function PositionPage() {
   const t = useMessages();
   const hash = useHash();
@@ -45,14 +44,14 @@ export function PositionPage() {
 
 function Position({ state, dice }: { state: GameState; dice: Roll | null }) {
   const t = useMessages();
-  const { flipped } = useSettings();
   const over = result(state) !== null;
   const position = encode(state);
-  const [chosen, setChosen] = useState<{ roll: string; steps: Turn } | null>(null);
+  /** The turn on the board, for one roll only. */
+  const [chosen, setChosen] = useState<{ roll: string; steps: Turn }>({ roll: '', steps: [] });
   /** The two choices of dice, before both are made. */
   const [half, setHalf] = useState<readonly [number, number]>(dice ?? [0, 0]);
   const roll = dice?.join('') ?? '';
-  const shown = chosen?.roll === roll ? chosen.steps : null;
+  const steps = chosen.roll === roll ? chosen.steps : [];
 
   const best = useQuery({
     queryKey: ['engine', 'best', position, roll],
@@ -74,40 +73,35 @@ function Position({ state, dice }: { state: GameState; dice: Roll | null }) {
     replaceAddress(positionPath(position, first && second ? [first, second] : undefined));
   };
 
+  const status = () => {
+    if (over) return t.gameIsOver;
+    if (error) return t.analysisFailed;
+    if (isFetching) return t.loading;
+    if (dice) {
+      const passes = best.data?.[0]?.steps.length === 0;
+      return `${t.rolled(state.turn, dice[0], dice[1])} ${passes ? t.noMove : t.showTurn}`;
+    }
+    return value.data !== undefined && t.positionValue(state.turn, formatSignedPoints(value.data));
+  };
+
   return (
-    <div className="match">
-      <section className="scoreboard">
-        <h2>
-          {variantName(t, state.variant)}
-          <small>{t.position}</small>
-        </h2>
-      </section>
-      <Board
-        state={state}
-        dice={over ? null : dice}
-        partial={shown ?? []}
-        lastTurn={null}
-        viewer={(state.turn === 1) === flipped ? 0 : 1}
-        locked
-        onMove={nothing}
-        onUndo={nothing}
-        onPrimary={nothing}
-      />
-      <section className="controls">
-        {over ? (
-          <p>{t.gameIsOver}</p>
-        ) : (
+    <TurnBoard
+      title={t.position}
+      state={state}
+      dice={over ? null : dice}
+      steps={steps}
+      onSteps={(changed) => {
+        setChosen({ roll, steps: changed });
+      }}
+      locked={false}
+      confirmLabel={t.playOn}
+      onConfirm={() => {
+        if (dice) navigate(positionPath(encode(applyTurn(state, dice, steps))));
+      }}
+      status={<p>{status()}</p>}
+      actions={
+        !over && (
           <>
-            <p role="status">
-              {error
-                ? t.analysisFailed
-                : isFetching
-                  ? t.loading
-                  : dice
-                    ? `${t.rolled(state.turn, dice[0], dice[1])} ${best.data?.[0]?.steps.length === 0 ? t.noMove : t.showTurn}`
-                    : value.data !== undefined &&
-                      t.positionValue(state.turn, formatSignedPoints(value.data))}
-            </p>
             <div className="filters">
               {([0, 1] as const).map((index) => (
                 <label key={index}>
@@ -132,35 +126,25 @@ function Position({ state, dice }: { state: GameState; dice: Roll | null }) {
               <TurnOptions
                 before={state}
                 options={best.data}
-                shown={shown}
-                onShow={(steps) => {
-                  setChosen({ roll, steps });
+                shown={steps}
+                onShow={(shown) => {
+                  setChosen({ roll, steps: shown });
                 }}
               />
             )}
           </>
-        )}
-      </section>
-      <section className="extras">
-        {!over && <AnalysisNote variant={state.variant} />}
-        <CopyLink path={positionPath(position, dice ?? undefined)} />
-        <details>
-          <summary>{t.positionText}</summary>
-          <p>{describePlayer(t, state, 0)}</p>
-          <p>{describePlayer(t, state, 1)}</p>
-        </details>
-        <div className="buttons">
-          <button
-            type="button"
-            aria-pressed={flipped}
-            onClick={() => {
-              useSettings.setState({ flipped: !flipped });
-            }}
-          >
-            {t.flipBoard}
-          </button>
-        </div>
-      </section>
-    </div>
+        )
+      }
+    >
+      {!over && <AnalysisNote variant={state.variant} />}
+      <CopyLink path={positionPath(position, dice ?? undefined)} />
+      <PositionText state={state} />
+      <div className="buttons">
+        <FlipButton />
+      </div>
+      <p>
+        <Link to={editorPath(position)}>{t.editPosition}</Link>
+      </p>
+    </TurnBoard>
   );
 }

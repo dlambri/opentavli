@@ -36,6 +36,8 @@ interface Props {
   onMove: (steps: Turn) => void;
   onUndo: () => void;
   onPrimary: () => void;
+  /** Set in the editor, where every place can be chosen and nothing is moved. */
+  onEdit?: (place: Place) => void;
 }
 
 const NOWHERE: Destinations = new Map();
@@ -98,6 +100,10 @@ export function Board(props: Props) {
   };
 
   const activate = (target: Place) => {
+    if (props.onEdit) {
+      props.onEdit(target);
+      return;
+    }
     const steps = targets.has(target)
       ? reachable.get(toPoint(variant, viewer, turn, target))
       : undefined;
@@ -213,7 +219,7 @@ export function Board(props: Props) {
     <div>
       <div
         ref={container}
-        className="board"
+        className={props.onEdit ? 'board editing' : 'board'}
         role="group"
         aria-label={t.board}
         aria-describedby={helpId}
@@ -270,7 +276,7 @@ export function Board(props: Props) {
         })}
       </div>
       <p id={helpId} className="visually-hidden">
-        {t.boardHelp} {t.boardNumbers}
+        {props.onEdit ? t.editorBoardHelp : t.boardHelp} {t.boardNumbers}
       </p>
     </div>
   );

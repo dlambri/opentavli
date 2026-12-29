@@ -1,3 +1,4 @@
+import { VARIANTS, type Variant } from '@opentavli/rules';
 import { useSyncExternalStore } from 'react';
 
 const listeners = new Set<() => void>();
@@ -39,6 +40,9 @@ const PAGES = {
   '/account': 'account',
   '/replay': 'replay',
   '/position': 'position',
+  '/editor': 'editor',
+  '/learn': 'learn',
+  '/puzzles': 'puzzles',
   '/watch': 'watch',
   '/leaderboard': 'leaderboard',
   '/tournaments': 'tournaments',
@@ -49,7 +53,8 @@ const PAGES = {
 export type Route =
   | { page: (typeof PAGES)[keyof typeof PAGES] | 'notFound' }
   | { page: 'match' | 'verify' | 'matchReplay' | 'tournament'; id: string }
-  | { page: 'player'; name: string };
+  | { page: 'player'; name: string }
+  | { page: 'lesson'; variant: Variant };
 
 const isPage = (path: string): path is keyof typeof PAGES => Object.hasOwn(PAGES, path);
 
@@ -57,6 +62,8 @@ export function parseRoute(path: string): Route {
   if (isPage(path)) return { page: PAGES[path] };
   const [, name] = /^\/player\/([0-9A-Za-z_-]+)\/?$/.exec(path) ?? [];
   if (name !== undefined) return { page: 'player', name };
+  const lesson = VARIANTS.find((variant) => path === lessonPath(variant));
+  if (lesson) return { page: 'lesson', variant: lesson };
   const [, tournament] = /^\/tournament\/([0-9A-Za-z]{12})\/?$/.exec(path) ?? [];
   if (tournament !== undefined) return { page: 'tournament', id: tournament };
   const [, id, part] = /^\/match\/([0-9A-Za-z]{12})(\/verify|\/replay)?\/?$/.exec(path) ?? [];
@@ -71,6 +78,9 @@ export const replayPath = (id: string): string => `/match/${id}/replay`;
 /** The position is behind `#`, because it has dots like a file name. */
 export const positionPath = (position: string, dice?: readonly number[]): string =>
   `/position#${position}${dice ? `/${dice.join('')}` : ''}`;
+export const editorPath = (position: string): string => `/editor#${position}`;
+export const lessonPath = (variant: Variant): string => `/learn/${variant}`;
+export const puzzlePath = (id: string): string => `/puzzles#${id}`;
 export const verifyPath = (id: string): string => `/match/${id}/verify`;
 
 export function useRoute(): Route {

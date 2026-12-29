@@ -6,13 +6,14 @@ import {
   type Turn,
 } from '@opentavli/rules';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { describePlayer, describeStatus } from '../game/describe.ts';
+import { describeStatus } from '../game/describe.ts';
 import { diceUsage } from '../game/moves.ts';
 import { useMessages, variantName } from '../i18n.ts';
 import { useSettings } from '../settings.ts';
 import { playSound } from '../sound.ts';
 import { Board } from './Board.tsx';
 import { Dice, type DieView } from './Dice.tsx';
+import { FlipButton, PositionText } from './PositionText.tsx';
 
 interface Props {
   /** Keep the functions the same between renders, because timers depend on them. */
@@ -230,21 +231,9 @@ export function Table(props: Props) {
             </ol>
           )}
         </details>
-        <details>
-          <summary>{t.positionText}</summary>
-          <p>{describePlayer(t, state, 0)}</p>
-          <p>{describePlayer(t, state, 1)}</p>
-        </details>
+        <PositionText state={state} />
         <div className="buttons">
-          <button
-            type="button"
-            aria-pressed={flipped}
-            onClick={() => {
-              useSettings.setState({ flipped: !flipped });
-            }}
-          >
-            {t.flipBoard}
-          </button>
+          <FlipButton />
           {props.buttons}
         </div>
         {props.children}

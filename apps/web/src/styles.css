@@ -639,6 +639,18 @@ blockquote {
   flex: 1 1 100%;
 }
 
+.controls h3 {
+  margin: 0;
+}
+
+.controls h3:focus-visible {
+  outline: none;
+}
+
+.controls [role='status']:empty {
+  display: none;
+}
+
 .controls .primary {
   flex: 1;
 }
@@ -752,6 +764,10 @@ blockquote {
   min-width: 0;
 }
 
+.extras > fieldset {
+  margin-block: 0.75rem;
+}
+
 .field,
 .copy {
   display: grid;
@@ -844,6 +860,9 @@ progress {
   -webkit-tap-highlight-color: transparent;
 }
 
+.editing .place {
+  cursor: pointer;
+}
 .place[data-source] {
   cursor: grab;
   touch-action: pinch-zoom;
