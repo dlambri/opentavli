@@ -1,6 +1,6 @@
 import { applyTurn, decode, encode, legalTurns, parseTurn, VARIANTS } from '@opentavli/rules';
 import { describe, expect, it } from 'vitest';
-import { DIFFICULTIES, loadPuzzles, nextPuzzle, type Puzzle } from './puzzles.ts';
+import { DIFFICULTIES, loadPuzzles, nextPuzzle, puzzleOfDay, type Puzzle } from './puzzles.ts';
 
 const puzzles = await loadPuzzles();
 
@@ -74,4 +74,14 @@ describe('nextPuzzle', () => {
   it('repeats puzzles when all have an answer', () => {
     expect(next(any, ['a', 'b', 'c', 'd'], 'a')).toBe('b');
   });
+});
+
+it('has another puzzle every day, and begins again after the last', async () => {
+  const puzzles = await loadPuzzles();
+  const day = 24 * 60 * 60 * 1000;
+  const start = Date.UTC(2027, 0, 1);
+  const ids = puzzles.map((_, i) => puzzleOfDay(puzzles, start + i * day)?.id);
+  expect(new Set(ids).size).toBe(puzzles.length);
+  expect(puzzleOfDay(puzzles, start + day - 1)?.id).toBe(ids[0]);
+  expect(puzzleOfDay(puzzles, start + puzzles.length * day)?.id).toBe(ids[0]);
 });

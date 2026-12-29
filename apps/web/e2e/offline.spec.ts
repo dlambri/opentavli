@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { newGuest, playAgainstBot, startBotMatch } from './play.ts';
+import { expect, type Page } from '@playwright/test';
+import { newGuest, playAgainstBot, startBotMatch, test } from './play.ts';
 
 /** Opens the app and waits until the browser has its own copy. */
 async function install(page: Page): Promise<void> {

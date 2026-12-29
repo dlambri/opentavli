@@ -67,7 +67,7 @@ export const de: PrivacyTexts = {
   store: [
     'Ein pausiertes Match oder eines ohne Zeitlimit wird nach 90 Tagen ohne Spiel gelöscht oder endet ohne Ergebnis.',
     'Die Kontodaten brauchen wir für den Dienst, den du nutzen willst. Protokolle, Meldungen und der Vergleich mit der Engine dienen unserem Interesse an einer sicheren und fairen Seite. Benachrichtigungen brauchen deine Einwilligung, die du jederzeit zurücknehmen kannst.',
-    'Alle können deinen Namen, den Tag deiner Anmeldung, deine Wertungen und deine beendeten Matches sehen. Bei Matches aus der Lobby und aus Turnieren kann man zuschauen, während sie gespielt werden. Deine E-Mail-Adresse wird nie gezeigt.',
+    'Alle können deinen Namen, den Tag deiner Anmeldung, deine Wertungen und deine beendeten Matches sehen. Bei Matches aus der Lobby und aus Turnieren kann man zuschauen, während sie gespielt werden. Deine E-Mail-Adresse können nur die Personen sehen, die diese Seite verwalten.',
   ],
   age: (years) => `Du musst mindestens ${years} Jahre alt sein, um ein Konto zu erstellen.`,
   othersTitle: 'Wer sonst noch Daten bekommt',

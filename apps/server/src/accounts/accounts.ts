@@ -110,6 +110,7 @@ export class Accounts {
     const [user] = await this.#db.select().from(users).where(eq(users.email, email));
     const right = await verifyPassword(password, user?.passwordHash ?? null);
     if (!user || !right) throw new AppError('wrongLogin');
+    if (user.disabledAt) throw new AppError('disabled');
     if (!user.verifiedAt) {
       this.#send(await this.#confirmMail(this.#db, user, locale));
       throw new AppError('confirmEmail');
@@ -121,7 +122,7 @@ export class Accounts {
     const [user] = await this.#db
       .select()
       .from(users)
-      .where(and(eq(users.email, email), isNotNull(users.verifiedAt)));
+      .where(and(eq(users.email, email), isNotNull(users.verifiedAt), isNull(users.disabledAt)));
     if (!user) return;
     const token = await this.#createToken(this.#db, user.id, 'reset', RESET_MS);
     this.#send(writeMail('reset', locale, user, this.#link('/reset', token)));
@@ -147,6 +148,30 @@ export class Accounts {
     return id;
   }
 
+  /** Ends all sessions, notifications and links of an account. */
+  async signOutEverywhere(tx: Transaction, userId: string): Promise<void> {
+    await tx.delete(sessions).where(eq(sessions.userId, userId));
+    await tx.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
+    await tx.delete(emailTokens).where(eq(emailTokens.userId, userId));
+  }
+
+  /** Makes the password useless and sends a link for a new one. */
+  async forceReset(
+    user: { id: string; name: string; email: string },
+    locale: Locale,
+    note: (tx: Transaction) => PromiseLike<unknown>,
+  ): Promise<void> {
+    // The hash of a secret that nobody has ever seen.
+    const passwordHash = await hashPassword(createToken());
+    const token = await this.#db.transaction(async (tx) => {
+      await tx.update(users).set({ passwordHash }).where(eq(users.id, user.id));
+      await this.signOutEverywhere(tx, user.id);
+      await note(tx);
+      return this.#createToken(tx, user.id, 'reset', RESET_MS);
+    });
+    this.#send(writeMail('reset', locale, user, this.#link('/reset', token)));
+  }
+
   async checkPassword(userId: string, password: string): Promise<void> {
     const [user] = await this.#db.select().from(users).where(eq(users.id, userId));
     const right = await verifyPassword(password, user?.passwordHash ?? null);
@@ -167,7 +192,7 @@ export class Accounts {
    * Deletes everything about the account. Its opponents keep their matches, without its name. A
    * suspension continues for the email address, of which only a hash stays until it ends.
    */
-  async delete(userId: string): Promise<void> {
+  async delete(userId: string, note?: (tx: Transaction) => PromiseLike<unknown>): Promise<void> {
     await this.#db.transaction(async (tx) => {
       // Taking a seat needs this row too, so no match can begin before the account is gone.
       const [user] = await tx.select().from(users).where(eq(users.id, userId)).for('update');
@@ -185,6 +210,7 @@ export class Accounts {
           .onConflictDoUpdate({ target: suspendedEmails.emailHash, set: { until } });
       }
       await tx.delete(users).where(eq(users.id, userId));
+      await note?.(tx);
     });
   }
 

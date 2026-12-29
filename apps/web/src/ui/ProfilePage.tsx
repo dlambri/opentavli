@@ -76,7 +76,7 @@ export function ProfilePage({ name }: { name: string }) {
       </table>
       <Ratings profile={data} />
       <MatchHistory name={data.name} />
-      {account?.moderator && <ModeratePlayer name={data.name} />}
+      {(account?.moderator || account?.admin) && <ModeratePlayer name={data.name} />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, newGuest, primary } from './play.ts';
+import { expect, type Page } from '@playwright/test';
+import { expectAccessible, newGuest, primary, test } from './play.ts';
 
 const status = (page: Page) => page.getByRole('status');
 
@@ -8,7 +8,7 @@ async function startOnline(
   visitor: Page,
   options: (string | RegExp)[],
 ): Promise<string> {
-  await host.goto('/');
+  await host.goto('/new');
   await host.getByLabel('Online, by sending a link').check();
   for (const option of options) await host.getByLabel(option, { exact: true }).check();
   await host.getByRole('button', { name: 'Create link' }).click();
@@ -130,7 +130,7 @@ test('explains invitations that cannot be used', async ({ browser }) => {
   await third.goto('/match/000000000000');
   await expect(third.getByRole('alert')).toHaveText('There is no match at this address.');
 
-  await third.goto('/');
+  await third.goto('/new');
   await third.getByLabel('Online, by sending a link').check();
   await expectAccessible(third);
   await third.getByRole('button', { name: 'Create link' }).click();

@@ -49,3 +49,8 @@ export function nextPuzzle(
   );
   return ahead.find(({ id }) => !answered.has(id) && id !== current) ?? ahead[0] ?? null;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Another one every day, by the time of Greenwich. After the last comes the first. */
+export const puzzleOfDay = (puzzles: readonly Puzzle[], now: number): Puzzle | undefined =>
+  puzzles[Math.floor(now / DAY_MS) % puzzles.length];

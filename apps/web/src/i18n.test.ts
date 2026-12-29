@@ -60,8 +60,21 @@ const SAME: Partial<Record<Locale, readonly (keyof Messages)[]>> = {
     'score',
     'equity',
     'long',
+    'admin',
   ],
-  ro: ['portes', 'plakoto', 'fevga', 'tavli', 'chat', 'hash', 'rapid', 'server', 'startTime'],
+  ro: [
+    'portes',
+    'plakoto',
+    'fevga',
+    'tavli',
+    'chat',
+    'hash',
+    'rapid',
+    'server',
+    'startTime',
+    'roleAdmin',
+    'roleModerator',
+  ],
 };
 
 const translations = LOCALES.filter((locale) => locale !== 'en');

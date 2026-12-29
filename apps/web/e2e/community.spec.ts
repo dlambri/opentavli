@@ -1,7 +1,7 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { newName, signUp } from './members.ts';
-import { expectAccessible, newGuest, primary } from './play.ts';
+import { expectAccessible, newGuest, primary, test } from './play.ts';
 
 async function member(browser: Browser, start: string, settings: object = {}) {
   const page = await newGuest(browser, settings);
@@ -12,7 +12,7 @@ async function member(browser: Browser, start: string, settings: object = {}) {
 
 /** Opens a match in the lobby, which everyone can watch, and lets someone join it. */
 async function startPublic(host: Page, visitor: Page): Promise<string> {
-  await host.goto('/');
+  await host.goto('/new');
   await host.getByLabel('Online, open to everyone in the lobby').check();
   await host.getByLabel('Portes', { exact: true }).check();
   await host.getByRole('button', { name: 'Open match' }).click();

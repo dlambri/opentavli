@@ -66,7 +66,7 @@ export const ro: PrivacyTexts = {
   store: [
     'Un meci în pauză sau fără limită de timp este șters ori se termină fără rezultat după 90 de zile fără joc.',
     'Avem nevoie de datele contului pentru a oferi serviciul pe care îl ceri. Jurnalele, raportările și compararea cu motorul de joc servesc interesului nostru pentru un site sigur și corect. Notificările au nevoie de acordul tău, pe care îl poți retrage oricând.',
-    'Toată lumea poate vedea numele tău, ziua în care te-ai înscris, ratingurile și meciurile tale terminate. Meciurile din lobby și din turnee pot fi urmărite în timp ce se joacă. Adresa ta de e-mail nu este afișată niciodată.',
+    'Toată lumea poate vedea numele tău, ziua în care te-ai înscris, ratingurile și meciurile tale terminate. Meciurile din lobby și din turnee pot fi urmărite în timp ce se joacă. Adresa ta de e-mail o pot vedea numai administratorii acestui site.',
   ],
   age: (years) => `Trebuie să ai cel puțin ${years} ani pentru a crea un cont.`,
   othersTitle: 'Cine mai primește date',

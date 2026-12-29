@@ -267,3 +267,30 @@ Known limitations:
 - The backups are on the same computer as the database.
 - No forum, blog or teams. They need people who moderate them.
 - French has not been checked by a native speaker either.
+
+## Phase 11
+
+The owner asked for administrators with a page for them, and for a start page like the one of Lichess.
+
+- The role of administrator, given and taken away only on the command line of the server.
+- The page "Administration", for administrators only: settings of the site, accounts and the server.
+- Settings that apply at once: new accounts, new online matches, play without an account, free text in
+  chats, tournaments, an announcement on every page, and the operator in the privacy notice.
+- Accounts: search by name or email address, appoint moderators, disable and enable, reset the password by
+  a link, and delete.
+- Restarting the server, after which matches go on.
+- Every change is in the log that moderators see. Deleting and restarting need the password again.
+- The privacy notice now says that administrators can see email addresses.
+- A new start page with three columns on wide screens: tournaments and the best players, quick pairing with
+  one press, and buttons for the other ways to play. Below are open matches, matches being played and the
+  puzzle of the day. The form with all choices moved to `/new`.
+- A fourth board, walnut, after the owner's own tavli4y: red and brown points, dark trays, and checkers with
+  shine and shadow.
+- Starting a match on this device puts aside the one that is being played, instead of dropping it.
+- Tests: the server refuses everyone else on every route; each setting and action with a real database;
+  the page in a browser, also with a phone's width; a restart of the production image in Docker.
+
+Known limitations:
+
+- An announcement is shown in the language in which it was written.
+- There is no second factor for administrators.

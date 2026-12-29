@@ -10,6 +10,7 @@ import type {
   RatingCategory,
   Report,
   Signal,
+  SiteSettings,
 } from '@opentavli/protocol';
 import type { MatchFormat, RuleConfig } from '@opentavli/rules';
 import { sql } from 'drizzle-orm';
@@ -53,8 +54,12 @@ export const users = pgTable(
     createdAt: time('created_at').notNull().defaultNow(),
     /** Null until the email address is confirmed. Such an account cannot be used. */
     verifiedAt: time('verified_at'),
-    /** Set only from the command line of the server. */
+    /** Set by an administrator, or from the command line of the server. */
     moderator: boolean('moderator').notNull().default(false),
+    /** Set only from the command line of the server. */
+    admin: boolean('admin').notNull().default(false),
+    /** Set by an administrator. Nobody can use such an account. */
+    disabledAt: time('disabled_at'),
     /** Until then the account cannot write in chats. */
     mutedUntil: time('muted_until'),
     /** Until then the account cannot play, chat or report. */
@@ -331,7 +336,13 @@ export const reports = pgTable(
   ],
 );
 
-/** What moderators did. Rows are only ever added. */
+/** One row with what administrators have changed. See `Settings`. */
+export const siteSettings = pgTable('site_settings', {
+  id: smallint('id').primaryKey(),
+  value: jsonb('value').$type<Partial<SiteSettings>>().notNull(),
+});
+
+/** What moderators and administrators did. Rows are only ever added. */
 export const auditLog = pgTable(
   'audit_log',
   {

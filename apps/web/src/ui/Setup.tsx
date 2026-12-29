@@ -10,11 +10,10 @@ import {
   type Variant,
 } from '@opentavli/rules';
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
-import { useGame } from '../game/store.ts';
+import { useState } from 'react';
 import { useMessages, variantName } from '../i18n.ts';
 import { createMatch, errorCode } from '../online/api.ts';
-import { matchPath, navigate } from '../router.ts';
+import { matchPath, navigate, WAYS, type Way } from '../router.ts';
 import { useAccount } from './account.ts';
 import { Link } from './Link.tsx';
 import { Field } from './SignInPages.tsx';
@@ -25,18 +24,18 @@ const TARGETS: readonly MatchTarget[] = [3, 5, 7];
 
 interface Props {
   onStart: (f: MatchFormat, config: RuleConfig, bot?: Level) => void;
+  /** How to play, until the person chooses something else. */
+  way?: Way;
   /** Invites this player instead of asking who plays. When empty, it asks for the name. */
   invitee?: string;
 }
 
-export function Setup({ onStart, invitee }: Props) {
+export function Setup({ onStart, way = 'device', invitee }: Props) {
   const t = useMessages();
   const isNamed = !!invitee;
   const [kind, setKind] = useState<'tavli' | Variant>('tavli');
   const [length, setLength] = useState<MatchTarget | 1>(DEFAULT_MATCH_TARGET);
-  const [where, setWhere] = useState<'bot' | 'device' | 'player' | 'link' | 'lobby'>(
-    invitee === undefined ? 'device' : 'player',
-  );
+  const [where, setWhere] = useState<Way>(invitee === undefined ? way : 'player');
   const [level, setLevel] = useState<Level>(3);
   const [name, setName] = useState(invitee ?? '');
   const online = where !== 'bot' && where !== 'device';
@@ -45,12 +44,6 @@ export function Setup({ onStart, invitee }: Props) {
   const [clock, setClock] = useState<ClockPreset>('rapid');
   const rated = online && wantsRated && !!account && clock !== 'unlimited';
   const [config, setConfig] = useState<RuleConfig>(DEFAULT_CONFIG);
-
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    // The button that had the focus went away with the match.
-    if (useGame.getState().hasLeft) heading.current?.focus();
-  }, []);
 
   const format = (): MatchFormat => {
     if (kind === 'tavli') {
@@ -99,13 +92,12 @@ export function Setup({ onStart, invitee }: Props) {
         }
       }}
     >
-      {invitee === undefined && <p>{t.tagline}</p>}
-      <h2 ref={heading} tabIndex={-1}>
+      <h2>
         {isNamed ? t.inviteThis(invitee) : invitee === undefined ? t.newMatch : t.invitePlayer}
       </h2>
       <fieldset hidden={isNamed}>
         <legend>{t.where}</legend>
-        {(['bot', 'device', 'player', 'link', 'lobby'] as const).map((option) => (
+        {WAYS.map((option) => (
           <label className="check" key={option}>
             <input
               type="radio"

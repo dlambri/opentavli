@@ -1,4 +1,6 @@
 import {
+  adminAccountsSchema,
+  adminStateSchema,
   auditSchema,
   caseSchema,
   connectionsSchema,
@@ -11,7 +13,6 @@ import {
   matchInfoSchema,
   matchRecordSchema,
   meSchema,
-  operatorSchema,
   ownMatchesSchema,
   playerListSchema,
   profileSchema,
@@ -19,10 +20,13 @@ import {
   ratingHistorySchema,
   relationSchema,
   reportsSchema,
+  siteSchema,
   tournamentPageSchema,
   tournamentsSchema,
   transcriptSchema,
   type Account,
+  type AdminAccounts,
+  type AdminState,
   type Audit,
   type Case,
   type Connections,
@@ -38,7 +42,6 @@ import {
   type MatchInfo,
   type MatchRecord,
   type OpenMatch,
-  type Operator,
   type OwnMatches,
   type Pairing,
   type PlayerList,
@@ -51,6 +54,8 @@ import {
   type Sanction,
   type SignIn,
   type SignUp,
+  type Site,
+  type SiteSettings,
   type Subscribe,
   type Tournament,
   type TournamentPage,
@@ -180,8 +185,8 @@ export const subscribe = (body: Subscribe) =>
 export const unsubscribe = (endpoint: string) =>
   request(nothingSchema, '/notifications/unsubscribe', post({ endpoint }));
 
-export const getOperator = async (): Promise<Operator | null> =>
-  (await request(operatorSchema, '/operator', {})).operator;
+/** What administrators have set, as far as everyone may know it. */
+export const getSite = (): Promise<Site> => request(siteSchema, '/site', {});
 
 export const getLeaderboard = (category: RatingCategory): Promise<Leaderboard> =>
   request(leaderboardSchema, `/leaderboards/${category}`, {});
@@ -220,3 +225,20 @@ export const getCase = (name: string): Promise<Case> =>
   request(caseSchema, `/moderation${player(name)}`, {});
 export const setSanction = (name: string, sanction: Sanction): Promise<Case> =>
   request(caseSchema, `/moderation${player(name)}/sanction`, post(sanction));
+
+// Administration
+
+export const getAdminState = (): Promise<AdminState> => request(adminStateSchema, '/admin', {});
+export const getAdminAccounts = (search: string, page: number): Promise<AdminAccounts> =>
+  // Not in the address, because the search can be an email address, and addresses are logged.
+  request(adminAccountsSchema, '/admin/accounts/search', post({ search, page }));
+export const setSiteSettings = (settings: SiteSettings) =>
+  request(nothingSchema, '/admin/settings', post(settings));
+export const switchAccount = (name: string, what: 'moderator' | 'disabled', on: boolean) =>
+  request(nothingSchema, `/admin/accounts/${name}/${what}`, post({ on }));
+export const resetPasswordOf = (name: string, locale: Locale) =>
+  request(nothingSchema, `/admin/accounts/${name}/reset-password`, post({ locale }));
+export const deleteAccountOf = (name: string, password: string) =>
+  request(nothingSchema, `/admin/accounts/${name}/delete`, post({ password }));
+export const restartServer = (password: string) =>
+  request(nothingSchema, '/admin/restart', post({ password }));

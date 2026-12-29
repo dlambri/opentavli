@@ -41,6 +41,8 @@ export interface Connection {
 
 export interface LiveMatchOptions {
   store: MatchStore;
+  /** Whether players may write their own words. */
+  chatText: () => boolean;
   /** How long each step of the seed exchange may take. */
   seedTimeoutMs: number;
   /** Reports a failure that no caller is waiting for. */
@@ -505,6 +507,7 @@ export class LiveMatch {
       status === 'paused' ||
       (status === 'finished' && now - (endedAt?.getTime() ?? 0) < CHAT_AFTER_MS);
     if (!open || chat.length >= MAX_CHAT_MESSAGES) return 'closed';
+    if ('text' in message.content && !this.#options.chatText()) return 'textOff';
     const recent = this.#chatTimes[slot].filter((at) => now - at < CHAT_WINDOW_MS);
     if (recent.length >= CHAT_BURST) return 'tooFast';
     this.#chatTimes[slot] = [...recent, now];

@@ -27,6 +27,8 @@ interface Options {
   metrics: Metrics;
   /** Fails if no account has this name. */
   findPlayerId: (name: string) => Promise<string>;
+  /** Whether new matches may begin. */
+  mayBegin: () => boolean;
   /** Requests per minute and address that create or join matches. */
   joinsPerMinute: number;
   /** Messages per second and connection, on average. */
@@ -49,7 +51,13 @@ const MAX_BUFFERED_BYTES = 1_000_000;
 /** Returns a function that counts the open WebSockets. */
 export function registerMatchRoutes(app: FastifyInstance, options: Options): () => number {
   const { service, lobby, sessions, findPlayerId, joinsPerMinute, socketsPerAddress } = options;
-  const limited = { config: { rateLimit: { max: joinsPerMinute, timeWindow: 60_000 } } };
+  /** For requests that begin a match. */
+  const limited = {
+    config: { rateLimit: { max: joinsPerMinute, timeWindow: 60_000 } },
+    preHandler: (_request: unknown, _reply: unknown, done: (error?: Error) => void) => {
+      done(options.mayBegin() ? undefined : new AppError('off'));
+    },
+  };
   const idOf = (request: MatchRequest): string => {
     const id = matchIdSchema.safeParse(request.params.id);
     if (!id.success) throw new AppError('notFound');

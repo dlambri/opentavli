@@ -19,6 +19,7 @@ import type { MatchStore } from './match-store.ts';
 
 export interface MatchServiceOptions {
   store: MatchStore;
+  chatText: () => boolean;
   lobby: LobbyStore;
   clockFor: (preset: ClockPreset, format: MatchFormat) => ClockSettings;
   seedTimeoutMs: number;
@@ -344,6 +345,7 @@ export class MatchService {
     if (invitationExpired(stored)) stored.status = 'cancelled';
     const match = new LiveMatch(stored, {
       store,
+      chatText: this.#options.chatText,
       seedTimeoutMs,
       onError,
       onAbandon: () => {

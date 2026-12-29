@@ -18,6 +18,7 @@ import { AppError } from '../errors.ts';
 import type { MatchService } from '../matches/match-service.ts';
 import { active } from '../moderation/moderation.ts';
 import { hashToken, type Sessions } from '../sessions.ts';
+import type { Settings } from '../admin/settings.ts';
 import type { Accounts } from './accounts.ts';
 import type { Profiles } from './profiles.ts';
 
@@ -26,6 +27,7 @@ interface Options {
   profiles: Profiles;
   sessions: Sessions;
   service: MatchService;
+  settings: Settings;
   /** Requests per minute and address with a password or a link from an email. */
   attemptsPerMinute: number;
   /** Requests per hour and address that send an email. */
@@ -70,12 +72,13 @@ export function registerAccountRoutes(app: FastifyInstance, options: Options): v
     void reply.header('cache-control', 'no-store');
     const { user } = await sessions.find(request, reply);
     if (!user) return { account: null };
-    const { name, email, moderator, mutedUntil, suspendedUntil } = user;
+    const { name, email, moderator, admin, mutedUntil, suspendedUntil } = user;
     return {
       account: {
         name,
         email,
         moderator,
+        admin,
         mutedUntil: active(mutedUntil),
         suspendedUntil: active(suspendedUntil),
       },
@@ -84,6 +87,7 @@ export function registerAccountRoutes(app: FastifyInstance, options: Options): v
 
   app.post('/api/account/sign-up', mailing, async (request, reply) => {
     const body = signUpSchema.parse(request.body);
+    if (!options.settings.current.signUps) throw new AppError('off');
     await limitMails(request);
     await accounts.signUp(body);
     return done(reply);

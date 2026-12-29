@@ -1,6 +1,6 @@
 import { LOCALES } from '@opentavli/protocol';
-import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, newGuest } from './play.ts';
+import { expect, type Page } from '@playwright/test';
+import { expectAccessible, newGuest, test } from './play.ts';
 
 // The text spacing test adds a style, which the content policy of the finished build forbids.
 test.use({ bypassCSP: true });
@@ -8,6 +8,7 @@ test.use({ bypassCSP: true });
 /** Every kind of page that needs no other person. The pages of matches have their own tests. */
 const PAGES = {
   '/': 'OpenTavli',
+  '/new': 'New match – OpenTavli',
   '/lobby': 'Lobby – OpenTavli',
   '/learn': 'Learn – OpenTavli',
   '/learn/plakoto': 'Lesson: Plakoto – OpenTavli',
@@ -73,7 +74,7 @@ test('going to a page moves the focus there', async ({ browser }) => {
   await open(page, '/');
   const main = page.getByRole('main');
   await expect(main).not.toBeFocused();
-  await page.getByRole('link', { name: 'Tournaments' }).press('Enter');
+  await page.getByRole('link', { name: 'Tournaments', exact: true }).press('Enter');
   await expect(page).toHaveTitle(PAGES['/tournaments']);
   await expect(main).toBeFocused();
   await expect(main).toHaveAccessibleName('Tournaments');

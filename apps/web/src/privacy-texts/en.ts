@@ -67,7 +67,7 @@ export const en: PrivacyTexts = {
   store: [
     'A paused match, or one without a time limit, is deleted or ends without a result after 90 days without play.',
     'We need the account data to provide the service you ask for. Logs, reports and the comparison with the engine serve our interest in a site that is safe and fair. Notifications need your consent, and you can take it back at any time.',
-    'Everyone can see your name, the day you joined, your ratings and your finished matches. Matches from the lobby and from tournaments can be watched while they are played. Your email address is never shown.',
+    'Everyone can see your name, the day you joined, your ratings and your finished matches. Matches from the lobby and from tournaments can be watched while they are played. Of all users, only the administrators of this site can see your email address.',
   ],
   age: (years) => `You must be at least ${years} years old to create an account.`,
   othersTitle: 'Who else gets data',

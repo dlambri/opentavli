@@ -32,6 +32,7 @@ function contrast(a: string, b: string): number {
 const olive = colorsOf(':root');
 const boards = {
   olive,
+  walnut: new Map([...olive, ...colorsOf(":root[data-board='walnut']")]),
   aegean: new Map([...olive, ...colorsOf(":root[data-board='aegean']")]),
   contrast: new Map([...olive, ...colorsOf(":root[data-board='contrast']")]),
 };
@@ -67,4 +68,16 @@ describe.each(Object.entries(boards))('the %s board', (_name, colors) => {
   it('has readable numbers', () => {
     expect(between('frame-text', 'frame')).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+it('keeps the shine of the walnut board readable', () => {
+  const color = (name: string): string => boards.walnut.get(name) ?? '';
+  expect(contrast(color('white'), color('black-light'))).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(color('white-mark'), color('white-light'))).toBeGreaterThanOrEqual(3);
+  expect(contrast(color('black-mark'), color('black-light'))).toBeGreaterThanOrEqual(3);
+  expect(contrast(color('frame-text'), color('frame-light'))).toBeGreaterThanOrEqual(4.5);
+  // The trays are dark, and the light edges show the checkers in them.
+  expect(contrast(color('frame-text'), color('tray'))).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(color('black-mark'), color('tray'))).toBeGreaterThanOrEqual(3);
+  expect(contrast(color('frame-light'), color('black-mark'))).toBeGreaterThanOrEqual(3);
 });

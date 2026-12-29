@@ -27,6 +27,12 @@ To make an account a moderator, who sees reports and can mute or suspend account
 pnpm --filter @opentavli/server moderator <name>
 ```
 
+To make an account an administrator, who can also change settings and accounts and restart the app:
+
+```sh
+pnpm --filter @opentavli/server admin <name>
+```
+
 Add `off` to take it away again. It uses the same `DATABASE_URL` as the server.
 
 Run `pnpm check` for lint, types and unit tests, `pnpm test:integration` for

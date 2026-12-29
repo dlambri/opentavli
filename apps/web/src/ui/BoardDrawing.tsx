@@ -1,6 +1,7 @@
 import { opponentPoint, type GameState, type Player } from '@opentavli/rules';
 import type { ReactNode } from 'react';
 import { other } from '../game/describe.ts';
+import { useSettings } from '../settings.ts';
 import {
   BAR_WIDTH,
   centerX,
@@ -41,11 +42,17 @@ const POINTS = Array.from({ length: 24 }, (_, i) => i + 1);
 const MIDDLE = HEIGHT / 2;
 const POINT_LENGTH = 236;
 
+/** The board of walnut has more than its own colors: shine, shadows and other shapes. */
+const useIsWalnut = (): boolean => useSettings(({ boardTheme }) => boardTheme === 'walnut');
+
 /** White checkers have a ring and Black ones a dot, so they never differ by color alone. */
 function Checker({ x, y, player, pinned }: { x: number; y: number } & CheckerLook) {
+  const isWalnut = useIsWalnut();
   return (
     <g transform={`translate(${x} ${y})`} className={`checker player-${player}`}>
-      <circle r={RADIUS - 1} />
+      {isWalnut && <circle cx={2} cy={3} r={RADIUS - 1} className="shadow" />}
+      <circle r={RADIUS - 1} className="body" />
+      {isWalnut && player === 1 && <circle r={RADIUS * 0.6} className="ring" />}
       <circle r={player === 0 ? RADIUS * 0.6 : RADIUS * 0.22} className="mark" />
       {pinned && <path d="M-9 -9 9 9M9 -9-9 9" className="pin" />}
     </g>
@@ -146,11 +153,31 @@ function Highlight({ place, kind }: { place: Place; kind: 'source' | 'target' | 
   );
 }
 
+/** The colors run from the light at the top left to the shade. */
+function Shine() {
+  return (
+    <defs>
+      <linearGradient id="shine-frame" x2="1" y2="1">
+        <stop className="frame-light" />
+        <stop offset="1" className="frame-shade" />
+      </linearGradient>
+      {([0, 1] as const).map((player) => (
+        <radialGradient key={player} id={`shine-${player}`} cx=".35" cy=".3" r=".7">
+          <stop className={`light-${player}`} />
+          <stop offset="1" className={`shade-${player}`} />
+        </radialGradient>
+      ))}
+    </defs>
+  );
+}
+
 export function BoardDrawing(props: Props) {
   const { state, viewer, homeLabel, sources, targets, lastMove, selected, drag } = props;
   const { variant, turn } = state;
+  const isWalnut = useIsWalnut();
   return (
     <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true" className="drawing">
+      {isWalnut && <Shine />}
       <rect width={WIDTH} height={HEIGHT} rx={10} className="frame" />
       <rect y={EDGE - 4} width={300} height={HEIGHT - 2 * EDGE + 8} className="field" />
       <rect
@@ -166,8 +193,18 @@ export function BoardDrawing(props: Props) {
         width={TRAY_WIDTH - 8}
         height={HEIGHT - 2 * EDGE + 8}
         rx={4}
-        className="field"
+        className="field tray-ground"
       />
+      {isWalnut && (
+        <path
+          d={`M10 1.5H${WIDTH - 10}a8.5 8.5 0 0 1 8.5 8.5V${HEIGHT - 10}a8.5 8.5 0 0 1-8.5 8.5H10a8.5 8.5 0 0 1-8.5-8.5V10A8.5 8.5 0 0 1 10 1.5ZM${centerX('bar')} 3V${HEIGHT - 3}`}
+          className="rim"
+        />
+      )}
+      {isWalnut &&
+        [150, 450 + BAR_WIDTH].map((x) => (
+          <path key={x} d={`M${x} ${MIDDLE - 16}l16 16-16 16-16-16Z`} className="diamond" />
+        ))}
       {POINTS.map((place) => {
         const x = centerX(place);
         const half = COLUMN / 2 - 3;
@@ -175,7 +212,9 @@ export function BoardDrawing(props: Props) {
         const way = isTop(place) ? 1 : -1;
         const tip = base + way * POINT_LENGTH;
         const waist = base + way * POINT_LENGTH * 0.55;
-        const shape = `M${x - half} ${base}Q${x - half * 0.9} ${waist} ${x} ${tip}Q${x + half * 0.9} ${waist} ${x + half} ${base}Z`;
+        const curved = `M${x - half} ${base}Q${x - half * 0.9} ${waist} ${x} ${tip}Q${x + half * 0.9} ${waist} ${x + half} ${base}Z`;
+        const straight = `M${x - half} ${base}L${x} ${tip}L${x + half} ${base}Z`;
+        const shape = isWalnut ? straight : curved;
         return <path key={place} d={shape} className={place % 2 ? 'point odd' : 'point even'} />;
       })}
       {([0, 1] as const).map((player) => {

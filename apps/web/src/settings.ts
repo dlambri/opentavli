@@ -7,7 +7,7 @@ import { readStorage, writeStorage } from './storage.ts';
 const STORAGE_KEY = 'settings';
 
 export const THEMES = ['auto', 'light', 'dark'] as const;
-export const BOARD_THEMES = ['olive', 'aegean', 'contrast'] as const;
+export const BOARD_THEMES = ['olive', 'walnut', 'aegean', 'contrast'] as const;
 
 const settingsSchema = z.object({
   locale: z.enum(LOCALES),

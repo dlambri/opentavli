@@ -22,6 +22,7 @@ issue. The owner has to turn this on in the settings of the repository.
 | Stolen cookies          | HttpOnly, Secure, signed. A new password ends all sessions                           |
 | Overload                | Limits per address for requests, sockets, emails and new matches, and per seat       |
 | Moderators              | Checked on every request, and every decision is logged                               |
+| Administrators          | Checked on every request, appointed only on the server, and every change is logged   |
 | Notifications           | Sent only to the services of browser makers, encrypted, and never with an email      |
 | Reachable services      | PostgreSQL and Redis are only in a Docker network without internet                   |
 | Break-in to the server  | Container without root, without capabilities, with a read-only file system           |
@@ -43,7 +44,7 @@ issue. The owner has to turn this on in the settings of the repository.
 - **Someone who knows an email address can block signing in with it** for a while by using up the
   attempts. The alternative is to allow more guesses of the password. A new password by email still
   works.
-- **No second factor** for sign-in, also for moderators.
+- **No second factor** for sign-in, also for moderators and administrators.
 - **Many addresses at once** (a distributed attack) need a service in front of the server.
 - **Logs contain IP addresses.** The privacy notice says so and how long they are kept, so the
   server has to delete them in time. See [DEPLOYMENT.md](DEPLOYMENT.md).

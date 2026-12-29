@@ -10,6 +10,7 @@ const themeNames: Record<Settings['theme'], TextKey> = {
 };
 const boardNames: Record<Settings['boardTheme'], TextKey> = {
   olive: 'boardOlive',
+  walnut: 'boardWalnut',
   aegean: 'boardAegean',
   contrast: 'boardContrast',
 };

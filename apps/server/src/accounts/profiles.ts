@@ -161,6 +161,7 @@ export class Profiles {
         createdAt: users.createdAt,
         emailConfirmedAt: users.verifiedAt,
         moderator: users.moderator,
+        admin: users.admin,
         mutedUntil: users.mutedUntil,
         suspendedUntil: users.suspendedUntil,
       })

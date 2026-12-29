@@ -133,8 +133,8 @@ export class Moderation {
 
   async sanction(moderator: User, name: string, { type, days, note }: Sanction): Promise<Case> {
     const target = await findPlayer(this.#db, name);
-    // Only the person who runs the server can deal with moderators.
-    if (target.moderator) throw new AppError('notAllowed');
+    // Only administrators can deal with moderators, and only the command line with administrators.
+    if (target.moderator || target.admin) throw new AppError('notAllowed');
     const until =
       days === 0 ? null : new Date(days === null ? FOREVER : Date.now() + days * DAY_MS);
     await this.#db.transaction(async (tx) => {
@@ -154,14 +154,18 @@ export class Moderation {
     return this.case(name);
   }
 
-  /** Makes someone a moderator or not. Only the command line of the server calls it. */
-  async appoint(name: string, on: boolean): Promise<void> {
+  /** Gives someone a role or takes it away. Only the command line of the server calls it. */
+  async appoint(name: string, on: boolean, role: 'moderator' | 'admin' = 'moderator') {
     const { id } = await findPlayer(this.#db, name);
     await this.#db.transaction(async (tx) => {
-      await tx.update(users).set({ moderator: on }).where(eq(users.id, id));
+      await tx
+        .update(users)
+        .set({ [role]: on })
+        .where(eq(users.id, id));
       await log(tx, {
         moderatorId: null,
-        action: on ? 'appoint' : 'dismiss',
+        action:
+          role === 'admin' ? (on ? 'appointAdmin' : 'dismissAdmin') : on ? 'appoint' : 'dismiss',
         targetId: id,
         note: '',
       });
@@ -169,13 +173,13 @@ export class Moderation {
   }
 
   async case(name: string): Promise<Case> {
-    const { id, moderator, mutedUntil, suspendedUntil } = await findPlayer(this.#db, name);
+    const { id, moderator, admin, mutedUntil, suspendedUntil } = await findPlayer(this.#db, name);
     const [entries, signal] = await Promise.all([
       this.#entries(eq(auditLog.targetId, id), CASE_ENTRIES),
       signalOf(this.#db, id),
     ]);
     return {
-      moderator,
+      moderator: moderator || admin,
       mutedUntil: active(mutedUntil),
       suspendedUntil: active(suspendedUntil),
       signal,
@@ -221,8 +225,9 @@ export const active = (until: Date | null): string | null =>
 interface NewEntry {
   moderatorId: string | null;
   action: AuditAction;
-  targetId: string;
+  /** Null when it is not about an account. */
+  targetId: string | null;
   until?: Date | null;
   note: string;
 }
-const log = (tx: Transaction, entry: NewEntry) => tx.insert(auditLog).values(entry);
+export const log = (tx: Transaction, entry: NewEntry) => tx.insert(auditLog).values(entry);

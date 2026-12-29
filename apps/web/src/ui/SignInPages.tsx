@@ -12,8 +12,9 @@ import {
 } from '../online/api.ts';
 import { navigate, previousPath } from '../router.ts';
 import { useSettings } from '../settings.ts';
-import { useAccountChanged } from './account.ts';
+import { useAccountChanged, useSite } from './account.ts';
 import { Link } from './Link.tsx';
+import { Message } from './Message.tsx';
 import { describeError } from './texts.ts';
 
 interface FieldProps {
@@ -26,9 +27,10 @@ interface FieldProps {
   minLength?: number;
   maxLength?: number;
   pattern?: string;
+  optional?: boolean;
 }
 
-export function Field({ label, hint, onChange, type = 'text', ...input }: FieldProps) {
+export function Field({ label, hint, onChange, type = 'text', optional, ...input }: FieldProps) {
   const hintId = useId();
   return (
     <label>
@@ -36,7 +38,7 @@ export function Field({ label, hint, onChange, type = 'text', ...input }: FieldP
       <input
         {...input}
         type={type}
-        required
+        required={!optional}
         autoCapitalize="none"
         spellCheck={false}
         aria-describedby={hint === undefined ? undefined : hintId}
@@ -170,7 +172,9 @@ export function SignUpPage() {
   const [email, setEmail] = useState('');
   const [password, passwordField] = useNewPassword();
   const [sent, setSent] = useState(false);
+  const { data: site } = useSite();
   if (sent) return <CheckMail text={t.confirmSent(email)} />;
+  if (site?.signUps === false) return <Message text={t.signUpsClosed} />;
   return (
     <FormPage
       title={t.signUp}

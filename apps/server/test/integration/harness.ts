@@ -35,7 +35,7 @@ const config = loadConfig(process.env);
  * Each test file counts its requests in a Redis database of its own. Otherwise the rate limits of
  * one file, or of a running development server, would stop another.
  */
-type RedisIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+type RedisIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export function redisUrl(index: RedisIndex): string {
   const url = new URL(config.REDIS_URL);
@@ -55,13 +55,13 @@ export async function clearRedis(index: RedisIndex): Promise<void> {
 
 export const FAST_CLOCK: ClockSettings = { bankMs: 60_000, delayMs: 5000, pauseMs: 0 };
 
-export async function until<T>(what: string, check: () => T | Promise<T>, ms = 5000) {
+export async function until<T>(what: string, check: () => T | Promise<T>, ms = 5000, everyMs = 5) {
   const end = Date.now() + ms;
   for (;;) {
     const value = await check();
     if (value) return value as NonNullable<T>;
     if (Date.now() > end) throw new Error(`Timed out waiting until ${what}`);
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await new Promise((resolve) => setTimeout(resolve, everyMs));
   }
 }
 
@@ -136,7 +136,9 @@ export async function startServer(
     await pool.query('SELECT 1');
     return redis.status === 'ready';
   });
-  await until('the server is ready', async () => (await fetch(`${url}/api/health/ready`)).ok);
+  // Not often, because the questions count for the limit of requests, too.
+  const isReady = async () => (await fetch(`${url}/api/health/ready`)).ok;
+  await until('the server is ready', isReady, 8000, 200);
   return {
     app,
     pool,

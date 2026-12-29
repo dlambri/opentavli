@@ -6,10 +6,11 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync, fork } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { hashPassword } from '../apps/server/src/accounts/passwords.ts';
 import { ORIGIN } from '../apps/server/tools/load/report.ts';
 import { DEFAULT_CONFIG } from '../packages/rules/src/index.ts';
 
@@ -144,6 +145,41 @@ async function guest(): Promise<() => Promise<unknown>> {
   };
 }
 
+/** An administrator restarts the server. Docker has to start it again. */
+async function restart(): Promise<void> {
+  const password = secret();
+  const email = 'admin@example.org';
+  const hash = await hashPassword(password);
+  compose(
+    ...['exec', '-T', 'postgres', 'psql', '-U', 'tavli', '-d', 'tavli', '-c'],
+    `INSERT INTO users (id, name, email, password_hash, verified_at, admin)
+     VALUES ('${randomUUID()}', 'Admin', '${email}', '${hash}', now(), true)`,
+  );
+  const post = (path: string, body: object, cookie = '') =>
+    fetch(url + path, {
+      method: 'POST',
+      headers: { origin, cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const signedIn = await post('/api/account/sign-in', { email, password, locale: 'en' });
+  assert.equal(signedIn.status, 200, await signedIn.clone().text());
+  const cookie = signedIn.headers.getSetCookie()[0]?.split(';')[0] ?? '';
+  const startedAt = async (): Promise<string | null> => {
+    const response = await fetch(`${url}/api/admin`, { headers: { cookie } }).catch(() => null);
+    if (!response?.ok) return null;
+    return ((await response.json()) as { startedAt: string }).startedAt;
+  };
+  const before = await startedAt();
+  assert.ok(before);
+  assert.equal((await post('/api/admin/restart', { password }, cookie)).status, 200);
+  for (let i = 0; i < 60; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const now = await startedAt();
+    if (now !== null && now !== before) return;
+  }
+  assert.fail('The server did not come back');
+}
+
 try {
   step('Building and starting');
   compose('up', '-d', '--build', '--wait');
@@ -152,6 +188,10 @@ try {
   const look = await guest();
   await play(25);
   assert.ok(count("matches WHERE status = 'finished'") > 0, 'No match was played to the end');
+
+  step('Restarting from the admin page');
+  await restart();
+  await play(3);
 
   step('Backing up');
   const seen = await look();

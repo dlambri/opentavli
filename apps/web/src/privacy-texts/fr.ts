@@ -67,7 +67,7 @@ export const fr: PrivacyTexts = {
   store: [
     'Un match en pause, ou sans limite de temps, est supprimé ou se termine sans résultat après 90 jours sans jeu.',
     'Nous avons besoin des données du compte pour fournir le service que vous demandez. Les journaux, les signalements et la comparaison avec le moteur servent notre intérêt à offrir un site sûr et équitable. Les notifications demandent votre accord, que vous pouvez retirer à tout moment.',
-    'Tout le monde peut voir votre nom, le jour de votre inscription, vos classements et vos matchs terminés. On peut regarder les matchs du salon et des tournois pendant qu’ils se jouent. Votre adresse e-mail n’est jamais affichée.',
+    'Tout le monde peut voir votre nom, le jour de votre inscription, vos classements et vos matchs terminés. On peut regarder les matchs du salon et des tournois pendant qu’ils se jouent. Seules les personnes qui administrent ce site peuvent voir votre adresse e-mail.',
   ],
   age: (years) => `Vous devez avoir au moins ${years} ans pour créer un compte.`,
   othersTitle: 'Qui d’autre reçoit des données',

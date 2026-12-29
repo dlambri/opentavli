@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node --watch src/main.ts",
     "start": "node src/main.ts",
+    "admin": "node src/tools/admin.ts",
     "moderator": "node src/tools/moderator.ts",
     "typecheck": "tsc",
     "test": "vitest run --root ../.. apps/server",

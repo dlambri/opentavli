@@ -52,7 +52,7 @@ for (const [name, english] of [
 test('plays a full game with the keyboard only', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Phones are played by touch');
   test.setTimeout(120_000);
-  await page.goto('/');
+  await page.goto('/new');
   await page.getByLabel('Tavli: Portes, Plakoto and Fevga in turn').focus();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
@@ -211,6 +211,18 @@ test('remembers settings', async ({ page }) => {
   await expect(html).toHaveAttribute('data-board', 'contrast');
 });
 
+test('draws the walnut board with its shine', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('dialog').getByLabel('Board').selectOption('Walnut');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await startMatch(page, []);
+  const checker = page.locator('.checker.player-0 .body').first();
+  await expect(checker).toHaveCSS('fill', /shine-0/);
+  await expect(page.locator('.board .diamond')).toHaveCount(2);
+  await expect(page.locator('.checker .shadow')).toHaveCount(30);
+});
+
 for (const theme of ['light', 'dark']) {
   for (const locale of ['en', 'el']) {
     test(`has no accessibility errors or overflow (${theme}, ${locale})`, async ({ page }) => {
@@ -230,7 +242,7 @@ for (const theme of ['light', 'dark']) {
         );
         expect(overflow).toBe(0);
       };
-      await page.goto('/');
+      await page.goto('/new');
       await page.locator('summary').click();
       await check();
       await page.locator('.setup .primary').click();

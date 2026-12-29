@@ -1,17 +1,18 @@
 import { MIN_AGE } from '@opentavli/protocol';
-import { useQuery } from '@tanstack/react-query';
 import { use } from 'react';
 import { LocaleContext, useMessages } from '../i18n.ts';
-import { errorCode, getOperator } from '../online/api.ts';
+import { errorCode } from '../online/api.ts';
 import { DATA, loadPrivacy, PRIVACY_DATE } from '../privacy.ts';
+import { useSite } from './account.ts';
 import { describeError, formatDate } from './texts.ts';
 
 /** Who runs the site. The server knows it, so that it is not in the source code. */
 function OperatorAddress() {
   const t = useMessages();
-  const { data, error } = useQuery({ queryKey: ['operator'], queryFn: getOperator });
+  const { data: site, error } = useSite();
   if (error) return <p role="alert">{describeError(t, errorCode(error))}</p>;
-  if (data === undefined) return <p>{t.loading}</p>;
+  if (site === undefined) return <p>{t.loading}</p>;
+  const data = site.operator;
   if (data === null) return <p>{t.noOperator}</p>;
   return (
     <address>

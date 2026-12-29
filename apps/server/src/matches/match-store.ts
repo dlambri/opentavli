@@ -430,6 +430,7 @@ export class MatchStore {
           userId: matchPlayers.userId,
           mutedUntil: users.mutedUntil,
           suspendedUntil: users.suspendedUntil,
+          disabledAt: users.disabledAt,
         })
         .from(matchPlayers)
         .leftJoin(users, eq(users.id, matchPlayers.userId))
@@ -440,7 +441,8 @@ export class MatchStore {
       if ('text' in message.content && userId === null) return 'signIn';
       const now = new Date();
       const silent = [own?.mutedUntil, own?.suspendedUntil].some((until) => until && until > now);
-      if (silent) return 'muted';
+      // The page of a disabled account can still be open.
+      if (silent || own?.disabledAt) return 'muted';
       if (userId && other?.userId && (await this.blocked(userId, tx)).includes(other.userId)) {
         return 'off';
       }

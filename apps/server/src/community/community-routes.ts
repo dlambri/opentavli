@@ -21,6 +21,7 @@ import {
 } from '@opentavli/protocol';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import type { Settings } from '../admin/settings.ts';
 import { AppError } from '../errors.ts';
 import type { Moderation } from '../moderation/moderation.ts';
 import type { Notifications } from '../notifications/notifications.ts';
@@ -34,6 +35,7 @@ interface Options {
   tournaments: Tournaments;
   moderation: Moderation;
   sessions: Sessions;
+  settings: Settings;
   /** Requests per minute and address that change something. */
   changesPerMinute: number;
   /** Reports per hour and address. */
@@ -46,7 +48,7 @@ type IdRequest = FastifyRequest<{ Params: { id: string } }>;
 const auditQuerySchema = z.object({ before: z.coerce.number().int().positive().optional() });
 
 export function registerCommunityRoutes(app: FastifyInstance, options: Options): void {
-  const { social, notifications, tournaments, moderation, sessions } = options;
+  const { social, notifications, tournaments, moderation, sessions, settings } = options;
   const limited = {
     config: { rateLimit: { max: options.changesPerMinute, timeWindow: 60_000 } },
   };
@@ -60,7 +62,7 @@ export function registerCommunityRoutes(app: FastifyInstance, options: Options):
   };
   const needModerator = async (request: FastifyRequest): Promise<User> => {
     const user = await sessions.needMember(request);
-    if (!user.moderator) throw new AppError('notAllowed');
+    if (!user.moderator && !user.admin) throw new AppError('notAllowed');
     return user;
   };
 
@@ -121,7 +123,9 @@ export function registerCommunityRoutes(app: FastifyInstance, options: Options):
   }));
   app.post('/api/tournaments', limited, async (request, reply): Promise<{ id: string }> => {
     const body = createTournamentSchema.parse(request.body);
-    const id = await tournaments.create(await sessions.needMember(request), body);
+    const user = await sessions.needMember(request);
+    if (!settings.current.tournaments && !user.moderator && !user.admin) throw new AppError('off');
+    const id = await tournaments.create(user, body);
     void reply.code(201);
     return { id };
   });

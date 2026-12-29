@@ -130,13 +130,14 @@ export class Social {
     return { following, blocked };
   }
 
-  /** All confirmed accounts, except suspended ones. */
+  /** All confirmed accounts, except suspended and disabled ones. */
   async players({ search, order, page }: PlayersQuery): Promise<PlayerList> {
     const byName = asc(sql`lower(${users.name})`);
     // `_` stands for any character in LIKE.
     const start = `${search.toLowerCase().replaceAll('_', '\\_')}%`;
     const listed = and(
       isNotNull(users.verifiedAt),
+      isNull(users.disabledAt),
       or(isNull(users.suspendedUntil), lte(users.suspendedUntil, new Date())),
       sql`lower(${users.name}) LIKE ${start}`,
     );
@@ -193,6 +194,7 @@ export class Social {
           eq(ratings.category, category),
           lte(ratings.deviation, PROVISIONAL_DEVIATION),
           gt(ratings.updatedAt, new Date(now.getTime() - ACTIVE_MS)),
+          isNull(users.disabledAt),
           or(isNull(users.suspendedUntil), lte(users.suspendedUntil, now)),
         ),
       )

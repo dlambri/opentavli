@@ -154,6 +154,10 @@ export const errorCodeSchema = z.enum([
   'hasTournament',
   /** The host of an invitation is not there now, so the match cannot begin. */
   'hostAway',
+  /** An administrator has switched this off for everyone. */
+  'off',
+  /** The password is right, but an administrator has disabled the account. */
+  'disabled',
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 export const errorSchema = z.object({ error: errorCodeSchema });
@@ -225,7 +229,7 @@ export const chatMessageSchema = z.object({
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 
 /** off: one of the two blocks the other. closed: the match ended a while ago. */
-export const chatRefusalSchema = z.enum(['signIn', 'muted', 'tooFast', 'off', 'closed']);
+export const chatRefusalSchema = z.enum(['signIn', 'muted', 'tooFast', 'off', 'textOff', 'closed']);
 export type ChatRefusal = z.infer<typeof chatRefusalSchema>;
 
 // Watching

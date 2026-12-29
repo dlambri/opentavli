@@ -31,6 +31,7 @@ function subscribe(listener: () => void): () => void {
 
 const PAGES = {
   '/': 'home',
+  '/new': 'new',
   '/lobby': 'lobby',
   '/invite': 'invite',
   '/games': 'games',
@@ -57,6 +58,7 @@ const PAGES = {
   '/tournaments': 'tournaments',
   '/players': 'players',
   '/moderation': 'moderation',
+  '/admin': 'admin',
 } as const;
 
 export type Route =
@@ -82,6 +84,10 @@ export function parseRoute(path: string): Route {
 
 export const matchPath = (id: string): string => `/match/${id}`;
 export const tournamentPath = (id: string): string => `/tournament/${id}`;
+/** The ways to play that the form for a new match can begin with. */
+export const WAYS = ['bot', 'device', 'player', 'link', 'lobby'] as const;
+export type Way = (typeof WAYS)[number];
+export const newMatchPath = (way: Way): string => `/new#${way}`;
 /** The page for inviting someone. */
 export const invitePath = (name: string): string => `/invite#${name}`;
 export const playerPath = (name: string): string => `/player/${name}`;

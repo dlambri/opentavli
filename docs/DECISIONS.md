@@ -242,3 +242,36 @@ incomplete:
   because everyone may copy the code. The rest of the notice describes opentavli.org.
 - **Accounts are for people from 15 years on**, as the owner decided. The form asks for a confirmation and
   no date of birth, so that we do not store one more thing about people.
+
+## Administration (Phase 11)
+
+- **Only the command line makes administrators.** Whoever takes over the account of one cannot appoint
+  more of them, and administrators cannot lock each other out. They can appoint moderators.
+- **Administrators can do what moderators can.** Moderators cannot act against administrators.
+- **Nobody sets the password of someone else.** A reset makes the old one useless, signs out all devices and
+  sends a link to the owner of the account.
+- **Disabling and deleting end the running matches** as a loss, so that opponents do not wait. Disabling can
+  be undone, but the lost matches stay lost.
+- **Signing in to a disabled account says so**, but only with the right password.
+- **The log keeps that an account was deleted, not whose it was**, because its name must go.
+- **Changed settings are logged by their names**, without the values, which can be an address.
+- **Secrets are not on the page**: keys, passwords and the addresses of the database stay in the environment.
+- **Switching off online play lets running matches end.** It is meant for the time before maintenance.
+- **The app cannot restart itself.** It stops, and Docker or Podman starts it again. The button is therefore
+  missing in development.
+- **Settings are read once at the start**, because one process owns them.
+
+## Start page (Phase 11)
+
+- **Only the arrangement follows Lichess**: three columns, tiles for quick pairing, buttons beside them. Code,
+  texts, colors and pictures are our own.
+- **A tile is a clock, and the game is chosen above.** Four games times five clocks would be too many tiles.
+- **Parts without content stay away**, so that a quiet site does not look broken.
+- **The puzzle of the day follows the date** and needs no server. Everyone gets the same one.
+
+## Walnut board (Phase 11)
+
+- **The look follows tavli4y.dlambrinos.workers.dev, at the owner's request.** The drawing code is our own.
+- **Two differences keep our rules for contrast.** Black checkers have a light edge, because a dark one is lost
+  on brown points, and a dot inside the ring, so that the players never differ by color alone.
+- **It is a choice in the settings.** Olive wood stays the first board.

@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { expectAccessible, newGuest } from './play.ts';
+import { expect } from '@playwright/test';
+import { expectAccessible, newGuest, test } from './play.ts';
 
 /** The name of the language, and the first question on the page with the rules. */
 const LANGUAGES = {

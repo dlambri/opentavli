@@ -44,6 +44,7 @@ export const accountSchema = z.object({
   name: z.string(),
   email: z.string(),
   moderator: z.boolean(),
+  admin: z.boolean(),
   suspendedUntil: z.iso.datetime().nullable(),
   mutedUntil: z.iso.datetime().nullable(),
 });

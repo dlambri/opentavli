@@ -1,8 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { LESSONS } from '../src/learn/lessons.ts';
 import { loadPuzzles } from '../src/learn/puzzles.ts';
 import { applyTurn, legalTurns, parseTurn, VARIANTS, type Turn } from '@opentavli/rules';
-import { expectAccessible, newGuest, primary } from './play.ts';
+import { expectAccessible, newGuest, primary, test } from './play.ts';
 
 /** Plays steps of White on a board seen from White. */
 async function play(page: Page, steps: Turn): Promise<void> {

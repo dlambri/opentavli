@@ -1,9 +1,16 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { newName, signUp } from './members.ts';
-import { expectAccessible, newGuest, playAgainstBot, primary, startBotMatch } from './play.ts';
+import {
+  expectAccessible,
+  newGuest,
+  playAgainstBot,
+  primary,
+  startBotMatch,
+  test,
+} from './play.ts';
 
 async function startPrivate(host: Page, visitor: Page, clock: RegExp): Promise<void> {
-  await host.goto('/');
+  await host.goto('/new');
   await host.getByLabel('Online, by sending a link').check();
   await host.getByLabel(clock).check();
   await host.getByRole('button', { name: 'Create link' }).click();

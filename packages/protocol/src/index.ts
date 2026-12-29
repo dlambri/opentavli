@@ -6,3 +6,4 @@ export * from './ratings.ts';
 export * from './online.ts';
 export * from './accounts.ts';
 export * from './community.ts';
+export * from './admin.ts';

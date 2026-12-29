@@ -28,6 +28,7 @@ import {
   describeAudit,
   describeEnd,
   describeError,
+  describeNote,
   describeReason,
   formatDateTime,
   formatPoints,
@@ -39,7 +40,7 @@ export function ModerationPage() {
   if (error) return <Message error={errorCode(error)} />;
   if (account === undefined) return <p role="status">{t.loading}</p>;
   if (account === null) return <Message error="signIn" />;
-  if (!account.moderator) return <Message error="notAllowed" />;
+  if (!account.moderator && !account.admin) return <Message error="notAllowed" />;
   return (
     <div className="page">
       <h2>{t.moderation}</h2>
@@ -192,7 +193,7 @@ function Entries({ entries }: { entries: readonly AuditEntry[] }) {
               </>
             )}
             {until && ` (${describeEnd(t, locale, until)})`}
-            {note && <small dir="auto">{note}</small>}
+            {note && <small dir="auto">{describeNote(t, action, note)}</small>}
             <small>
               {formatDateTime(locale, at)} · {t.byModerator(moderator ?? t.serverOwner)}
             </small>

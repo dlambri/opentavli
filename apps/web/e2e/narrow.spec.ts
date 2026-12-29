@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { expectAccessible, newGuest } from './play.ts';
+import { expect } from '@playwright/test';
+import { expectAccessible, newGuest, test } from './play.ts';
 
 /** The longest names, without a place to break, in a font wider than most. */
 const NAMES = ['WWWWWWWWWWWWWWWWWWWW', 'MMMMMMMMMMMMMMMMMMMM'] as const;

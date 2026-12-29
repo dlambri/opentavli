@@ -19,6 +19,7 @@ this file is the working summary. The product name lives in one constant, `APP_N
 | `pnpm test:deployment`                             | Build the production images, play, back up and restore                 |
 | `pnpm --filter @opentavli/server load`             | Load test, results in `docs/LOAD.md`                                   |
 | `pnpm --filter @opentavli/server moderator <name>` | Make an account a moderator (`off` at the end takes it away)           |
+| `pnpm --filter @opentavli/server admin <name>`     | Make an account an administrator (`off` at the end takes it away)      |
 | `pnpm licenses:write`                              | Regenerate `docs/THIRD_PARTY.md` after changing dependencies           |
 
 ## Architecture

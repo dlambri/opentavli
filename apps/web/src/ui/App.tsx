@@ -6,13 +6,13 @@ import { LocaleContext, messagesIn, shownLocale, useMessages } from '../i18n.ts'
 import { errorCode } from '../online/api.ts';
 import { refreshNotifications } from '../notifications.ts';
 import { setPageTitle } from '../page-title.ts';
-import { playerPath, useHash, useRoute } from '../router.ts';
+import { navigate, playerPath, useHash, useRoute, WAYS, type Way } from '../router.ts';
 import { useSettings } from '../settings.ts';
-import { useAccount } from './account.ts';
+import { useAccount, useSite } from './account.ts';
 import { AccountPage } from './AccountPage.tsx';
 import { CommunityPage } from './CommunityPage.tsx';
 import { GamesPage } from './GamesPage.tsx';
-import { InvitationBanner, OwnMatchList, SavedGames } from './OwnMatches.tsx';
+import { InvitationBanner } from './OwnMatches.tsx';
 import { BotMatch } from './BotMatch.tsx';
 import { ConfirmPage, ForgotPage, ResetPage, SignInPage, SignUpPage } from './SignInPages.tsx';
 import { Link } from './Link.tsx';
@@ -30,6 +30,7 @@ import { MatchPage } from './MatchPage.tsx';
 import { Message } from './Message.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
 import { Setup } from './Setup.tsx';
+import { StartPage } from './StartPage.tsx';
 import { describeEnd, titleOf } from './texts.ts';
 import { TournamentPage } from './TournamentPage.tsx';
 import { TournamentsPage } from './TournamentsPage.tsx';
@@ -39,6 +40,9 @@ import { VerifyPage } from './VerifyPage.tsx';
 // Most visits need none of these, so they load on first use.
 const EditorPage = lazy(() =>
   import('./EditorPage.tsx').then((module) => ({ default: module.EditorPage })),
+);
+const AdminPage = lazy(() =>
+  import('./AdminPage.tsx').then((module) => ({ default: module.AdminPage })),
 );
 const HistoryPage = lazy(() =>
   import('./HistoryPage.tsx').then((module) => ({ default: module.HistoryPage })),
@@ -87,8 +91,10 @@ function Page() {
   const t = useMessages();
   switch (route.page) {
     case 'home':
-      if (!game) return <Home />;
+      if (!game) return <StartPage />;
       return bot ? <BotMatch game={game} level={bot} /> : <LocalMatch game={game} />;
+    case 'new':
+      return <NewMatch key={hash} way={WAYS.find((way) => way === hash)} />;
     case 'invite':
       return <Invite key={hash} name={hash} />;
     case 'games':
@@ -137,6 +143,8 @@ function Page() {
       return <PlayersPage />;
     case 'moderation':
       return <ModerationPage />;
+    case 'admin':
+      return <AdminPage />;
     case 'lobby':
       return <LobbyPage />;
     case 'signIn':
@@ -158,23 +166,44 @@ function Page() {
   }
 }
 
-function Home() {
-  const { start } = useGame();
-  return (
-    <>
-      <div className="setup own">
-        <OwnMatchList />
-        <SavedGames />
-      </div>
-      <Setup onStart={start} />
-    </>
-  );
+/** The form for a new match, which can begin with a way to play from the address. */
+function NewMatch({ way }: { way: Way | undefined }) {
+  const start = useStart();
+  return start.failed ? <NotSaved /> : <Setup onStart={start.run} {...(way && { way })} />;
 }
 
 /** Inviting the player whose name is in the address. */
 function Invite({ name }: { name: string }) {
-  const { start } = useGame();
-  return <Setup onStart={start} invitee={name} />;
+  const start = useStart();
+  return start.failed ? <NotSaved /> : <Setup onStart={start.run} invitee={name} />;
+}
+
+/** Starts a match on this device. One that is still being played is put aside. */
+function useStart() {
+  const { start, saveForLater } = useGame();
+  const [failed, setFailed] = useState(false);
+  const run: typeof start = (...match) => {
+    if (!saveForLater()) {
+      setFailed(true);
+      return;
+    }
+    start(...match);
+    navigate('/');
+  };
+  return { run, failed };
+}
+
+/** The other match is still there, because the browser could not put it aside. */
+function NotSaved() {
+  const t = useMessages();
+  return (
+    <div className="page">
+      <p role="alert">{t.saveFailed}</p>
+      <p>
+        <Link to="/">{t.backToMatch}</Link>
+      </p>
+    </div>
+  );
 }
 
 function Navigation() {
@@ -223,7 +252,8 @@ function Community() {
         <Link to="/community">{t.community}</Link>
         <Link to="/players">{t.players}</Link>
         <Link to="/games">{t.myGames}</Link>
-        {account?.moderator && <Link to="/moderation">{t.moderation}</Link>}
+        {(account?.moderator || account?.admin) && <Link to="/moderation">{t.moderation}</Link>}
+        {account?.admin && <Link to="/admin">{t.admin}</Link>}
       </nav>
       {account?.suspendedUntil && (
         <p className="banner">
@@ -234,6 +264,17 @@ function Community() {
         <p className="banner">{t.accountMuted(describeEnd(t, locale, account.mutedUntil))}</p>
       )}
     </>
+  );
+}
+
+/** What administrators want everyone to know now. */
+function Announcement() {
+  const { data: site } = useSite();
+  if (!site?.announcement) return null;
+  return (
+    <p className="banner" dir="auto">
+      {site.announcement}
+    </p>
   );
 }
 
@@ -264,6 +305,7 @@ function Main() {
   });
   return (
     <main ref={main} id="content" tabIndex={-1} aria-label={title ?? t.newMatch}>
+      <Announcement />
       <InvitationBanner />
       <div aria-live="polite">{!online && <p className="banner">{t.noNetwork}</p>}</div>
       <Suspense fallback={<p role="status">{t.loading}</p>}>

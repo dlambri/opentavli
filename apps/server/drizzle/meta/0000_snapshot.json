@@ -41,9 +41,7 @@
         "guests_token_hash_unique": {
           "name": "guests_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
+          "columns": ["token_hash"]
         }
       },
       "policies": {},
@@ -91,12 +89,8 @@
           "name": "match_actions_match_id_matches_id_fk",
           "tableFrom": "match_actions",
           "tableTo": "matches",
-          "columnsFrom": [
-            "match_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["match_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -104,20 +98,14 @@
       "compositePrimaryKeys": {
         "match_actions_match_id_seq_pk": {
           "name": "match_actions_match_id_seq_pk",
-          "columns": [
-            "match_id",
-            "seq"
-          ]
+          "columns": ["match_id", "seq"]
         }
       },
       "uniqueConstraints": {
         "match_actions_key": {
           "name": "match_actions_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "match_id",
-            "key"
-          ]
+          "columns": ["match_id", "key"]
         }
       },
       "policies": {},
@@ -187,12 +175,8 @@
           "name": "match_players_match_id_matches_id_fk",
           "tableFrom": "match_players",
           "tableTo": "matches",
-          "columnsFrom": [
-            "match_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["match_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -200,12 +184,8 @@
           "name": "match_players_guest_id_guests_id_fk",
           "tableFrom": "match_players",
           "tableTo": "guests",
-          "columnsFrom": [
-            "guest_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["guest_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -213,20 +193,14 @@
       "compositePrimaryKeys": {
         "match_players_match_id_slot_pk": {
           "name": "match_players_match_id_slot_pk",
-          "columns": [
-            "match_id",
-            "slot"
-          ]
+          "columns": ["match_id", "slot"]
         }
       },
       "uniqueConstraints": {
         "match_players_once": {
           "name": "match_players_once",
           "nullsNotDistinct": false,
-          "columns": [
-            "match_id",
-            "guest_id"
-          ]
+          "columns": ["match_id", "guest_id"]
         }
       },
       "policies": {},
@@ -346,9 +320,7 @@
         "matches_rematch_of_unique": {
           "name": "matches_rematch_of_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "rematch_of"
-          ]
+          "columns": ["rematch_of"]
         }
       },
       "policies": {},

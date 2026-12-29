@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import {
   expectAccessible,
   newGuest,
@@ -7,6 +7,7 @@ import {
   primary,
   seedDice,
   startBotMatch,
+  test,
 } from './play.ts';
 
 test.beforeEach(({ page }) => {
@@ -73,7 +74,7 @@ test('goes through a match with the keyboard and shares a position', async ({ br
   await seedDice(page, 7);
   await page.goto('/replay');
   await expect(page.getByRole('alert')).toHaveText('There is no finished match to replay.');
-  await page.goto('/');
+  await page.goto('/new');
   await page.getByLabel('Plakoto', { exact: true }).check();
   await page.getByLabel('Single game').check();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -117,7 +118,7 @@ test('goes through a match with the keyboard and shares a position', async ({ br
 
 test('two guests replay their finished match, and others can too', async ({ browser }) => {
   const [host, guest] = [await newGuest(browser), await newGuest(browser)];
-  await host.goto('/');
+  await host.goto('/new');
   await host.getByLabel(/^Online, by sending/).check();
   await host.getByRole('button', { name: 'Create link' }).click();
   const link = await host.getByLabel('Link to the match').inputValue();

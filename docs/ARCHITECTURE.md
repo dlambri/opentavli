@@ -176,6 +176,9 @@ If a write fails, the copy in memory is dropped and the clients reconnect to a f
 - **Moderation** (`apps/server/src/moderation`). Each decision and its entry in the audit log are one
   transaction. The code never changes or deletes entries. Suspending also ends the matches of the
   account. The first moderator is appointed on the command line of the server.
+- **Administration** (`apps/server/src/admin`). `Settings` keeps one row of the database in memory, and
+  other parts ask it when they need a value. `Admin` changes accounts and writes to the same audit log.
+  A restart ends the process in order, and the container starts again.
 - **Engine-use signals.** After a rated match, a worker thread compares each real choice with the
   engine's. The sums of the latest 20 matches can create a report, and do nothing else.
 

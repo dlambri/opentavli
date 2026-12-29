@@ -27,7 +27,8 @@ starts. Then:
 
 1. Open the site and play a game against the computer.
 2. Create an account and open the link in the email.
-3. Make that account a moderator: `docker compose exec server node src/tools/moderator.ts <name>`
+3. Make that account an administrator: `docker compose exec server node src/tools/admin.ts <name>`.
+   The page "Administration" then appears in the menu.
 
 ## Behind another web server
 
@@ -97,8 +98,8 @@ Turn it on with `systemctl --user enable --now tavli-backup.timer` and
 
 ## Privacy
 
-The page `/privacy` shows `OPERATOR_NAME`, `OPERATOR_ADDRESS` and `OPERATOR_EMAIL` from the settings. Its
-texts (`apps/web/src/privacy-texts/`) are written for opentavli.org: a server in Switzerland, Cloudflare,
+The page `/privacy` shows who runs the site. An administrator enters it on the page `/admin`. Until then,
+`OPERATOR_NAME`, `OPERATOR_ADDRESS` and `OPERATOR_EMAIL` from the environment count. Its texts (`apps/web/src/privacy-texts/`) are written for opentavli.org: a server in Switzerland, Cloudflare,
 Resend, backups for 14 days and logs for 6 months. Change them if any of this is different for you.
 
 Logs contain IP addresses, and nothing here deletes them by age. Docker and journald only limit their

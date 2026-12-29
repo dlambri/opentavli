@@ -33,6 +33,28 @@
   color-scheme: dark;
 }
 
+:root[data-board='walnut'] {
+  --frame: #63351d;
+  --frame-light: #7a4526;
+  --frame-text: #fbeed8;
+  --rim: #b67a4c;
+  --field: #d9b27c;
+  --odd: #9c3a28;
+  --even: #4a2a1c;
+  --point-edge: #4a2a1c;
+  --diamond: #c79a5f;
+  --tray: #3b2015;
+  --white: #dfcda6;
+  --white-light: #fffaf0;
+  --white-mark: #7d683d;
+  --white-edge: #5f4d2b;
+  --black: #2a1611;
+  --black-light: #5a382d;
+  --black-mark: #dcb8a2;
+  --highlight: #0b4f8a;
+  --last: #8c1019;
+}
+
 :root[data-board='aegean'] {
   --frame: #17405f;
   --frame-text: #eef6fb;
@@ -387,6 +409,16 @@ dialog .buttons {
   width: 100%;
 }
 
+/* Actions below each other, each with its own explanation. */
+.action {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.action p {
+  margin-top: 0;
+}
+
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -440,6 +472,155 @@ blockquote {
   padding-left: 0.75rem;
   border-left: 3px solid var(--line);
   white-space: pre-line;
+}
+
+/* Start page: one column on phones, three on wide screens */
+
+.start {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.start > *,
+.start-play,
+.start-news,
+.panel {
+  min-width: 0;
+}
+
+.start-own:empty {
+  display: none;
+}
+
+:is(.start-own, .start-play, .start-news, .panel) {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.start :is(p, ol, ul) {
+  margin: 0;
+}
+
+.start li {
+  padding-block: 0.125rem;
+  overflow-wrap: anywhere;
+}
+
+.games {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+.games label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+}
+
+.games input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr));
+  gap: 0.5rem;
+}
+
+.tiles > * {
+  display: grid;
+  gap: 0.25rem;
+  place-content: center;
+  min-width: 0;
+  min-height: 6rem;
+  box-sizing: border-box;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-decoration: none;
+}
+
+.tiles strong {
+  color: var(--accent);
+  font-size: 1.25rem;
+}
+
+.start-ways {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.start-ways a {
+  display: grid;
+  align-content: center;
+  min-height: 3rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+:is(.tiles, .start-ways) > :hover {
+  border-color: var(--accent);
+}
+
+.panel .picture {
+  display: block;
+  max-width: 24rem;
+}
+
+@media (width >= 64rem) {
+  .start {
+    grid-template-columns: 17rem minmax(0, 1fr) 17rem;
+    grid-template-areas:
+      'own own own'
+      'news play ways'
+      'news play puzzle'
+      'news live puzzle';
+    grid-template-rows: auto auto auto 1fr;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .start-own {
+    grid-area: own;
+  }
+
+  .start-play {
+    grid-area: play;
+  }
+
+  .start-ways {
+    grid-area: ways;
+  }
+
+  .start-news {
+    grid-area: news;
+  }
+
+  .panel-live {
+    grid-area: live;
+  }
+
+  .panel-puzzle {
+    grid-area: puzzle;
+  }
 }
 
 /* Rules */
@@ -1090,15 +1271,15 @@ progress {
   stroke-width: 2.5;
 }
 
-.checker circle:first-child {
+.checker .body {
   stroke-width: 2;
 }
-.checker.player-0 circle:first-child {
+.checker.player-0 .body {
   fill: var(--white);
   stroke: var(--white-edge);
 }
 /* The light edge shows a black checker on the dark bar. */
-.checker.player-1 circle:first-child {
+.checker.player-1 .body {
   fill: var(--black);
   stroke: var(--black-mark);
 }
@@ -1142,6 +1323,61 @@ progress {
 }
 .drawing .tray-count {
   fill: #1d1710;
+}
+
+/* Walnut: light from the top left, and dark trays */
+
+.shadow {
+  fill: #0004;
+}
+.ring,
+.diamond,
+.rim {
+  fill: none;
+  stroke-width: 2;
+}
+.ring {
+  stroke: var(--black-mark);
+}
+.rim {
+  stroke: var(--rim);
+}
+.diamond {
+  stroke: var(--diamond);
+  stroke-width: 5;
+}
+.frame-light {
+  stop-color: var(--frame-light);
+}
+.frame-shade {
+  stop-color: var(--frame);
+}
+.light-0 {
+  stop-color: var(--white-light);
+}
+.shade-0 {
+  stop-color: var(--white);
+}
+.light-1 {
+  stop-color: var(--black-light);
+}
+.shade-1 {
+  stop-color: var(--black);
+}
+[data-board='walnut'] .drawing .frame {
+  fill: url('#shine-frame');
+}
+[data-board='walnut'] .checker.player-0 .body {
+  fill: url('#shine-0');
+}
+[data-board='walnut'] .checker.player-1 .body {
+  fill: url('#shine-1');
+}
+[data-board='walnut'] .tray-ground {
+  fill: var(--tray);
+}
+[data-board='walnut'] .drawing .tray-count {
+  fill: var(--frame-text);
 }
 
 .highlight {

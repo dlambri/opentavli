@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { emailOf, mailedLink, newName, signUp } from './members.ts';
-import { expectAccessible, newGuest } from './play.ts';
+import { expectAccessible, newGuest, test } from './play.ts';
 
 test('two members find each other, play rated matches and see their history', async ({
   browser,
@@ -82,7 +82,7 @@ test('someone replaces a forgotten password, exports the data and deletes the ac
   expect((await download).suggestedFilename()).toBe('account.json');
   await page.getByRole('button', { name: 'Sign out' }).click();
 
-  await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Sign in' }).click();
   await page.getByLabel('Email address').fill(emailOf(name));
   await page.getByLabel('Password').fill('something else');
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -104,14 +104,14 @@ test('someone replaces a forgotten password, exports the data and deletes the ac
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Password').fill('a completely new one');
   await dialog.getByRole('button', { name: 'Delete account' }).click();
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toBeVisible();
   await page.goto(`/player/${name}`);
   await expect(page.getByRole('alert')).toHaveText('There is no player with this name.');
 });
 
 test('guests use the lobby without an account, in Greek', async ({ browser }) => {
   const host = await newGuest(browser, { locale: 'el', theme: 'dark' });
-  await host.goto('/');
+  await host.goto('/new');
   await host.getByLabel('Διαδικτυακά, ανοιχτός σε όλους στο λόμπι').check();
   await expect(host.getByText('χρειάζεται λογαριασμός')).toBeVisible();
   await host.getByLabel('Πλακωτό', { exact: true }).check();

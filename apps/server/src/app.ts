@@ -18,6 +18,9 @@ import type { Writable } from 'node:stream';
 import type pg from 'pg';
 import { z } from 'zod';
 import { migrateDatabase, openDatabase } from './db/database.ts';
+import { registerAdminRoutes } from './admin/admin-routes.ts';
+import { Admin } from './admin/admin.ts';
+import { Settings } from './admin/settings.ts';
 import { registerAccountRoutes } from './accounts/account-routes.ts';
 import { Accounts } from './accounts/accounts.ts';
 import type { Mailer } from './accounts/mail.ts';
@@ -48,8 +51,10 @@ export interface AppOptions {
   mailer: Mailer;
   /** Without it, there are no notifications. */
   pusher?: Pusher;
-  /** Who runs the site, for the privacy notice. */
+  /** Who runs the site, until an administrator enters someone else. */
   operator?: Operator;
+  /** Stops the server. Only where something starts it again. */
+  restart?: () => void;
   /** Reverse proxies that may name the address of a visitor. */
   trustedProxies?: string[];
   /** Opens /api/metrics to whoever sends it. */
@@ -73,7 +78,7 @@ export interface AppOptions {
 }
 
 /** What the server can answer before it has reached the database. */
-const WITHOUT_DATABASE = /^\/api\/(health\/|operator$)/;
+const WITHOUT_DATABASE = /^\/api\/health\//;
 
 /** How often the server notes that it is running. A crash costs players at most this much time. */
 const ALIVE_MS = 2000;
@@ -127,8 +132,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     app.log.error({ err: error }, 'Could not send a notification');
   });
   const lobbyStore = new LobbyStore(redis);
+  const settings = new Settings(db, options.operator);
   const service = new MatchService({
     store: new MatchStore(db),
+    chatText: () => settings.current.chatText,
     lobby: lobbyStore,
     clockFor: options.clockFor ?? clockFor,
     seedTimeoutMs: options.seedTimeoutMs ?? 30_000,
@@ -165,6 +172,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const prepare = async (): Promise<void> => {
     try {
       await migrateDatabase(db);
+      await settings.load();
       await service.resumeAll();
       // What a crash left behind. Without Redis there is nothing to clear, and matches still work.
       await lobbyStore.clear().catch(onError);
@@ -181,7 +189,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         service.heartbeat().catch(onError);
       }, ALIVE_MS),
       setInterval(() => void service.sweep(), HEARTBEAT_MS / 2),
-      setInterval(() => void tournaments.pair(), options.pairingMs ?? 2000),
+      setInterval(() => {
+        if (settings.current.onlinePlay) void tournaments.pair();
+      }, options.pairingMs ?? 2000),
       setInterval(() => void signals.run(), SIGNALS_MS),
       setInterval(() => {
         service.cleanUp().catch(onError);
@@ -243,7 +253,6 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   metrics.register(app, options.metricsToken);
 
   app.get('/api/health/live', () => ({ status: 'live' }));
-  app.get('/api/operator', () => ({ operator: options.operator ?? null }));
 
   app.get('/api/health/ready', async (_request, reply): Promise<Readiness> => {
     const [database, cache] = await Promise.all([
@@ -255,24 +264,31 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     return { status: ready ? 'ready' : 'unavailable', checks: { database, redis: cache } };
   });
 
-  const sessions = new Sessions(db);
+  const sessions = new Sessions(db, () => settings.current.guestPlay);
   const connections = registerMatchRoutes(app, {
     service,
     lobby: new Lobby(lobbyStore, service),
     sessions,
     metrics,
-    findPlayerId: async (name) => (await findPlayer(db, name)).id,
+    findPlayerId: async (name) => {
+      const { id, disabledAt } = await findPlayer(db, name);
+      if (disabledAt) throw new AppError('noPlayer');
+      return id;
+    },
+    mayBegin: () => settings.current.onlinePlay,
     joinsPerMinute: options.joinsPerMinute ?? 30,
     messagesPerSecond: options.messagesPerSecond ?? 5,
     socketsPerMinute: options.socketsPerMinute ?? 60,
     socketsPerAddress: options.socketsPerAddress ?? 100,
   });
-  metrics.watchMatches(() => ({ matches: service.size, connections: connections() }));
+  const load = () => ({ matches: service.size, connections: connections() });
+  metrics.watchMatches(load);
   registerAccountRoutes(app, {
     accounts,
     profiles: new Profiles(db),
     sessions,
     service,
+    settings,
     attemptsPerMinute: options.attemptsPerMinute ?? 20,
     mailsPerHour: options.mailsPerHour ?? 30,
   });
@@ -283,8 +299,30 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     tournaments,
     moderation,
     sessions,
+    settings,
     changesPerMinute: options.changesPerMinute ?? 60,
     reportsPerHour: options.reportsPerHour ?? 20,
+  });
+
+  registerAdminRoutes(app, {
+    admin: new Admin({
+      db,
+      accounts,
+      settings,
+      onLeave: async (userId) => {
+        await tournaments.leaveAll(userId);
+        const invited = await service.invitationsFor(userId);
+        await service.withdraw([...(await accounts.openInvitations(userId)), ...invited]);
+        await service.forfeitAll(userId);
+      },
+    }),
+    accounts,
+    settings,
+    sessions,
+    load,
+    restart: options.restart,
+    attemptsPerMinute: options.attemptsPerMinute ?? 20,
+    changesPerMinute: options.changesPerMinute ?? 60,
   });
 
   return app;

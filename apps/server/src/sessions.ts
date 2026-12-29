@@ -1,4 +1,4 @@
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { Database } from './db/database.ts';
@@ -26,6 +26,7 @@ export interface User {
   name: string;
   email: string;
   moderator: boolean;
+  admin: boolean;
   mutedUntil: Date | null;
   suspendedUntil: Date | null;
 }
@@ -60,9 +61,11 @@ const nearEnd = (expiresAt: Date): boolean =>
 /** Guests and signed-in accounts: random tokens in signed cookies, and hashes in the database. */
 export class Sessions {
   readonly #db: Database;
+  readonly #guestsMayPlay: () => boolean;
 
-  constructor(db: Database) {
+  constructor(db: Database, guestsMayPlay: () => boolean) {
     this.#db = db;
+    this.#guestsMayPlay = guestsMayPlay;
   }
 
   /** With a reply, a session that is still in use is also extended. */
@@ -92,6 +95,7 @@ export class Sessions {
   async identify(request: FastifyRequest, reply: FastifyReply): Promise<[Identity, Viewer]> {
     const viewer = await this.find(request, reply);
     checkSuspension(viewer);
+    if (!viewer.user && !this.#guestsMayPlay()) throw new AppError('signIn');
     const known = identityOf(viewer);
     if (known) return [known, viewer];
     const id = randomUUID();
@@ -130,13 +134,20 @@ export class Sessions {
         name: users.name,
         email: users.email,
         moderator: users.moderator,
+        admin: users.admin,
         mutedUntil: users.mutedUntil,
         suspendedUntil: users.suspendedUntil,
         expiresAt: sessions.expiresAt,
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
-      .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date())));
+      .where(
+        and(
+          eq(sessions.tokenHash, tokenHash),
+          gt(sessions.expiresAt, new Date()),
+          isNull(users.disabledAt),
+        ),
+      );
     if (!row) return null;
     const { expiresAt: end, ...user } = row;
     if (reply && nearEnd(end)) {

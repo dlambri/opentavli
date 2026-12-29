@@ -66,7 +66,7 @@ export const it: PrivacyTexts = {
   store: [
     'Una partita in pausa, o senza limiti di tempo, viene eliminata o finisce senza risultato dopo 90 giorni senza gioco.',
     'I dati dell’account ci servono per offrirti il servizio che chiedi. Registri, segnalazioni e confronto con il motore servono al nostro interesse per un sito sicuro e corretto. Le notifiche richiedono il tuo consenso, che puoi ritirare in qualsiasi momento.',
-    'Tutti possono vedere il tuo nome, il giorno in cui ti sei iscritto, i tuoi punteggi e le tue partite finite. Le partite della lobby e dei tornei si possono guardare mentre vengono giocate. Il tuo indirizzo email non viene mai mostrato.',
+    'Tutti possono vedere il tuo nome, il giorno in cui ti sei iscritto, i tuoi punteggi e le tue partite finite. Le partite della lobby e dei tornei si possono guardare mentre vengono giocate. Il tuo indirizzo email lo può vedere solo chi amministra questo sito.',
   ],
   age: (years) => `Devi avere almeno ${years} anni per creare un account.`,
   othersTitle: 'Chi altro riceve dati',

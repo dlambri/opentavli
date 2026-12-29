@@ -1,5 +1,27 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, type Browser, type Page } from '@playwright/test';
+import {
+  test as base,
+  expect,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from '@playwright/test';
+
+const guests = new Set<BrowserContext>();
+
+/** Closes the browsers of the guests after each test. Their pages would go on running otherwise. */
+export const test = base.extend<{ goodbye: undefined }>({
+  goodbye: [
+    // Playwright wants a pattern here, even without a fixture to use.
+    // eslint-disable-next-line no-empty-pattern
+    async ({}, use) => {
+      await use(undefined);
+      await Promise.all([...guests].map((context) => context.close()));
+      guests.clear();
+    },
+    { auto: true },
+  ],
+});
 
 /** Makes the browser's dice repeatable, so that a failing test can be repeated. */
 export async function seedDice(page: Page, seed: number): Promise<void> {
@@ -19,7 +41,7 @@ export async function seedDice(page: Page, seed: number): Promise<void> {
 }
 
 export async function startMatch(page: Page, options: string[], start = 'Start'): Promise<void> {
-  await page.goto('/');
+  await page.goto('/new');
   for (const option of options) await page.getByLabel(option, { exact: true }).check();
   await page.getByRole('button', { name: start, exact: true }).click();
   await expect(page.locator('.board')).toBeVisible();
@@ -60,7 +82,7 @@ export async function playByClicking(page: Page, until: string[]): Promise<void>
 
 /** Starts a match against the computer. */
 export async function startBotMatch(page: Page, options: string[]): Promise<void> {
-  await page.goto('/');
+  await page.goto('/new');
   await page.getByLabel('Against the computer').check();
   for (const option of options) await page.getByLabel(option, { exact: true }).check();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -105,6 +127,7 @@ export async function expectAccessible(page: Page): Promise<void> {
 /** A guest in a browser of their own, with separate cookies and storage. */
 export async function newGuest(browser: Browser, settings: object = {}): Promise<Page> {
   const context = await browser.newContext();
+  guests.add(context);
   await context.addInitScript((saved) => {
     localStorage.setItem('settings', JSON.stringify({ locale: 'en', ...saved }));
   }, settings);

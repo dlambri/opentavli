@@ -13,6 +13,23 @@ const contact = site.startsWith('https:') ? site : SOURCE_URL;
 const pool = new pg.Pool({ connectionString: config.DATABASE_URL, connectionTimeoutMillis: 2000 });
 const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 1 });
 
+let stopping = false;
+async function stop(): Promise<void> {
+  if (stopping) return;
+  stopping = true;
+  await app.close();
+  redis.disconnect();
+  await pool.end();
+}
+
+/** Longer than closing everything should take. */
+const STOP_MS = 20_000;
+/** Nobody else is there to end a server that does not manage to stop. */
+function restart(): void {
+  setTimeout(() => process.exit(1), STOP_MS).unref();
+  void stop().finally(() => process.exit());
+}
+
 const app = await buildApp({
   logLevel: config.LOG_LEVEL,
   pool,
@@ -34,6 +51,8 @@ const app = await buildApp({
         email: config.OPERATOR_EMAIL,
       },
     }),
+  // In production, Docker or Podman starts a server that has stopped again.
+  ...(process.env['NODE_ENV'] === 'production' && { restart }),
   ...(config.METRICS_TOKEN !== undefined && { metricsToken: config.METRICS_TOKEN }),
 });
 
@@ -50,14 +69,6 @@ redis.on('ready', () => {
   redisErrorLogged = false;
 });
 
-let stopping = false;
-async function stop(): Promise<void> {
-  if (stopping) return;
-  stopping = true;
-  await app.close();
-  redis.disconnect();
-  await pool.end();
-}
 process.on('SIGINT', () => void stop());
 process.on('SIGTERM', () => void stop());
 

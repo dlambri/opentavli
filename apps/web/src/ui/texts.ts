@@ -8,6 +8,7 @@ import {
   type ErrorCode,
   type Opponent,
   type Report,
+  type SiteSettings,
 } from '@opentavli/protocol';
 import type { MatchFormat, RuleConfig, Variant } from '@opentavli/rules';
 import { variantName, type Locale, type Messages, type TextKey } from '../i18n.ts';
@@ -77,6 +78,7 @@ const REFUSALS = {
   muted: 'refusedMuted',
   tooFast: 'refusedTooFast',
   off: 'refusedOff',
+  textOff: 'refusedTextOff',
   closed: 'refusedClosed',
 } as const;
 export const describeRefusal = (t: Messages, reason: ChatRefusal): string => t[REFUSALS[reason]];
@@ -100,8 +102,37 @@ const AUDIT_ACTIONS = {
   cancelTournament: 'auditCancelTournament',
   appoint: 'auditAppoint',
   dismiss: 'auditDismiss',
+  appointAdmin: 'auditAppointAdmin',
+  dismissAdmin: 'auditDismissAdmin',
+  disable: 'auditDisable',
+  enable: 'auditEnable',
+  resetPassword: 'auditResetPassword',
+  deleteAccount: 'auditDeleteAccount',
+  settings: 'auditSettings',
+  restart: 'auditRestart',
 } as const;
 export const describeAudit = (t: Messages, action: AuditAction): string => t[AUDIT_ACTIONS[action]];
+
+const SETTINGS: Record<keyof SiteSettings, TextKey> = {
+  signUps: 'setSignUps',
+  onlinePlay: 'setOnlinePlay',
+  guestPlay: 'setGuestPlay',
+  chatText: 'setChatText',
+  tournaments: 'setTournaments',
+  announcement: 'announcement',
+  operatorName: 'operatorName',
+  operatorAddress: 'operatorAddress',
+  operatorEmail: 'operatorEmail',
+};
+export const settingName = (t: Messages, name: keyof SiteSettings): string => t[SETTINGS[name]];
+/** The note of an entry is what someone wrote, or the names of the settings that changed. */
+export const describeNote = (t: Messages, action: AuditAction, note: string): string =>
+  action === 'settings'
+    ? note
+        .split(', ')
+        .map((name) => (name in SETTINGS ? settingName(t, name as keyof SiteSettings) : name))
+        .join(', ')
+    : note;
 
 export const levelName = (t: Messages, level: Level): string => t[`level${level}`];
 
@@ -137,6 +168,8 @@ const ERRORS: Record<ErrorCode, TextKey> = {
   suspended: 'errorSuspended',
   hasTournament: 'errorHasTournament',
   hostAway: 'errorHostAway',
+  off: 'errorOff',
+  disabled: 'errorDisabled',
 };
 export const describeError = (t: Messages, code: ErrorCode): string => t[ERRORS[code]];
 
@@ -192,7 +225,9 @@ const TITLES: Record<Exclude<Route['page'], 'home' | 'player' | 'lesson'>, TextK
   lobby: 'lobby',
   match: 'match',
   matchReplay: 'replay',
+  admin: 'admin',
   moderation: 'moderation',
+  new: 'newMatch',
   notFound: 'pageNotFound',
   openings: 'openings',
   players: 'players',
