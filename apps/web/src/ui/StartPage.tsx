@@ -13,14 +13,22 @@ import {
   getLobby,
   getTournaments,
 } from '../online/api.ts';
-import { matchPath, navigate, newMatchPath, playerPath, puzzlePath } from '../router.ts';
+import {
+  invitePath,
+  matchPath,
+  navigate,
+  newMatchPath,
+  playerPath,
+  puzzlePath,
+} from '../router.ts';
 import { useAccount, useSite } from './account.ts';
 import { BoardDrawing } from './BoardDrawing.tsx';
 import type { Place } from './geometry.ts';
 import { Link } from './Link.tsx';
 import { LiveMatches } from './LiveMatches.tsx';
 import { OpenMatchList } from './LobbyPage.tsx';
-import { OwnMatchList, SavedGames } from './OwnMatches.tsx';
+import { NotificationOffer } from './NotificationSettings.tsx';
+import { OwnMatchList, RunningHere, SavedGames, SentInvitations } from './OwnMatches.tsx';
 import { QUICK_FORMATS } from './quick-formats.ts';
 import { RatedChoice } from './SignInNote.tsx';
 import { describeClock, describeError, describeFormat } from './texts.ts';
@@ -42,8 +50,11 @@ export function StartPage() {
   return (
     <div className="start">
       <div className="start-own">
+        <RunningHere />
+        <SentInvitations />
         <OwnMatchList />
         <SavedGames />
+        <NotificationOffer />
       </div>
       <section className="start-play" aria-labelledby="new-match">
         <h2 id="new-match" ref={heading} tabIndex={-1}>
@@ -54,6 +65,7 @@ export function StartPage() {
       </section>
       <nav className="start-ways" aria-label={t.otherWays}>
         <Link to={newMatchPath('bot')}>{t.bot}</Link>
+        <Link to={invitePath('')}>{t.inviteByName}</Link>
         <Link to={newMatchPath('link')}>{t.withFriend}</Link>
         <Link to={newMatchPath('device')}>{t.thisDevice}</Link>
         <Link to={newMatchPath('lobby')}>{t.createOwn}</Link>

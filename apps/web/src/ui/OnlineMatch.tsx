@@ -20,6 +20,7 @@ import { MatchTerms } from './MatchPage.tsx';
 import { Message } from './Message.tsx';
 import { NotificationSettings } from './NotificationSettings.tsx';
 import { useOwnMatches } from './own-matches.ts';
+import { useIsPanelHidden } from './shell.ts';
 import { PlayerName } from './PlayerName.tsx';
 import { ResignDialog } from './ResignDialog.tsx';
 import { Table } from './Table.tsx';
@@ -61,7 +62,17 @@ export function OnlineMatch({ id, slot }: { id: string; slot: Player | null }) {
   if (!view || !play) return offline || <p role="status">{t.loading}</p>;
   switch (view.status) {
     case 'cancelled':
-      return <Message text={play.match ? t.matchExpired : t.matchCancelled} />;
+      return (
+        <Message
+          text={
+            play.match
+              ? t.matchExpired
+              : view.invited === null
+                ? t.matchCancelled
+                : t.invitationClosed(view.invited)
+          }
+        />
+      );
     case 'waiting':
       return (
         <div className="page">
@@ -211,6 +222,7 @@ interface PlayingProps {
 function useChat({ client, slot, state, view }: Omit<PlayingProps, 'play'>) {
   const t = useMessages();
   const { muteChat, chatOpen } = useSettings();
+  const isHidden = useIsPanelHidden();
   // With enough room beside the board, it is open from the start.
   const [hasRoom] = useState(() => matchMedia('(width >= 60rem)').matches);
   const open = chatOpen ?? hasRoom;
@@ -218,8 +230,9 @@ function useChat({ client, slot, state, view }: Omit<PlayingProps, 'play'>) {
   const [seen, setSeen] = useState(view.chat.length);
   const opponent = view.players[other(slot)];
   const count = view.chat.length;
-  if (open && seen < count) setSeen(count);
-  const unread = muteChat || open ? [] : view.chat.slice(seen).filter((m) => m.slot !== slot);
+  if (open && !isHidden && seen < count) setSeen(count);
+  const unread =
+    muteChat || (open && !isHidden) ? [] : view.chat.slice(seen).filter((m) => m.slot !== slot);
   const latest = unread.at(-1);
   return {
     notice: (

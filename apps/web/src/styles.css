@@ -89,6 +89,8 @@
 
 body {
   margin: 0;
+  /* Beside the camera of a phone held sideways. */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   background: var(--background);
   color: var(--text);
 }
@@ -136,7 +138,15 @@ a {
 }
 
 h1 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
   text-decoration: none;
+}
+
+.house {
+  flex: none;
+  width: 1.375rem;
 }
 
 dl > div {
@@ -182,6 +192,34 @@ header nav {
   flex: 1;
   justify-content: end;
   gap: 0.75rem;
+}
+
+.sliders {
+  display: none;
+  width: 1.5rem;
+}
+
+/* A narrow header stays one line high with a picture instead of the word. */
+@media (width < 30rem) {
+  header button {
+    display: grid;
+    min-width: 2.75rem;
+    padding-inline: 0.5rem;
+    place-items: center;
+  }
+
+  header button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sliders {
+    display: block;
+  }
 }
 
 /* A long name is cut off, so that the header stays one line high above the board. */
@@ -863,6 +901,22 @@ textarea {
   gap: 0.5rem;
 }
 
+@media (width >= 60rem),
+  (orientation: landscape) and (pointer: coarse) and (height <= 32rem) and (min-aspect-ratio: 3/2) {
+  .match:not(.sideways) > :nth-child(1) {
+    grid-area: score;
+  }
+  .match:not(.sideways) > :nth-child(2) {
+    grid-area: board;
+  }
+  .match:not(.sideways) > :nth-child(3) {
+    grid-area: controls;
+  }
+  .match:not(.sideways) > :nth-child(4) {
+    grid-area: extras;
+  }
+}
+
 .scoreboard,
 .scoreboard ul {
   display: flex;
@@ -1150,31 +1204,288 @@ progress {
   }
 }
 
+/* A phone held sideways. The same condition is in shell.ts. */
+@media (orientation: landscape) and (pointer: coarse) and (height <= 32rem) and (min-aspect-ratio: 3/2) {
+  /* Pages with a board to learn from: the board at the left, and the rest beside it. */
+  .match:not(.sideways) {
+    grid-template:
+      'board score' auto 'board controls' auto 'board extras' 1fr / min(60%, (100dvh - 1rem) * 1.2)
+      minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+  }
+
+  /* The way to the start page and the settings lie above the text, so that the board has the height. */
+  :root:has(.match:not(.sideways)) header {
+    position: absolute;
+    top: 0;
+    right: env(safe-area-inset-right);
+    width: calc(100% - min(60%, (100dvh - 1rem) * 1.2) - 1rem - env(safe-area-inset-left));
+  }
+
+  :root:has(.match:not(.sideways)) header nav {
+    display: none;
+  }
+
+  .match:not(.sideways) > :nth-child(1) {
+    margin-top: 3rem;
+  }
+}
+
 @media (width >= 60rem) {
-  .match {
+  .match:not(.sideways) {
     grid-template:
       'board score' auto 'board controls' auto 'board extras' 1fr / minmax(0, 1fr)
       19rem;
     gap: 1rem;
   }
-  .match > :nth-child(1) {
-    grid-area: score;
-  }
-  .match > :nth-child(2) {
-    grid-area: board;
+  .match:not(.sideways) > .board-area {
     max-width: calc((100vh - 5rem) * 1.2);
-  }
-  .match > :nth-child(3) {
-    grid-area: controls;
-  }
-  .match > :nth-child(4) {
-    grid-area: extras;
   }
   .scoreboard ul {
     flex-direction: column;
     align-items: stretch;
     flex-basis: 100%;
   }
+}
+
+.notices {
+  display: contents;
+}
+
+.turn-phone {
+  display: none;
+}
+
+@media (width < 40rem) {
+  /* From one edge of the screen to the other. */
+  .match > .board-area {
+    margin-inline: -0.5rem;
+  }
+}
+
+@media (width < 40rem) and (pointer: coarse) {
+  .turn-phone {
+    display: block;
+  }
+}
+
+/* A match on a phone held sideways: only the board, the dice and the buttons for them */
+
+:root:has(.match.sideways) {
+  overflow: hidden;
+}
+
+:root:has(.match.sideways) :is(header, footer, main > .banner, main > div > .banner) {
+  display: none;
+}
+
+.match.sideways {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  grid-template-columns: minmax(0, 1fr) 6.5rem 2rem;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: var(--background);
+  touch-action: manipulation;
+}
+
+.sideways .board {
+  aspect-ratio: auto;
+  height: 100%;
+}
+
+.sideways .controls {
+  align-content: space-evenly;
+  min-height: 0;
+  padding-inline: 0.375rem;
+}
+
+.sideways .dice {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.375rem;
+}
+
+/* The four dice of a double are two rows of two. */
+.sideways .die {
+  width: 2.5rem;
+}
+
+.sideways .controls .buttons {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.sideways .controls .buttons button {
+  flex: none;
+  min-height: 2.75rem;
+  padding-inline: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+/* The main button comes first, because the thumb is there. */
+.sideways .controls .primary {
+  order: -1;
+}
+
+.sideways .controls .seat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 0.375rem;
+  min-height: 0;
+  padding: 0.125rem 0.25rem;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+}
+
+.sideways .controls .seat.active {
+  border-color: var(--accent);
+}
+
+/* Read aloud, but not seen. The button and the dice say the same. */
+.sideways .controls :is(.status:not(.big), .bubble) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* What someone has to see or answer lies on the middle of the board. */
+.sideways .controls .status.big,
+.sideways .notices {
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 4.25rem);
+  width: max-content;
+  max-width: min(26rem, 60vw);
+  min-height: 0;
+  transform: translateX(-50%);
+}
+
+.sideways .controls .status.big {
+  top: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  pointer-events: none;
+}
+
+.sideways .notices {
+  display: grid;
+  gap: 0.25rem;
+  bottom: 0.5rem;
+}
+
+.sideways .notices > :not(.bubble, .note) {
+  padding: 0.375rem 0.75rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+
+.sideways .notices > .note {
+  display: none;
+}
+
+.handle {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+
+.handle svg {
+  width: 0.75rem;
+}
+
+.handle path,
+.house path,
+.sliders * {
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+/* Someone has written. */
+.match:has(.bubble:not(:empty)) .handle::after {
+  position: absolute;
+  top: 1rem;
+  left: calc(50% - 0.375rem);
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--accent);
+  content: '';
+}
+
+.handle:focus-visible {
+  outline-offset: -3px;
+}
+
+.sideways .extras {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  width: min(24rem, 80vw);
+  padding: 0.75rem calc(0.75rem + env(safe-area-inset-right)) 0.75rem 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--line);
+  background: var(--background);
+  transition: transform 0.2s ease-out;
+}
+
+.sideways .extras[inert] {
+  visibility: hidden;
+  transform: translateX(100%);
+}
+
+.sideways .extras > .buttons {
+  align-items: center;
+}
+
+.sideways .extras > .scoreboard {
+  margin-block: 0.75rem;
+}
+
+.curtain {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: rgb(0 0 0 / 40%);
+}
+
+:root:has(.match.sideways) .invitations {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  left: calc(50% - 4.25rem);
+  width: min(26rem, 60vw);
+  background: var(--background);
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sideways .extras {
+    transition: none;
+  }
+}
+:root[data-reduce-motion] .sideways .extras {
+  transition: none;
 }
 
 /* Board */

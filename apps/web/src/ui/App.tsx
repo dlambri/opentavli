@@ -6,7 +6,16 @@ import { LocaleContext, messagesIn, shownLocale, useMessages } from '../i18n.ts'
 import { errorCode } from '../online/api.ts';
 import { refreshNotifications } from '../notifications.ts';
 import { setPageTitle } from '../page-title.ts';
-import { navigate, playerPath, useHash, useRoute, WAYS, type Way } from '../router.ts';
+import {
+  navigate,
+  PLAY,
+  playerPath,
+  replaceAddress,
+  useHash,
+  useRoute,
+  WAYS,
+  type Way,
+} from '../router.ts';
 import { useSettings } from '../settings.ts';
 import { useAccount, useSite } from './account.ts';
 import { AccountPage } from './AccountPage.tsx';
@@ -29,6 +38,7 @@ import { LocalMatch } from './LocalMatch.tsx';
 import { MatchPage } from './MatchPage.tsx';
 import { Message } from './Message.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
+import { useShell } from './shell.ts';
 import { Setup } from './Setup.tsx';
 import { StartPage } from './StartPage.tsx';
 import { describeEnd, titleOf } from './texts.ts';
@@ -87,12 +97,12 @@ const queryClient = new QueryClient({
 function Page() {
   const route = useRoute();
   const hash = useHash();
-  const { game, bot } = useGame();
   const t = useMessages();
   switch (route.page) {
     case 'home':
-      if (!game) return <StartPage />;
-      return bot ? <BotMatch game={game} level={bot} /> : <LocalMatch game={game} />;
+      return <StartPage />;
+    case 'play':
+      return <MatchHere />;
     case 'new':
       return <NewMatch key={hash} way={WAYS.find((way) => way === hash)} />;
     case 'invite':
@@ -166,6 +176,17 @@ function Page() {
   }
 }
 
+/** The match that is being played on this device. After leaving it, the start page follows. */
+function MatchHere() {
+  const { game, bot } = useGame();
+  const isPlaying = game !== null;
+  useEffect(() => {
+    if (!isPlaying) replaceAddress('/');
+  }, [isPlaying]);
+  if (!game) return null;
+  return bot ? <BotMatch game={game} level={bot} /> : <LocalMatch game={game} />;
+}
+
 /** The form for a new match, which can begin with a way to play from the address. */
 function NewMatch({ way }: { way: Way | undefined }) {
   const start = useStart();
@@ -188,7 +209,7 @@ function useStart() {
       return;
     }
     start(...match);
-    navigate('/');
+    navigate(PLAY);
   };
   return { run, failed };
 }
@@ -200,7 +221,7 @@ function NotSaved() {
     <div className="page">
       <p role="alert">{t.saveFailed}</p>
       <p>
-        <Link to="/">{t.backToMatch}</Link>
+        <Link to={PLAY}>{t.backToMatch}</Link>
       </p>
     </div>
   );
@@ -228,7 +249,6 @@ function Community() {
   const t = useMessages();
   const locale = use(LocaleContext);
   const { page } = useRoute();
-  const { game } = useGame();
   const { data: account } = useAccount();
   const name = account?.name;
   useEffect(() => {
@@ -237,18 +257,15 @@ function Community() {
       // The next visit tries again.
     });
   }, [name, locale]);
-  const hasBoard = page === 'home' ? game !== null : BOARD_PAGES.includes(page);
-  if (hasBoard) return null;
+  if (BOARD_PAGES.includes(page)) return null;
   return (
     <>
       <nav className="community links" aria-label={t.morePages}>
+        <Link to="/">{t.startPage}</Link>
         <Link to="/learn">{t.learn}</Link>
         <Link to="/rules">{t.rules}</Link>
         <Link to="/history">{t.history}</Link>
-        <Link to="/puzzles">{t.puzzles}</Link>
         <Link to="/tools">{t.tools}</Link>
-        <Link to="/watch">{t.watch}</Link>
-        <Link to="/tournaments">{t.tournaments}</Link>
         <Link to="/community">{t.community}</Link>
         <Link to="/players">{t.players}</Link>
         <Link to="/games">{t.myGames}</Link>
@@ -279,6 +296,7 @@ function Announcement() {
 }
 
 const BOARD_PAGES: readonly string[] = [
+  'play',
   'match',
   'matchReplay',
   'replay',
@@ -319,7 +337,7 @@ export function App() {
   const { theme, boardTheme, reduceMotion, ...settings } = useSettings();
   const locale = shownLocale(settings.locale);
   const t = messagesIn(locale);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { settingsOpen } = useShell();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -345,16 +363,26 @@ export function App() {
         </a>
         <header>
           <h1>
-            <Link to="/">{APP_NAME}</Link>
+            <Link to="/" label={`${APP_NAME}: ${t.startPage}`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="house">
+                <path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6" />
+              </svg>
+              {APP_NAME}
+            </Link>
           </h1>
           <Navigation />
           <button
             type="button"
             onClick={() => {
-              setSettingsOpen(true);
+              useShell.setState({ settingsOpen: true });
             }}
           >
-            {t.settings}
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="sliders">
+              <path d="M3 7h7m4 0h7M3 17h3m4 0h11" />
+              <circle cx="12" cy="7" r="2" />
+              <circle cx="8" cy="17" r="2" />
+            </svg>
+            <span>{t.settings}</span>
           </button>
         </header>
         <Community />
@@ -365,7 +393,7 @@ export function App() {
         {settingsOpen && (
           <SettingsDialog
             onClose={() => {
-              setSettingsOpen(false);
+              useShell.setState({ settingsOpen: false });
             }}
           />
         )}

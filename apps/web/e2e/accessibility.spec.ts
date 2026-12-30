@@ -74,10 +74,10 @@ test('going to a page moves the focus there', async ({ browser }) => {
   await open(page, '/');
   const main = page.getByRole('main');
   await expect(main).not.toBeFocused();
-  await page.getByRole('link', { name: 'Tournaments', exact: true }).press('Enter');
-  await expect(page).toHaveTitle(PAGES['/tournaments']);
+  await page.getByRole('link', { name: 'Community', exact: true }).press('Enter');
+  await expect(page).toHaveTitle(PAGES['/community']);
   await expect(main).toBeFocused();
-  await expect(main).toHaveAccessibleName('Tournaments');
+  await expect(main).toHaveAccessibleName('Community');
   await page.goBack();
   await expect(page).toHaveTitle(PAGES['/']);
   await expect(main).toBeFocused();

@@ -1,7 +1,8 @@
 import { opponentPoint, type GameState, type Turn } from '@opentavli/rules';
 import { other } from '../game/describe.ts';
-import { centerX, checkerY, HEIGHT, isTop, RADIUS, toPlace, type Place } from './geometry.ts';
+import { centerX, checkerY, isTop, NORMAL, toPlace, type Place } from './geometry.ts';
 
+const { height: HEIGHT, radius: RADIUS } = NORMAL;
 const MIDDLE = HEIGHT / 2;
 const HEAD = 20;
 

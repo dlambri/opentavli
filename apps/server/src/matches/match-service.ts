@@ -108,9 +108,10 @@ export class MatchService {
     const { store } = this.#options;
     const ids = idsOf(viewer);
     const { user } = viewer;
-    const [playing, invitations, blocked] = await Promise.all([
+    const [playing, invitations, sent, blocked] = await Promise.all([
       store.currentOf(ids),
       user ? store.invitationsFor(user.id) : Promise.resolve([]),
+      user ? store.invitationsBy(user.id) : Promise.resolve([]),
       user ? store.blocked(user.id) : Promise.resolve<string[]>([]),
     ]);
     const allowed = invitations.filter(({ hostId }) => !blocked.includes(hostId ?? ''));
@@ -118,6 +119,10 @@ export class MatchService {
       invitations: await this.#collect(
         allowed.map(({ id }) => id),
         (match) => (user ? match.invitationFor(user.id) : null),
+      ),
+      sent: await this.#collect(
+        sent.map(({ id }) => id),
+        (match) => match.sentInvitation(),
       ),
       matches: await this.#collect(playing, (match) => {
         const slot = match.slotOf(ids);

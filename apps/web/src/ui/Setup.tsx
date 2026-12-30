@@ -9,10 +9,10 @@ import {
   type RuleConfig,
   type Variant,
 } from '@opentavli/rules';
-import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { useDeferredValue, useId, useState } from 'react';
 import { useMessages, variantName } from '../i18n.ts';
-import { createMatch, errorCode } from '../online/api.ts';
+import { createMatch, errorCode, getConnections, getPlayers } from '../online/api.ts';
 import { matchPath, navigate, WAYS, type Way } from '../router.ts';
 import { useAccount } from './account.ts';
 import { Link } from './Link.tsx';
@@ -33,6 +33,7 @@ interface Props {
 export function Setup({ onStart, way = 'device', invitee }: Props) {
   const t = useMessages();
   const isNamed = !!invitee;
+  const listId = useId();
   const [kind, setKind] = useState<'tavli' | Variant>('tavli');
   const [length, setLength] = useState<MatchTarget | 1>(DEFAULT_MATCH_TARGET);
   const [where, setWhere] = useState<Way>(invitee === undefined ? way : 'player');
@@ -128,7 +129,14 @@ export function Setup({ onStart, way = 'device', invitee }: Props) {
       )}
       {where === 'player' && !isNamed && account && (
         <div className="form">
-          <Field label={t.inviteName} autoComplete="off" value={name} onChange={setName} />
+          <Field
+            label={t.inviteName}
+            autoComplete="off"
+            list={listId}
+            value={name}
+            onChange={setName}
+          />
+          <PlayerNames id={listId} start={name.trim()} own={account.name} />
         </div>
       )}
       {where === 'bot' && (
@@ -223,5 +231,30 @@ export function Setup({ onStart, way = 'device', invitee }: Props) {
       </button>
       {create.error && <p role="alert">{describeError(t, errorCode(create.error))}</p>}
     </form>
+  );
+}
+
+/** Suggests the players whom one follows, and then those whose names start like this. */
+function PlayerNames({ id, start, own }: { id: string; start: string; own: string }) {
+  const search = useDeferredValue(start);
+  const query = { search, order: 'name', page: 1 } as const;
+  const { data: connections } = useQuery({ queryKey: ['connections'], queryFn: getConnections });
+  const { data: found } = useQuery({
+    queryKey: ['players', query],
+    queryFn: () => getPlayers(query),
+    placeholderData: keepPreviousData,
+    enabled: /^[0-9A-Za-z_-]{1,20}$/.test(search),
+  });
+  const names = new Set([
+    ...(connections?.following ?? []).map(({ name }) => name),
+    ...(search ? (found?.players ?? []) : []).map(({ name }) => name),
+  ]);
+  names.delete(own);
+  return (
+    <datalist id={id}>
+      {[...names].map((name) => (
+        <option key={name} value={name} />
+      ))}
+    </datalist>
   );
 }

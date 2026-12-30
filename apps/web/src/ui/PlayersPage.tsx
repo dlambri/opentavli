@@ -9,7 +9,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { use, useDeferredValue, useState } from 'react';
 import { LocaleContext, useMessages } from '../i18n.ts';
 import { errorCode, getConnections, getPlayers, getProfile, setRelation } from '../online/api.ts';
-import { matchPath, navigate, playerPath } from '../router.ts';
+import { invitePath, matchPath, navigate, playerPath } from '../router.ts';
 import { useAccount } from './account.ts';
 import { Link } from './Link.tsx';
 import { RatingValue } from './PlayerName.tsx';
@@ -121,6 +121,7 @@ function PlayerTable({ players }: { players: readonly ListedPlayer[] }) {
         <thead>
           <tr>
             <th scope="col">{t.name}</th>
+            {account && <td />}
             {RATING_CATEGORIES.map((category) => (
               <th scope="col" key={category}>
                 {t[category]}
@@ -135,6 +136,15 @@ function PlayerTable({ players }: { players: readonly ListedPlayer[] }) {
               <th scope="row">
                 <Link to={playerPath(name)}>{name}</Link>
               </th>
+              {account && (
+                <td>
+                  {account.name !== name && (
+                    <Link to={invitePath(name)} label={t.inviteThis(name)}>
+                      {t.inviteShort}
+                    </Link>
+                  )}
+                </td>
+              )}
               {RATING_CATEGORIES.map((category, i) => {
                 const rating = ratings[i];
                 return <td key={category}>{rating ? <RatingValue rating={rating} /> : '–'}</td>;
@@ -203,11 +213,16 @@ function Connections() {
                 <Link to={playerPath(name)}>{name}</Link>
                 {playing && <small>{t.playingNow}</small>}
               </div>
-              {playing && (
-                <Link to={matchPath(playing)} label={`${t.watch}: ${name}`}>
-                  {t.watch}
+              <span className="links">
+                {playing && (
+                  <Link to={matchPath(playing)} label={`${t.watch}: ${name}`}>
+                    {t.watch}
+                  </Link>
+                )}
+                <Link to={invitePath(name)} label={t.inviteThis(name)}>
+                  {t.inviteShort}
                 </Link>
-              )}
+              </span>
             </li>
           ))}
         </ul>

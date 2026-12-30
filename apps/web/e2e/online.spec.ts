@@ -24,14 +24,18 @@ async function autoplay(page: Page, maxTurns = Infinity): Promise<void> {
   const problem = await page.evaluate(async (limit) => {
     const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
     const deadline = Date.now() + 200_000;
+    let passing = false;
     for (let turns = 0; turns < limit;) {
       if (Date.now() > deadline) return 'The match did not end';
       await wait(5);
       const main = document.querySelector<HTMLButtonElement>('.controls .primary');
       if (!main) continue;
       if (main.textContent.includes('ematch')) return null;
-      // A turn without a legal move must pass by itself.
-      if (main.textContent === 'Pass') continue;
+      // A turn without a legal move must pass by itself. It counts, or the other one waits forever.
+      const passes = main.textContent === 'Pass';
+      if (passing && !passes) turns++;
+      passing = passes;
+      if (passes) continue;
       if (main.getAttribute('aria-disabled') === 'false') {
         if (main.textContent !== 'Roll dice') turns++;
         main.click();

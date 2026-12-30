@@ -158,12 +158,14 @@ test('two players meet in a tournament', async ({ browser }) => {
   await eva.page.goto('/tournaments');
   await expectAccessible(eva.page);
   await eva.page.getByRole('combobox', { name: 'Game' }).selectOption('Fevga, Single game');
-  await eva.page.getByLabel('Start').fill('2020-01-01T12:00');
+  await eva.page.getByRole('textbox', { name: 'Start' }).fill('2020-01-01T12:00');
   // The browser refuses a start in the past.
   await eva.page.getByRole('button', { name: 'Create tournament' }).click();
   await expect(eva.page).toHaveURL(/\/tournaments$/);
   const inTwoMinutes = new Date(Date.now() + 120_000 - new Date().getTimezoneOffset() * 60_000);
-  await eva.page.getByLabel('Start').fill(inTwoMinutes.toISOString().slice(0, 16));
+  await eva.page
+    .getByRole('textbox', { name: 'Start' })
+    .fill(inTwoMinutes.toISOString().slice(0, 16));
   await eva.page.getByRole('button', { name: 'Create tournament' }).click();
   await expect(eva.page.getByText(/Starts in \d:\d\d/)).toBeVisible();
   await expect(eva.page.getByText('You are taking part.')).toBeVisible();

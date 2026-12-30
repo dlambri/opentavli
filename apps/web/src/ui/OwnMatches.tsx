@@ -1,12 +1,14 @@
-import type { CurrentMatch } from '@opentavli/protocol';
+import type { CurrentMatch, Invitation } from '@opentavli/protocol';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { use, useMemo, useState } from 'react';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { restoreGame } from '../game/saved-game.ts';
 import { deleteSaved, useSavedGames } from '../game/saved-games.ts';
 import { useGame } from '../game/store.ts';
 import { LocaleContext, useMessages } from '../i18n.ts';
 import { declineInvitation, errorCode } from '../online/api.ts';
-import { matchPath, navigate, useRoute } from '../router.ts';
+import { matchPath, navigate, PLAY, playerPath, useRoute } from '../router.ts';
+import { useSettings } from '../settings.ts';
+import { playSound } from '../sound.ts';
 import { useAccount } from './account.ts';
 import { Dialog } from './Dialog.tsx';
 import { Link } from './Link.tsx';
@@ -21,6 +23,18 @@ import {
   opponentName,
 } from './texts.ts';
 
+/** A knock for each invitation that arrives while the page is open. */
+function useInvitationSound(invitations: readonly Invitation[] | undefined): void {
+  const known = useRef<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    if (!invitations) return;
+    const before = known.current;
+    known.current = new Set(invitations.map(({ id }) => id));
+    const isNew = before !== null && invitations.some(({ id }) => !before.has(id));
+    if (isNew && useSettings.getState().sound) playSound('dice');
+  }, [invitations]);
+}
+
 /** Invitations by name, on every page except the ones of matches. */
 export function InvitationBanner() {
   const t = useMessages();
@@ -28,6 +42,7 @@ export function InvitationBanner() {
   const { data: account } = useAccount();
   const shown = !!account && page !== 'match';
   const { data } = useOwnMatches(shown);
+  useInvitationSound(data?.invitations);
   const queryClient = useQueryClient();
   const decline = useMutation({
     mutationFn: declineInvitation,
@@ -64,6 +79,21 @@ export function InvitationBanner() {
             </div>
           );
         })}
+      {shown &&
+        data?.sent
+          .filter(({ ready }) => ready)
+          .map(({ id, name }) => (
+            <div className="banner" key={id}>
+              <p>
+                <strong>{t.guestReady(name)}</strong>
+              </p>
+              <p className="links">
+                <Link to={matchPath(id)} label={`${t.view}: ${t.guestReady(name)}`}>
+                  {t.view}
+                </Link>
+              </p>
+            </div>
+          ))}
       {decline.error && <p role="alert">{describeError(t, errorCode(decline.error))}</p>}
     </section>
   );
@@ -104,6 +134,58 @@ export function OwnMatchList({ matches }: { matches?: readonly CurrentMatch[] })
   );
 }
 
+/** The match that is being played in this browser. Nothing at all if there is none. */
+export function RunningHere() {
+  const t = useMessages();
+  const { game, bot } = useGame();
+  if (!game || game.phase === 'matchOver') return null;
+  const name = bot ? t.computer(levelName(t, bot)) : t.thisDevice;
+  return (
+    <section className="page" aria-labelledby="running">
+      <h3 id="running">{t.runningHere}</h3>
+      <ul className="rows">
+        <li>
+          <div>
+            {name}
+            <small>{describeFormat(t, game.format)}</small>
+          </div>
+          <Link to={PLAY} label={`${t.goOn}: ${name}`}>
+            {t.goOn}
+          </Link>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+/** Invitations by name that nobody has answered. Nothing at all if there are none. */
+export function SentInvitations() {
+  const t = useMessages();
+  const { data } = useOwnMatches();
+  const sent = data?.sent ?? [];
+  if (sent.length === 0) return null;
+  return (
+    <section className="page" aria-labelledby="sent">
+      <h3 id="sent">{t.sentInvitations}</h3>
+      <ul className="rows">
+        {sent.map(({ id, name, format, clock, rated }) => (
+          <li key={id}>
+            <div>
+              <Link to={playerPath(name)}>{name}</Link>
+              <small>
+                {describeFormat(t, format)} · {t[clock]} · {rated ? t.rated : t.casual}
+              </small>
+            </div>
+            <Link to={matchPath(id)} label={`${t.view}: ${name}`}>
+              {t.view}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Matches that this browser has put aside. Nothing at all if there are none. */
 export function SavedGames() {
   const t = useMessages();
@@ -124,7 +206,7 @@ export function SavedGames() {
             text={text}
             onOpen={() => {
               useGame.getState().openSaved(id);
-              navigate('/');
+              navigate(PLAY);
             }}
             onDelete={() => {
               setDeleting(id);

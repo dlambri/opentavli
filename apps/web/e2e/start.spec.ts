@@ -28,6 +28,7 @@ test('the start page leads to every way to play', async ({ browser }) => {
   const page = await newGuest(browser);
   const ways = page.getByRole('navigation', { name: 'Other ways to play' });
   for (const [link, option] of [
+    ['Invite a player by name', 'Online, by inviting a player by name'],
     ['Against the computer', 'Against the computer'],
     ['With a friend, by sending a link', 'Online, by sending a link to your opponent'],
     ['Two players on this device', 'Two players on this device'],
@@ -40,6 +41,46 @@ test('the start page leads to every way to play', async ({ browser }) => {
   await page.goto('/');
   await page.getByRole('region', { name: 'Puzzle of the day' }).locator('.picture').click();
   await expect(page.getByText('Find the best turn.')).toBeVisible();
+});
+
+test('the start page can be reached from a match and leads back to it', async ({ browser }) => {
+  const page = await newGuest(browser);
+  await startBotMatch(page, ['Portes', 'Single game', 'Easy']);
+  await expect(page).toHaveURL(/\/play$/);
+  await page.getByRole('link', { name: 'OpenTavli: Start page' }).click();
+  await expect(page.getByRole('heading', { name: 'New match' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'Continue: Computer (Easy)' }).click();
+  await expect(page.locator('.board')).toBeVisible();
+
+  // Without a match there is only the start page.
+  await page.getByRole('button', { name: 'Leave match' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave match' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/play');
+  await expect(page.getByRole('heading', { name: 'New match' })).toBeVisible();
+});
+
+test('the menu has the main pages, which lead to the others', async ({ browser }) => {
+  const page = await newGuest(browser);
+  await page.goto('/');
+  const menu = page.getByRole('navigation', { name: 'More pages' });
+  await expect(menu.getByRole('link')).toHaveText([
+    ...['Start page', 'Learn', 'Rules and FAQ', 'History', 'Tools', 'Community', 'Players'],
+    'My games',
+  ]);
+  for (const [from, to] of [
+    ['learn', 'puzzles'],
+    ['tools', 'puzzles'],
+    ['community', 'watch'],
+    ['community', 'tournaments'],
+  ] as const) {
+    await page.goto(`/${from}`);
+    await page.getByRole('main').locator(`a[href="/${to}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`/${to}$`));
+    await page.getByRole('link', { name: 'OpenTavli: Start page' }).click();
+    await expect(page.getByRole('heading', { name: 'New match' })).toBeVisible();
+  }
 });
 
 test('starting another match keeps the one that is being played', async ({ browser }) => {

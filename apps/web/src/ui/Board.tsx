@@ -6,20 +6,30 @@ import {
   type Player,
   type Turn,
 } from '@opentavli/rules';
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type RefObject,
+} from 'react';
 import { describePoint, other } from '../game/describe.ts';
 import { destinations, type Destinations } from '../game/moves.ts';
 import { useMessages } from '../i18n.ts';
 import { BoardDrawing, type Drag } from './BoardDrawing.tsx';
 import {
-  HEIGHT,
   movePlace,
+  NORMAL,
   placeAt,
   placeBox,
   PLACES,
   toPlace,
   toPoint,
-  WIDTH,
+  wideLayout,
+  type Layout,
   type Place,
 } from './geometry.ts';
 
@@ -36,8 +46,27 @@ interface Props {
   onMove: (steps: Turn) => void;
   onUndo: () => void;
   onPrimary: () => void;
+  /** Fills the height and width around it instead of keeping its shape. */
+  fill?: boolean;
   /** Set in the editor, where every place can be chosen and nothing is moved. */
   onEdit?: (place: Place) => void;
+}
+
+/** The sizes for the drawing: the usual ones, or some that fill the element. */
+function useLayout(element: RefObject<HTMLElement | null>, fill: boolean): Layout {
+  const [aspect, setAspect] = useState<number | null>(null);
+  useEffect(() => {
+    if (!fill || !element.current) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width = 0, height = 0 } = entry?.contentRect ?? {};
+      if (width > 0 && height > 0) setAspect(width / height);
+    });
+    observer.observe(element.current);
+    return () => {
+      observer.disconnect();
+    };
+  }, [element, fill]);
+  return useMemo(() => (fill && aspect !== null ? wideLayout(aspect) : NORMAL), [fill, aspect]);
 }
 
 const NOWHERE: Destinations = new Map();
@@ -56,6 +85,7 @@ export function Board(props: Props) {
   const t = useMessages();
   const helpId = useId();
   const container = useRef<HTMLDivElement>(null);
+  const layout = useLayout(container, props.fill ?? false);
   const press = useRef<Press | null>(null);
   const suppressClick = useRef(false);
   const [focused, setFocused] = useState<Place>(24);
@@ -119,8 +149,8 @@ export function Board(props: Props) {
     const box = container.current?.getBoundingClientRect();
     if (!box) return { x: 0, y: 0 };
     return {
-      x: ((event.clientX - box.left) / box.width) * WIDTH,
-      y: ((event.clientY - box.top) / box.height) * HEIGHT,
+      x: ((event.clientX - box.left) / box.width) * layout.width,
+      y: ((event.clientY - box.top) / box.height) * layout.height,
     };
   };
 
@@ -158,7 +188,7 @@ export function Board(props: Props) {
     select(null);
     if (cancelled) return;
     const { x, y } = toDrawing(event);
-    const target = placeAt(x, y);
+    const target = placeAt(x, y, layout);
     if (target === null || target === current.place) return;
     const steps = targetsOf(current.place).get(toPoint(variant, viewer, turn, target));
     // Both trays mean "off", but only the mover's own tray takes checkers.
@@ -216,7 +246,7 @@ export function Board(props: Props) {
   }, [drag, selected, shown, turn, variant, viewer]);
 
   return (
-    <div>
+    <div className="board-area">
       <div
         ref={container}
         className={props.onEdit ? 'board editing' : 'board'}
@@ -234,9 +264,10 @@ export function Board(props: Props) {
           lastMove={lastMove}
           selected={selected}
           drag={drag}
+          layout={layout}
         />
         {PLACES.map((at) => {
-          const box = placeBox(at);
+          const box = placeBox(at, layout);
           return (
             <button
               key={at}
@@ -249,10 +280,10 @@ export function Board(props: Props) {
               aria-label={label(at)}
               aria-pressed={at === selected}
               style={{
-                left: `${(box.x / WIDTH) * 100}%`,
-                top: `${(box.y / HEIGHT) * 100}%`,
-                width: `${(box.width / WIDTH) * 100}%`,
-                height: `${(box.height / HEIGHT) * 100}%`,
+                left: `${(box.x / layout.width) * 100}%`,
+                top: `${(box.y / layout.height) * 100}%`,
+                width: `${(box.width / layout.width) * 100}%`,
+                height: `${(box.height / layout.height) * 100}%`,
               }}
               onFocus={() => {
                 setFocused(at);

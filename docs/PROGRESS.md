@@ -294,3 +294,28 @@ Known limitations:
 
 - An announcement is shown in the language in which it was written.
 - There is no second factor for administrators.
+
+## Phase 12
+
+The owner asked for a shorter menu, a way back to the start page from everywhere, a larger board on phones,
+and invitations that people notice.
+
+- The menu no longer has puzzles, matches to watch and tournaments. Learn, Tools and Community lead there.
+- The name of the site, now with a picture of a house, leads to the start page from every page. A match on
+  this device has its own address, `/play`, and the start page offers to continue it.
+- A match on a phone held sideways fills the screen: the board in the shape of the screen, with checkers
+  about 1.6 times as large as upright, the dice and buttons beside it, and both clocks. A touch at the right
+  edge opens the score, chat, moves, settings and everything else.
+- Puzzles, lessons and replays on such a screen have the board at the left and the text beside it.
+- Upright, the board reaches from one edge of the screen to the other.
+- Invitations by name, which were hard to find: a button on the start page, a link beside each player, and
+  suggestions while typing a name. The host finds sent invitations again on the start page, hears on every
+  page when the invited player is ready, and is told when an invitation has ended.
+- The start page offers to turn on notifications, until someone says no. An invitation that arrives while
+  the site is open also makes a sound.
+
+Known limitations:
+
+- The view for phones held sideways was tested in Chrome with the sizes of phones, not on real ones.
+- Browsers on the iPhone do not let a site hide their bars. Adding it to the Home Screen does.
+- During an online match, an invitation is only a notification, so that nothing covers or moves the board.

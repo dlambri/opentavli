@@ -230,6 +230,7 @@ const TITLES: Record<Exclude<Route['page'], 'home' | 'player' | 'lesson'>, TextK
   new: 'newMatch',
   notFound: 'pageNotFound',
   openings: 'openings',
+  play: 'match',
   players: 'players',
   position: 'position',
   privacy: 'privacy',

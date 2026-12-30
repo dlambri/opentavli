@@ -6,7 +6,7 @@ import { replayMatch } from '../game/replay.ts';
 import { useGame } from '../game/store.ts';
 import { useMessages } from '../i18n.ts';
 import { errorCode, getMatch, getRecord } from '../online/api.ts';
-import { verifyPath } from '../router.ts';
+import { PLAY, verifyPath } from '../router.ts';
 import { Link } from './Link.tsx';
 import { Message } from './Message.tsx';
 import { PlayerName } from './PlayerName.tsx';
@@ -53,7 +53,7 @@ export function LocalReplayPage() {
       viewer={0}
     >
       <p>
-        <Link to="/">{t.backToMatch}</Link>
+        <Link to={PLAY}>{t.backToMatch}</Link>
       </p>
     </MatchReplay>
   );

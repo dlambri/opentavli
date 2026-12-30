@@ -645,6 +645,17 @@ export const en = {
   invitesYou: (name: string): string => `${name} invites you to a match.`,
   hostHere: (name: string): string => `${name} is here and waits for you.`,
   hostNotHere: (name: string): string => `${name} is not here at the moment.`,
+  inviteByName: 'Invite a player by name',
+  inviteShort: 'Invite',
+  sentInvitations: 'Invitations you have sent',
+  guestReady: (name: string): string => `${name} is ready to play and waits for you.`,
+  invitationClosed: (name: string): string =>
+    `The invitation to ${name} is no longer open. ${name} may have declined it.`,
+  notNow: 'Not now',
+  moreOnMatch: 'Score, chat and more',
+  fullScreen: 'Full screen',
+  leaveFullScreen: 'Leave full screen',
+  turnPhone: 'Hold your phone sideways for a larger board.',
   invitedOther: 'This invitation is for another player.',
   errorHostAway:
     'Your opponent is not here now, so the match cannot start. If they have turned on notifications, we have told them that you are ready. Please try again when they are back.',

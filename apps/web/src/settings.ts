@@ -22,6 +22,8 @@ const settingsSchema = z.object({
   muteChat: z.boolean(),
   /** Null until someone opens or closes the chat. */
   chatOpen: z.boolean().nullable(),
+  /** Someone did not want notifications when the start page offered them. */
+  notificationsAsked: z.boolean(),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
@@ -38,6 +40,7 @@ function load(): Settings {
     autoConfirm: false,
     muteChat: false,
     chatOpen: null,
+    notificationsAsked: false,
   };
   try {
     const saved = settingsSchema.partial().parse(JSON.parse(readStorage(STORAGE_KEY) ?? '{}'));

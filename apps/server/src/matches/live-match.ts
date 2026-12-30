@@ -17,6 +17,7 @@ import {
   type Proposal,
   type ProposalTerms,
   type Rejection,
+  type SentInvitation,
   type ServerMessage,
   type Transcript,
 } from '@opentavli/protocol';
@@ -76,6 +77,9 @@ const ARRIVAL_MS = 10_000;
 /** How long the host of a match in the lobby may be away before it is withdrawn. */
 const ABSENCE_MS = 60_000;
 
+/** How long someone who wanted to start probably still waits for the host. */
+const GUEST_READY_MS = 5 * 60_000;
+
 /** After a no, the same player can ask again after this time. */
 const PROPOSAL_REST_MS = 15_000;
 /** The same person is not called again for the same match within this time. */
@@ -124,6 +128,8 @@ export class LiveMatch {
   #proposals = 0;
   /** When a proposal of each player was last declined. */
   readonly #declinedAt: [number, number] = [0, 0];
+  /** When the invited player last wanted to start without the host. */
+  #guestReadyAt = 0;
   /** When each player was last called. */
   readonly #wantedAt: [number, number] = [0, 0];
 
@@ -163,7 +169,11 @@ export class LiveMatch {
       slot,
       players,
       tournamentId,
-      invited: status === 'waiting' ? (invited?.name ?? null) : null,
+      // The host learns afterwards, too, whose invitation has come to nothing.
+      invited:
+        status === 'waiting' || (status === 'cancelled' && slot === 0)
+          ? (invited?.name ?? null)
+          : null,
     };
   }
 
@@ -182,6 +192,14 @@ export class LiveMatch {
       host: host.view,
       hostOnline: this.#connections[0].size > 0,
     };
+  }
+
+  /** The open invitation by name as its host sees it, or null if there is none. */
+  sentInvitation(): SentInvitation | null {
+    const { id, status, invited, format, clock, rated } = this.#match;
+    if (status !== 'waiting' || !invited || invitationExpired(this.#match)) return null;
+    const ready = Date.now() - this.#guestReadyAt < GUEST_READY_MS;
+    return { id, format, clock, rated, name: invited.name, ready };
   }
 
   /** The match as it stands for one of its players, or null if it is not being played. */
@@ -334,6 +352,7 @@ export class LiveMatch {
         if (visitor.id !== invited.id) throw new AppError('notAllowed');
         // Otherwise the seed exchange would fail, and count against the host.
         if (this.#connections[0].size === 0) {
+          this.#guestReadyAt = Date.now();
           this.#want(0, 'join', invited.name);
           throw new AppError('hostAway');
         }

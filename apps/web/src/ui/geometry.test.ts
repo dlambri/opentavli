@@ -1,6 +1,15 @@
 import { VARIANTS } from '@opentavli/rules';
 import { describe, expect, it } from 'vitest';
-import { movePlace, placeAt, placeBox, PLACES, toPlace, toPoint } from './geometry.ts';
+import {
+  checkerY,
+  movePlace,
+  placeAt,
+  placeBox,
+  PLACES,
+  toPlace,
+  toPoint,
+  wideLayout,
+} from './geometry.ts';
 
 describe('board geometry', () => {
   it('has 24 points, a bar and two trays, each found at its own center', () => {
@@ -10,6 +19,26 @@ describe('board geometry', () => {
       expect(placeAt(x + width / 2, y + height / 2)).toBe(place);
     }
     expect(placeAt(-1, 5)).toBeNull();
+  });
+
+  it('fills any wide area, with checkers inside their points and half of the board', () => {
+    for (const aspect of [1.1, 1.3, 1.6, 2, 2.4]) {
+      const layout = wideLayout(aspect);
+      const { width, height, column, radius, edge } = layout;
+      expect(width / height).toBeCloseTo(aspect);
+      for (const place of PLACES) {
+        const box = placeBox(place, layout);
+        expect(placeAt(box.x + box.width / 2, box.y + box.height / 2, layout)).toBe(place);
+      }
+      const tray = placeBox('trayTop', layout);
+      expect(tray.x + tray.width).toBeCloseTo(width);
+      expect(2 * radius).toBeLessThan(column);
+      for (const n of [1, 5, 15]) {
+        expect(checkerY(true, 0, n, layout) - radius).toBeGreaterThanOrEqual(edge);
+        expect(checkerY(true, n - 1, n, layout) + radius).toBeLessThan(height / 2);
+        expect(checkerY(false, n - 1, n, layout) - radius).toBeGreaterThan(height / 2);
+      }
+    }
   });
 
   it('converts between places and the points of either player', () => {

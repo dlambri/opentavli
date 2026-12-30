@@ -73,7 +73,7 @@ export const matchInfoSchema = createMatchSchema.omit({ invite: true }).extend({
   players: pair(opponentSchema.nullable()),
   /** The tournament that the match belongs to. */
   tournamentId: matchIdSchema.nullable(),
-  /** The account that is meant to join, while the match waits for it. */
+  /** The account that is meant to join, while the match waits for it. The host still sees it later. */
   invited: z.string().nullable(),
 });
 export type MatchInfo = z.infer<typeof matchInfoSchema>;
@@ -123,8 +123,20 @@ export const currentMatchSchema = z.object({
 });
 export type CurrentMatch = z.infer<typeof currentMatchSchema>;
 
+/** An invitation by name from the person asking that nobody has answered. */
+export const sentInvitationSchema = invitationSchema
+  .pick({ id: true, format: true, clock: true, rated: true })
+  .extend({
+    /** The invited player. */
+    name: z.string(),
+    /** The invited player wanted to start a short time ago, but the host was not there. */
+    ready: z.boolean(),
+  });
+export type SentInvitation = z.infer<typeof sentInvitationSchema>;
+
 export const ownMatchesSchema = z.object({
   invitations: z.array(invitationSchema),
+  sent: z.array(sentInvitationSchema),
   matches: z.array(currentMatchSchema),
 });
 export type OwnMatches = z.infer<typeof ownMatchesSchema>;

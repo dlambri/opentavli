@@ -264,6 +264,9 @@ describe('an invitation by name', () => {
     ]);
     expect((await own(kay)).invitations).toEqual([]);
 
+    expect((await own(ina)).sent).toMatchObject([{ id, name: 'Jon', rated: true, ready: false }]);
+    expect((await own(jon)).sent).toEqual([]);
+
     const join = `/api/matches/${id}/join`;
     expect(await kay.request('POST', join)).toEqual(refused('notAllowed', 403));
     expect(await new Guest(server.url).request('POST', join)).toMatchObject({ status: 403 });
@@ -273,6 +276,8 @@ describe('an invitation by name', () => {
     await until('Ina is told', () => sent.length === 2);
     expect(sent[1]?.notification.title).toBe('Jon is ready to play and waits for you');
 
+    expect((await own(ina)).sent).toMatchObject([{ id, ready: true }]);
+
     await ina.connect(id);
     expect(ina.view?.invited).toBe('Jon');
     expect((await own(jon)).invitations).toMatchObject([{ hostOnline: true }]);
@@ -280,6 +285,7 @@ describe('an invitation by name', () => {
     await jon.connect(id);
     await until('the match starts', () => jon.view?.status === 'playing');
     expect((await own(jon)).invitations).toEqual([]);
+    expect((await own(ina)).sent).toEqual([]);
     expect(sent).toHaveLength(2);
   });
 
@@ -295,6 +301,7 @@ describe('an invitation by name', () => {
     expect(await decline(max, first)).toEqual(refused('closed', 410));
     expect((await decline(max, second)).status).toBe(200);
     expect((await own(max)).invitations).toEqual([]);
+    expect((await own(lea)).sent).toEqual([]);
 
     await max.request('POST', '/api/players/Lea/block', { on: true });
     const answer = await lea.request('POST', '/api/matches', invite);

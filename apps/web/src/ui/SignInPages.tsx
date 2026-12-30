@@ -27,6 +27,8 @@ interface FieldProps {
   minLength?: number;
   maxLength?: number;
   pattern?: string;
+  /** The id of a list with suggestions. */
+  list?: string;
   optional?: boolean;
 }
 

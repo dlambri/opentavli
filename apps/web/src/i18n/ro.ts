@@ -648,6 +648,17 @@ export const ro: Messages = {
   invitesYou: (name) => `${name} te invită la un meci.`,
   hostHere: (name) => `${name} este aici și te așteaptă.`,
   hostNotHere: (name) => `${name} nu este aici în acest moment.`,
+  inviteByName: 'Invită un jucător după nume',
+  inviteShort: 'Invită',
+  sentInvitations: 'Invitații trimise de tine',
+  guestReady: (name) => `${name} vrea să înceapă și te așteaptă.`,
+  invitationClosed: (name) =>
+    `Invitația pentru ${name} nu mai este deschisă. Poate că ${name} a refuzat-o.`,
+  notNow: 'Nu acum',
+  moreOnMatch: 'Scor, chat și altele',
+  fullScreen: 'Ecran complet',
+  leaveFullScreen: 'Ieși din ecranul complet',
+  turnPhone: 'Ține telefonul pe orizontală pentru o tablă mai mare.',
   invitedOther: 'Această invitație este pentru alt jucător.',
   errorHostAway:
     'Adversarul nu este aici acum, așa că meciul nu poate începe. Dacă a activat notificările, i-am spus că îl aștepți. Încearcă din nou când se întoarce.',

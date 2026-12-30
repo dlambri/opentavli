@@ -6,14 +6,63 @@ import { opponentPoint, type Player, type Variant } from '@opentavli/rules';
  */
 export type Place = number | 'bar' | 'trayTop' | 'trayBottom';
 
-export const WIDTH = 700;
-export const HEIGHT = 580;
-export const COLUMN = 50;
-export const BAR_WIDTH = 44;
-export const TRAY_WIDTH = 56;
-export const EDGE = 24;
-export const RADIUS = 22;
-const HALF_BOARD = 6 * COLUMN;
+/** The sizes of a board, in units of the drawing. */
+export interface Layout {
+  width: number;
+  height: number;
+  /** The width of a point. */
+  column: number;
+  barWidth: number;
+  trayWidth: number;
+  /** The part of the frame above and below the points. */
+  edge: number;
+  /** The radius of a checker. */
+  radius: number;
+  pointLength: number;
+  /** How far the last checker of a tall pile can be from the first one. */
+  pile: number;
+}
+
+export const NORMAL: Layout = {
+  width: 700,
+  height: 580,
+  column: 50,
+  barWidth: 44,
+  trayWidth: 56,
+  edge: 24,
+  radius: 22,
+  pointLength: 236,
+  pile: 4 * 2 * 22,
+};
+
+const WIDE_HEIGHT = 480;
+const MAX_WIDE_RADIUS = 28;
+/** The free part in the middle of a wide board, above and below the center. */
+const WIDE_GAP = 20;
+
+/**
+ * A board that fills an area of this shape. Its checkers are as large as its points allow, and
+ * those of a tall pile overlap more than on the normal board.
+ */
+export function wideLayout(aspect: number): Layout {
+  const { trayWidth, edge } = NORMAL;
+  const barWidth = 2 * MAX_WIDE_RADIUS + 4;
+  const width = WIDE_HEIGHT * aspect;
+  const column = (width - barWidth - trayWidth) / 12;
+  const radius = Math.min(column / 2 - 2, MAX_WIDE_RADIUS);
+  const length = WIDE_HEIGHT / 2 - edge - WIDE_GAP;
+  return {
+    width,
+    height: WIDE_HEIGHT,
+    column,
+    barWidth,
+    trayWidth,
+    edge,
+    radius,
+    pointLength: length,
+    pile: length - 2 * radius,
+  };
+}
 
 const range = (from: number, to: number): number[] => {
   const direction = from <= to ? 1 : -1;
@@ -30,11 +79,9 @@ export const PLACES: readonly Place[] = [...new Set(ROWS.flat())];
 export const isTop = (point: number): boolean => point > 12;
 
 /** The left edge of a column: 0-5, 6 for the bar, 7-12, and 13 for the trays. */
-const columnLeft = (column: number): number => {
-  if (column < 6) return column * COLUMN;
-  if (column === 6) return HALF_BOARD;
-  if (column < 13) return HALF_BOARD + BAR_WIDTH + (column - 7) * COLUMN;
-  return 2 * HALF_BOARD + BAR_WIDTH;
+const columnLeft = (index: number, { column, barWidth }: Layout): number => {
+  if (index <= 6) return index * column;
+  return 6 * column + barWidth + (index - 7) * column;
 };
 
 export interface Box {
@@ -44,31 +91,33 @@ export interface Box {
   height: number;
 }
 
-export function placeBox(place: Place): Box {
+export function placeBox(place: Place, layout = NORMAL): Box {
+  const { height } = layout;
   const row = ROWS.findIndex((places) => places.includes(place));
   const column = ROWS[row]?.indexOf(place) ?? 0;
-  const width = column === 6 ? BAR_WIDTH : column === 13 ? TRAY_WIDTH : COLUMN;
-  const x = columnLeft(column);
-  if (place === 'bar') return { x, y: 0, width, height: HEIGHT };
-  return { x, y: row === 0 ? 0 : HEIGHT / 2, width, height: HEIGHT / 2 };
+  const width = column === 6 ? layout.barWidth : column === 13 ? layout.trayWidth : layout.column;
+  const x = columnLeft(column, layout);
+  if (place === 'bar') return { x, y: 0, width, height };
+  return { x, y: row === 0 ? 0 : height / 2, width, height: height / 2 };
 }
 
-export const centerX = (place: Place): number => {
-  const { x, width } = placeBox(place);
+export const centerX = (place: Place, layout = NORMAL): number => {
+  const { x, width } = placeBox(place, layout);
   return x + width / 2;
 };
 
 /** The middle of checker `i` of a pile of `n` that grows from an edge. Tall piles overlap. */
-export function checkerY(top: boolean, i: number, n: number): number {
-  const spacing = Math.min(2 * RADIUS, (4 * 2 * RADIUS) / Math.max(n - 1, 1));
-  const offset = EDGE + RADIUS + i * spacing;
-  return top ? offset : HEIGHT - offset;
+export function checkerY(top: boolean, i: number, n: number, layout = NORMAL): number {
+  const { height, edge, radius, pile } = layout;
+  const spacing = Math.min(2 * radius, pile / Math.max(n - 1, 1));
+  const offset = edge + radius + i * spacing;
+  return top ? offset : height - offset;
 }
 
-export function placeAt(x: number, y: number): Place | null {
+export function placeAt(x: number, y: number, layout = NORMAL): Place | null {
   return (
     PLACES.find((place) => {
-      const box = placeBox(place);
+      const box = placeBox(place, layout);
       return x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height;
     }) ?? null
   );

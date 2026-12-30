@@ -6,14 +6,16 @@ import {
   type Turn,
 } from '@opentavli/rules';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { describeStatus } from '../game/describe.ts';
+import { describeStatus, other } from '../game/describe.ts';
 import { diceUsage } from '../game/moves.ts';
 import { useMessages, variantName } from '../i18n.ts';
 import { useSettings } from '../settings.ts';
 import { playSound } from '../sound.ts';
 import { Board } from './Board.tsx';
 import { Dice, type DieView } from './Dice.tsx';
+import { Link } from './Link.tsx';
 import { FlipButton, PositionText } from './PositionText.tsx';
+import { useIsFullScreen, useIsSideways, useShell } from './shell.ts';
 
 interface Props {
   /** Keep the functions the same between renders, because timers depend on them. */
@@ -78,6 +80,18 @@ export function Table(props: Props) {
   const t = useMessages();
   const { flipped, sound, autoRoll, autoConfirm } = useSettings();
   const primary = useRef<HTMLButtonElement>(null);
+  const isSideways = useIsSideways();
+  const { panelOpen } = useShell();
+  const panel = useRef<HTMLElement>(null);
+  useEffect(
+    () => () => {
+      useShell.setState({ panelOpen: false });
+    },
+    [],
+  );
+  useEffect(() => {
+    if (panelOpen) panel.current?.querySelector('button')?.focus();
+  }, [panelOpen]);
 
   const { state, dice, phase, match, format, turns } = game;
   const canMove = useMemo(
@@ -139,43 +153,57 @@ export function Table(props: Props) {
   const scores = match?.scores ?? [0, 0];
   const canUndo = !locked && partial.length > 0;
 
+  const viewer = (you === 1) === flipped ? 0 : 1;
+  const scoreboard = (
+    <section className="scoreboard" aria-label={t.score}>
+      <h2>
+        {variantName(t, state.variant)}
+        <small>
+          {format.type === 'game'
+            ? t.singleGame
+            : `${t.gameNumber(finishedGames ?? 1)} · ${t.matchFormat(format.target)}`}
+        </small>
+      </h2>
+      <ul>
+        {([0, 1] as const).map((player) => {
+          const active = !over && phase !== 'opening' && state.turn === player;
+          return (
+            <li key={player} className={active ? 'active' : undefined}>
+              <span className={`swatch player-${player}`} aria-hidden="true" />
+              <span className="who">
+                {t.player(player)}
+                {you === player && ` (${t.you})`}
+                <small>{props.playerName?.(player)}</small>
+              </span>
+              {active && <small>{t.toMove}</small>}
+              <span className="details">{props.playerDetails?.(player)}</span>
+              <strong aria-label={t.points(scores[player])}>{scores[player]}</strong>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+  /** Without the scoreboard in sight, the time still has to be there. */
+  const seat = (player: Player) =>
+    isSideways && (
+      <p className={!over && phase !== 'opening' && state.turn === player ? 'seat active' : 'seat'}>
+        <span className={`swatch player-${player}`} aria-hidden="true" />
+        {props.playerDetails?.(player)}
+      </p>
+    );
+
   return (
-    <div className="match">
-      <section className="scoreboard" aria-label={t.score}>
-        <h2>
-          {variantName(t, state.variant)}
-          <small>
-            {format.type === 'game'
-              ? t.singleGame
-              : `${t.gameNumber(finishedGames ?? 1)} · ${t.matchFormat(format.target)}`}
-          </small>
-        </h2>
-        <ul>
-          {([0, 1] as const).map((player) => {
-            const active = !over && phase !== 'opening' && state.turn === player;
-            return (
-              <li key={player} className={active ? 'active' : undefined}>
-                <span className={`swatch player-${player}`} aria-hidden="true" />
-                <span className="who">
-                  {t.player(player)}
-                  {you === player && ` (${t.you})`}
-                  <small>{props.playerName?.(player)}</small>
-                </span>
-                {active && <small>{t.toMove}</small>}
-                <span className="details">{props.playerDetails?.(player)}</span>
-                <strong aria-label={t.points(scores[player])}>{scores[player]}</strong>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+    <div className={isSideways ? 'match sideways' : 'match'}>
+      {!isSideways && scoreboard}
 
       <Board
         state={state}
         dice={dice}
         partial={partial}
         lastTurn={turns.at(-1) ?? null}
-        viewer={(you === 1) === flipped ? 0 : 1}
+        viewer={viewer}
+        fill={isSideways}
         locked={locked}
         onMove={(steps) => {
           if (sound) playSound('checker');
@@ -186,8 +214,11 @@ export function Table(props: Props) {
       />
 
       <section className="controls">
-        <p role="status">{describeStatus(t, game, partial, canMove)}</p>
-        {props.notice}
+        <p role="status" className={over || phase === 'opening' ? 'status big' : 'status'}>
+          {describeStatus(t, game, partial, canMove)}
+        </p>
+        <div className="notices">{props.notice}</div>
+        {seat(other(viewer))}
         <Dice key={game.actions.length} dice={diceToShow(game, partial)} />
         <div className="buttons" hidden={watching}>
           <button
@@ -209,9 +240,24 @@ export function Table(props: Props) {
             {opponentsTurn ? t.opponentsTurn : action.label}
           </button>
         </div>
+        {seat(viewer)}
       </section>
 
-      <section className="extras">
+      {isSideways && <PanelHandle />}
+      <section
+        ref={panel}
+        className="extras"
+        inert={isSideways && !panelOpen}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && isSideways) closePanel();
+        }}
+      >
+        {isSideways && (
+          <>
+            <PanelMenu onClose={closePanel} />
+            {scoreboard}
+          </>
+        )}
         <details>
           <summary>{t.moves}</summary>
           {turns.length === 0 ? (
@@ -237,7 +283,75 @@ export function Table(props: Props) {
           {props.buttons}
         </div>
         {props.children}
+        {!isSideways && <p className="note turn-phone">{t.turnPhone}</p>}
       </section>
+      {isSideways && panelOpen && <div className="curtain" onClick={closePanel} />}
+    </div>
+  );
+}
+
+const PANEL_HANDLE = 'panel-handle';
+
+function closePanel(): void {
+  useShell.setState({ panelOpen: false });
+  document.getElementById(PANEL_HANDLE)?.focus();
+}
+
+/** The right edge of the screen, which opens everything that is not the board. */
+function PanelHandle() {
+  const t = useMessages();
+  const { panelOpen } = useShell();
+  return (
+    <button
+      type="button"
+      id={PANEL_HANDLE}
+      className="handle"
+      aria-label={t.moreOnMatch}
+      aria-expanded={panelOpen}
+      onClick={() => {
+        useShell.setState({ panelOpen: true });
+      }}
+    >
+      <svg viewBox="0 0 12 24" aria-hidden="true">
+        <path d="M9 4 3 12l6 8" />
+      </svg>
+    </button>
+  );
+}
+
+/** What the header has on other screens. */
+function PanelMenu({ onClose }: { onClose: () => void }) {
+  const t = useMessages();
+  const isFullScreen = useIsFullScreen();
+  return (
+    <div className="buttons">
+      <button type="button" onClick={onClose}>
+        {t.close}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          useShell.setState({ settingsOpen: true });
+        }}
+      >
+        {t.settings}
+      </button>
+      {document.fullscreenEnabled && (
+        <button
+          type="button"
+          onClick={() => {
+            const change = isFullScreen
+              ? document.exitFullscreen()
+              : document.documentElement.requestFullscreen();
+            change.catch(() => {
+              // The browser does not want to. The board is as large as it can be.
+            });
+          }}
+        >
+          {isFullScreen ? t.leaveFullScreen : t.fullScreen}
+        </button>
+      )}
+      <Link to="/">{t.startPage}</Link>
     </div>
   );
 }

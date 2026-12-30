@@ -650,6 +650,17 @@ export const fr: Messages = {
   invitesYou: (name) => `${name} vous invite à un match.`,
   hostHere: (name) => `${name} est là et vous attend.`,
   hostNotHere: (name) => `${name} n’est pas là en ce moment.`,
+  inviteByName: 'Inviter un joueur par son nom',
+  inviteShort: 'Inviter',
+  sentInvitations: 'Invitations que vous avez envoyées',
+  guestReady: (name) => `${name} veut commencer et vous attend.`,
+  invitationClosed: (name) =>
+    `L’invitation pour ${name} n’est plus ouverte. ${name} l’a peut-être refusée.`,
+  notNow: 'Pas maintenant',
+  moreOnMatch: 'Score, chat et plus',
+  fullScreen: 'Plein écran',
+  leaveFullScreen: 'Quitter le plein écran',
+  turnPhone: 'Tenez votre téléphone à l’horizontale pour agrandir le plateau.',
   invitedOther: 'Cette invitation est pour un autre joueur.',
   errorHostAway:
     'Votre adversaire n’est pas là, donc le match ne peut pas commencer. Si ses notifications sont activées, nous lui avons dit que vous attendez. Réessayez à son retour.',

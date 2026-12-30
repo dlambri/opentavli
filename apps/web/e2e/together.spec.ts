@@ -100,13 +100,27 @@ test('someone invites a player by name', async ({ browser }) => {
   await ada.getByLabel('Find a player').fill(benName);
   await expect(ada.getByRole('row')).toHaveCount(2);
   await expectAccessible(ada);
-  await ada.getByRole('row').getByRole('link', { name: benName }).click();
+  await ada.getByRole('row').getByRole('link', { name: benName, exact: true }).click();
   await ada.getByRole('link', { name: 'Invite to a match' }).click();
   await expect(ada.getByRole('heading', { name: `Invite ${benName} to a match` })).toBeVisible();
   await expectAccessible(ada);
   await ada.getByRole('button', { name: 'Send invitation' }).click();
   await expect(ada.getByRole('heading', { name: `Waiting for ${benName}` })).toBeVisible();
   await expectAccessible(ada);
+
+  // Ada looks at something else, and Ben wants to start.
+  const { pathname } = new URL(ada.url());
+  await ada.goto('/');
+  await expect(ada.getByRole('region', { name: 'Invitations you have sent' })).toContainText(
+    benName,
+  );
+  await expectAccessible(ada);
+  await ben.goto(pathname);
+  await ben.getByRole('button', { name: 'Join match' }).click();
+  await expect(ben.getByRole('alert')).toContainText('Your opponent is not here now');
+  await ada.reload();
+  await ada.getByRole('link', { name: `View: ${benName} is ready to play` }).click();
+  await expect(ada.getByRole('heading', { name: `Waiting for ${benName}` })).toBeVisible();
 
   const banner = ben.getByRole('region', { name: 'Invitations' });
   await ben.goto('/learn');
@@ -127,13 +141,17 @@ test('someone invites a player by name', async ({ browser }) => {
   await ada.getByRole('button', { name: 'Resign' }).click();
   await ada.getByRole('button', { name: 'The whole match' }).click();
   await ada.goto('/invite');
-  await ada.getByLabel('Name of the player').fill(benName);
+  const field = ada.getByLabel('Name of the player');
+  await field.fill(benName.slice(0, -1));
+  // The browser itself draws the list, so only its content can be tested.
+  await expect(ada.locator(`datalist option[value="${benName}"]`)).toHaveCount(1);
+  await field.fill(benName);
   await ada.getByRole('button', { name: 'Send invitation' }).click();
   await expect(ada.getByRole('heading', { name: `Waiting for ${benName}` })).toBeVisible();
   await ben.goto('/tools');
   await banner.getByRole('button', { name: /^Decline/ }).click();
   await expect(banner).toBeEmpty();
-  await expect(ada.getByRole('heading', { name: `Waiting for ${benName}` })).toHaveCount(0);
+  await expect(ada.getByText(`${benName} may have declined it.`)).toBeVisible();
 });
 
 test('a match on this device can be put aside and continued', async ({ browser }) => {

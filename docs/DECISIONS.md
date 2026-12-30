@@ -275,3 +275,17 @@ incomplete:
 - **Two differences keep our rules for contrast.** Black checkers have a light edge, because a dark one is lost
   on brown points, and a dot inside the ring, so that the players never differ by color alone.
 - **It is a choice in the settings.** Olive wood stays the first board.
+
+## Phones and the menu (Phase 12)
+
+- **The board changes its shape on a phone held sideways** instead of only growing until it reaches the
+  height, which would leave a third of the screen empty. The points get wider and tall piles overlap more.
+- **The dice and buttons stand beside the points, not on them**, because five large checkers from above and
+  below leave no room between them.
+- **Clocks stay visible** although everything else is hidden. Someone could lose on time otherwise. Offers of
+  the opponent and the result of a game appear on the board for the same reason.
+- **Only touch screens at most 32 rem high get this view.** A low window on a computer, or one enlarged to
+  400%, keeps the usual page.
+- **The start page is always the start page.** It used to show a running match on this device instead, so
+  nobody could get to it without leaving the match.
+- **Notifications are offered once.** After "Not now" they are only on the page of the account.
