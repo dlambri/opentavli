@@ -66,10 +66,11 @@ test('the menu has the main pages, which lead to the others', async ({ browser }
   await page.goto('/');
   const menu = page.getByRole('navigation', { name: 'More pages' });
   await expect(menu.getByRole('link')).toHaveText([
-    ...['Start page', 'Learn', 'Rules and FAQ', 'History', 'Tools', 'Community', 'Players'],
-    'My games',
+    ...['Start page', 'Learn', 'Tools', 'Community', 'Players', 'My games'],
   ]);
   for (const [from, to] of [
+    ['learn', 'rules'],
+    ['learn', 'history'],
     ['learn', 'puzzles'],
     ['tools', 'puzzles'],
     ['community', 'watch'],

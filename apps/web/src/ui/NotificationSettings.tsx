@@ -3,7 +3,12 @@ import { use } from 'react';
 import { LocaleContext, useMessages } from '../i18n.ts';
 import { useSettings } from '../settings.ts';
 import { useAccount } from './account.ts';
-import { notificationState, turnOffNotifications, turnOnNotifications } from '../notifications.ts';
+import {
+  BrowserRefusal,
+  notificationState,
+  turnOffNotifications,
+  turnOnNotifications,
+} from '../notifications.ts';
 
 function useNotifications() {
   const locale = use(LocaleContext);
@@ -13,6 +18,18 @@ function useNotifications() {
     onSettled: () => state.refetch(),
   });
   return { state, change };
+}
+
+function Failure({ error }: { error: Error | null }) {
+  const t = useMessages();
+  if (!error) return null;
+  return (
+    <p role="alert">
+      {error instanceof BrowserRefusal
+        ? t.notificationsRefused(error.message)
+        : t.notificationsFailed}
+    </p>
+  );
 }
 
 /** Asks once on the start page, because invitations are of little use to someone who misses them. */
@@ -45,7 +62,7 @@ export function NotificationOffer() {
           {t.notNow}
         </button>
       </div>
-      {change.error && <p role="alert">{t.notificationsFailed}</p>}
+      <Failure error={change.error} />
     </section>
   );
 }
@@ -82,7 +99,7 @@ export function NotificationSettings() {
           </button>
         </div>
       )}
-      {change.error && <p role="alert">{t.notificationsFailed}</p>}
+      <Failure error={change.error} />
     </section>
   );
 }

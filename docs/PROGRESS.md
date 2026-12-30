@@ -300,7 +300,8 @@ Known limitations:
 The owner asked for a shorter menu, a way back to the start page from everywhere, a larger board on phones,
 and invitations that people notice.
 
-- The menu no longer has puzzles, matches to watch and tournaments. Learn, Tools and Community lead there.
+- The menu no longer has rules, history, puzzles, matches to watch and tournaments. Learn, Tools and Community
+  lead there.
 - The name of the site, now with a picture of a house, leads to the start page from every page. A match on
   this device has its own address, `/play`, and the start page offers to continue it.
 - A match on a phone held sideways fills the screen: the board in the shape of the screen, with checkers

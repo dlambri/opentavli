@@ -669,6 +669,8 @@ export const en = {
   notificationsUnsupported:
     'This browser cannot show notifications here. On an iPhone or iPad, add this site to the Home Screen first.',
   notificationsFailed: 'The notifications could not be changed. Please try again.',
+  notificationsRefused: (reason: string) =>
+    `This browser could not turn on notifications. In Brave, first allow Google services for push messages in the privacy settings. Otherwise, try another browser. The browser says: ${reason}`,
   turnOnNotifications: 'Turn on notifications',
   turnOffNotifications: 'Turn off notifications',
 

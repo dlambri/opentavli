@@ -669,6 +669,8 @@ export const el: Messages = {
   notificationsUnsupported:
     'Αυτός ο περιηγητής δεν μπορεί να δείξει ειδοποιήσεις εδώ. Σε iPhone ή iPad, πρόσθεσε πρώτα τη σελίδα στην οθόνη Αφετηρίας.',
   notificationsFailed: 'Η αλλαγή στις ειδοποιήσεις απέτυχε. Δοκίμασε ξανά.',
+  notificationsRefused: (reason: string) =>
+    `Αυτός ο browser δεν μπόρεσε να ενεργοποιήσει τις ειδοποιήσεις. Στον Brave, επίτρεψε πρώτα τις υπηρεσίες Google για μηνύματα push στις ρυθμίσεις απορρήτου. Αλλιώς, δοκίμασε άλλον browser. Ο browser αναφέρει: ${reason}`,
   turnOnNotifications: 'Ενεργοποίηση ειδοποιήσεων',
   turnOffNotifications: 'Απενεργοποίηση ειδοποιήσεων',
 

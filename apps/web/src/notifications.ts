@@ -32,6 +32,34 @@ async function send(subscription: PushSubscription, locale: Locale): Promise<voi
   });
 }
 
+/** The browser itself could not turn on notifications, although it has the permission. */
+export class BrowserRefusal extends Error {
+  override name = 'BrowserRefusal';
+}
+
+const RETRY_MS = 2000;
+
+/** Browsers reach the service of their maker for this, which now and then fails the first time. */
+async function register(
+  worker: ServiceWorkerRegistration,
+  key: string,
+  retry = true,
+): Promise<PushSubscription> {
+  try {
+    return await worker.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: fromBase64Url(key),
+    });
+  } catch (error) {
+    if (retry) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+      return register(worker, key, false);
+    }
+    const reason = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    throw new BrowserRefusal(reason, { cause: error });
+  }
+}
+
 /** Asks for permission. Must be called by a click. */
 export async function turnOnNotifications(locale: Locale): Promise<void> {
   if ((await Notification.requestPermission()) !== 'granted') return;
@@ -39,10 +67,7 @@ export async function turnOnNotifications(locale: Locale): Promise<void> {
   if (!worker || key === null) return;
   // One made for an older key of the server would never get anything.
   await (await worker.pushManager.getSubscription())?.unsubscribe();
-  const subscription = await worker.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: fromBase64Url(key),
-  });
+  const subscription = await register(await navigator.serviceWorker.ready, key);
   try {
     await send(subscription, locale);
   } catch (error) {

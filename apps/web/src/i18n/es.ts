@@ -665,6 +665,8 @@ export const es: Messages = {
   notificationsUnsupported:
     'Este navegador no puede mostrar notificaciones aquí. En un iPhone o iPad, añade primero este sitio a la pantalla de inicio.',
   notificationsFailed: 'No se han podido cambiar las notificaciones. Inténtalo de nuevo.',
+  notificationsRefused: (reason: string) =>
+    `Este navegador no ha podido activar las notificaciones. En Brave, permite primero los servicios de Google para mensajes push en los ajustes de privacidad. Si no, prueba con otro navegador. El navegador dice: ${reason}`,
   turnOnNotifications: 'Activar notificaciones',
   turnOffNotifications: 'Desactivar notificaciones',
 

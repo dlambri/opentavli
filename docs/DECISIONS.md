@@ -289,3 +289,5 @@ incomplete:
 - **The start page is always the start page.** It used to show a running match on this device instead, so
   nobody could get to it without leaving the match.
 - **Notifications are offered once.** After "Not now" they are only on the page of the account.
+- **When a browser refuses notifications, the page tries once more and then shows the browser's own reason.**
+  The server never hears of such a failure, and without the reason nobody can find the cause.

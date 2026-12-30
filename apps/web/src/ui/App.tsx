@@ -263,8 +263,6 @@ function Community() {
       <nav className="community links" aria-label={t.morePages}>
         <Link to="/">{t.startPage}</Link>
         <Link to="/learn">{t.learn}</Link>
-        <Link to="/rules">{t.rules}</Link>
-        <Link to="/history">{t.history}</Link>
         <Link to="/tools">{t.tools}</Link>
         <Link to="/community">{t.community}</Link>
         <Link to="/players">{t.players}</Link>

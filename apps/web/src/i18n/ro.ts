@@ -672,6 +672,8 @@ export const ro: Messages = {
   notificationsUnsupported:
     'Acest browser nu poate afișa notificări aici. Pe iPhone sau iPad, adaugă mai întâi site-ul pe ecranul principal.',
   notificationsFailed: 'Notificările nu au putut fi schimbate. Încearcă din nou.',
+  notificationsRefused: (reason: string) =>
+    `Acest browser nu a putut activa notificările. În Brave, permite mai întâi serviciile Google pentru mesaje push în setările de confidențialitate. Altfel, încearcă alt browser. Browserul spune: ${reason}`,
   turnOnNotifications: 'Activează notificările',
   turnOffNotifications: 'Dezactivează notificările',
 

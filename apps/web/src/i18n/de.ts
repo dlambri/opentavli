@@ -671,6 +671,8 @@ export const de: Messages = {
     'Dieser Browser kann hier keine Benachrichtigungen anzeigen. Füge die Seite auf einem iPhone oder iPad zuerst zum Home-Bildschirm hinzu.',
   notificationsFailed:
     'Die Benachrichtigungen konnten nicht geändert werden. Versuche es noch einmal.',
+  notificationsRefused: (reason: string) =>
+    `Dieser Browser konnte die Benachrichtigungen nicht einschalten. In Brave erlaube zuerst in den Datenschutz-Einstellungen die Google-Dienste für Push-Nachrichten. Versuche es sonst mit einem anderen Browser. Der Browser meldet: ${reason}`,
   turnOnNotifications: 'Benachrichtigungen einschalten',
   turnOffNotifications: 'Benachrichtigungen ausschalten',
 
