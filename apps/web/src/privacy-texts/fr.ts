@@ -4,7 +4,7 @@ export const fr: PrivacyTexts = {
   who: 'OpenTavli est un site gratuit pour jouer au tavli, sans publicité et sans pistage. Cette personne le gère et est responsable de vos données. Écrivez-lui pour toute question à ce sujet.',
   storeTitle: 'Ce que nous conservons, pourquoi et combien de temps',
   storeIntro:
-    'Vous pouvez apprendre, résoudre des problèmes et jouer contre l’ordinateur sans nous donner de données sur vous. Pour jouer en ligne, il faut ce qui suit.',
+    'Vous pouvez apprendre, résoudre des problèmes et jouer à deux sur le même appareil sans nous donner de données sur vous. Quand vous jouez en ligne ou contre l’ordinateur, nous enregistrons ce qui suit.',
   howLong: 'Durée :',
   data: {
     account: {
@@ -16,6 +16,11 @@ export const fr: PrivacyTexts = {
     matches: {
       what: 'Matchs avec chaque lancer et chaque coup, résultats et temps',
       why: 'Le jeu, les rediffusions, la vérification publique des dés, les tournois.',
+      howLong: 'Sans limite de temps. Quand vous supprimez le compte, votre nom en est retiré.',
+    },
+    computerGames: {
+      what: 'Parties contre l’ordinateur avec chaque lancer et chaque coup, le résultat et l’heure, et votre nom si vous êtes connecté',
+      why: 'Pour que les personnes qui administrent ce site voient ce qui s’y joue.',
       howLong: 'Sans limite de temps. Quand vous supprimez le compte, votre nom en est retiré.',
     },
     ratings: {
@@ -67,7 +72,7 @@ export const fr: PrivacyTexts = {
   store: [
     'Un match en pause, ou sans limite de temps, est supprimé ou se termine sans résultat après 90 jours sans jeu.',
     'Nous avons besoin des données du compte pour fournir le service que vous demandez. Les journaux, les signalements et la comparaison avec le moteur servent notre intérêt à offrir un site sûr et équitable. Les notifications demandent votre accord, que vous pouvez retirer à tout moment.',
-    'Tout le monde peut voir votre nom, le jour de votre inscription, vos classements et vos matchs terminés. On peut regarder les matchs du salon et des tournois pendant qu’ils se jouent. Seules les personnes qui administrent ce site peuvent voir votre adresse e-mail.',
+    'Tout le monde peut voir votre nom, le jour de votre inscription, vos classements et vos matchs terminés. On peut regarder les matchs du salon et des tournois pendant qu’ils se jouent. Seules les personnes qui administrent ce site peuvent voir votre adresse e-mail. Les personnes qui administrent ce site peuvent voir tous les matchs, même privés ou contre l’ordinateur, et les regarder pendant qu’ils se jouent.',
   ],
   age: (years) => `Vous devez avoir au moins ${years} ans pour créer un compte.`,
   othersTitle: 'Qui d’autre reçoit des données',
@@ -85,7 +90,7 @@ export const fr: PrivacyTexts = {
   browserTitle: 'Cookies et stockage dans votre navigateur',
   browser: [
     'Nous n’utilisons que ce dont le site a besoin pour fonctionner, il n’y a donc pas de bandeau de cookies. Un cookie vous garde connecté, et un autre permet à un invité de retrouver son match. Les deux durent 30 jours après votre dernière visite.',
-    'Vos réglages, vos progrès dans les leçons et les problèmes, les matchs enregistrés sur l’appareil et une copie de l’application pour jouer hors ligne restent dans votre navigateur. Ils ne nous sont jamais envoyés. Vous pouvez les supprimer dans les réglages du navigateur.',
+    'Vos réglages, vos progrès dans les leçons et les problèmes, les matchs enregistrés sur l’appareil et une copie de l’application pour jouer hors ligne restent dans votre navigateur. Parmi eux, seuls les matchs contre l’ordinateur nous sont aussi envoyés. Vous pouvez les supprimer dans les réglages du navigateur.',
   ],
   rightsTitle: 'Vos droits',
   rights: [

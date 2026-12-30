@@ -35,6 +35,9 @@ import { MatchService } from './matches/match-service.ts';
 import { MatchStore } from './matches/match-store.ts';
 import { Moderation } from './moderation/moderation.ts';
 import { Signals } from './moderation/signals.ts';
+import { DeviceGames } from './games/device-games.ts';
+import { GameList } from './games/game-list.ts';
+import { registerGameRoutes } from './games/game-routes.ts';
 import { Notifications } from './notifications/notifications.ts';
 import type { Pusher } from './notifications/push.ts';
 import { Sessions } from './sessions.ts';
@@ -72,6 +75,8 @@ export interface AppOptions {
   messagesPerSecond?: number;
   changesPerMinute?: number;
   reportsPerHour?: number;
+  /** Reports of games against the computer, per minute and address. */
+  gameReportsPerMinute?: number;
   /** How often free players of tournaments get opponents. */
   pairingMs?: number;
   clockFor?: (preset: ClockPreset, format: MatchFormat) => ClockSettings;
@@ -302,6 +307,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     settings,
     changesPerMinute: options.changesPerMinute ?? 60,
     reportsPerHour: options.reportsPerHour ?? 20,
+  });
+
+  const store = new MatchStore(db);
+  registerGameRoutes(app, {
+    games: new DeviceGames(db),
+    list: new GameList(db, store, (id) => service.scores(id)),
+    sessions,
+    reportsPerMinute: options.gameReportsPerMinute ?? 120,
   });
 
   registerAdminRoutes(app, {

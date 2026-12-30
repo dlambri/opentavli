@@ -60,11 +60,12 @@ const PAGES = {
   '/players': 'players',
   '/moderation': 'moderation',
   '/admin': 'admin',
+  '/admin/games': 'adminGames',
 } as const;
 
 export type Route =
   | { page: (typeof PAGES)[keyof typeof PAGES] | 'notFound' }
-  | { page: 'match' | 'verify' | 'matchReplay' | 'tournament'; id: string }
+  | { page: 'match' | 'verify' | 'matchReplay' | 'tournament' | 'deviceGame'; id: string }
   | { page: 'player'; name: string }
   | { page: 'lesson'; variant: Variant };
 
@@ -78,6 +79,8 @@ export function parseRoute(path: string): Route {
   if (lesson) return { page: 'lesson', variant: lesson };
   const [, tournament] = /^\/tournament\/([0-9A-Za-z]{12})\/?$/.exec(path) ?? [];
   if (tournament !== undefined) return { page: 'tournament', id: tournament };
+  const [, watched] = /^\/admin\/games\/([0-9A-Za-z]{12})\/?$/.exec(path) ?? [];
+  if (watched !== undefined) return { page: 'deviceGame', id: watched };
   const [, id, part] = /^\/match\/([0-9A-Za-z]{12})(\/verify|\/replay)?\/?$/.exec(path) ?? [];
   if (id === undefined) return { page: 'notFound' };
   return { page: part === '/verify' ? 'verify' : part ? 'matchReplay' : 'match', id };
@@ -101,6 +104,8 @@ export const positionPath = (position: string, dice?: readonly number[]): string
 export const editorPath = (position: string): string => `/editor#${position}`;
 export const lessonPath = (variant: Variant): string => `/learn/${variant}`;
 export const puzzlePath = (id: string): string => `/puzzles#${id}`;
+/** A game against the computer, for administrators. */
+export const deviceGamePath = (id: string): string => `/admin/games/${id}`;
 export const verifyPath = (id: string): string => `/match/${id}/verify`;
 
 export function useRoute(): Route {

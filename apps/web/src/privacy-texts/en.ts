@@ -4,7 +4,7 @@ export const en: PrivacyTexts = {
   who: 'OpenTavli is a free site for playing tavli, without advertising and without tracking. This person runs it and is responsible for your data. Write to them with any question about it.',
   storeTitle: 'What we store, why, and for how long',
   storeIntro:
-    'You can learn, solve puzzles and play against the computer without giving us any data about you. Playing online needs the following.',
+    'You can learn, solve puzzles and play with someone at the same device without giving us any data about you. When you play online or against the computer, we store the following.',
   howLong: 'How long:',
   data: {
     account: {
@@ -16,6 +16,11 @@ export const en: PrivacyTexts = {
     matches: {
       what: 'Matches with every roll and move, results and times',
       why: 'Play, replays, the public dice check, tournaments.',
+      howLong: 'Without a time limit. When you delete the account, your name is removed from them.',
+    },
+    computerGames: {
+      what: 'Games against the computer with every roll and move, result and time, and your name if you are signed in',
+      why: 'So that the administrators can see what is played on this site.',
       howLong: 'Without a time limit. When you delete the account, your name is removed from them.',
     },
     ratings: {
@@ -67,7 +72,7 @@ export const en: PrivacyTexts = {
   store: [
     'A paused match, or one without a time limit, is deleted or ends without a result after 90 days without play.',
     'We need the account data to provide the service you ask for. Logs, reports and the comparison with the engine serve our interest in a site that is safe and fair. Notifications need your consent, and you can take it back at any time.',
-    'Everyone can see your name, the day you joined, your ratings and your finished matches. Matches from the lobby and from tournaments can be watched while they are played. Of all users, only the administrators of this site can see your email address.',
+    'Everyone can see your name, the day you joined, your ratings and your finished matches. Matches from the lobby and from tournaments can be watched while they are played. Of all users, only the administrators of this site can see your email address. The administrators can see all matches, also private ones and those against the computer, and watch them while they are played.',
   ],
   age: (years) => `You must be at least ${years} years old to create an account.`,
   othersTitle: 'Who else gets data',
@@ -85,7 +90,7 @@ export const en: PrivacyTexts = {
   browserTitle: 'Cookies and storage in your browser',
   browser: [
     'We use only what the site needs to work, so there is no cookie banner. One cookie keeps you signed in, and one lets a guest find their match again. Both last 30 days after your last visit.',
-    'Your settings, your progress in lessons and puzzles, matches saved on the device and a copy of the app for playing offline stay in your browser. They are never sent to us. You can delete them in the settings of the browser.',
+    'Your settings, your progress in lessons and puzzles, matches saved on the device and a copy of the app for playing offline stay in your browser. Of these, only matches against the computer are also sent to us. You can delete them in the settings of the browser.',
   ],
   rightsTitle: 'Your rights',
   rights: [

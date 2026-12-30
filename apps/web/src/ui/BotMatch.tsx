@@ -78,6 +78,7 @@ export function BotMatch({ game, level }: { game: MatchPlay; level: Level }) {
       <LocalTable
         game={game}
         you={YOU}
+        note={t.botGameSent}
         playerName={(player) => (player === BOT ? t.computer(levelName(t, level)) : null)}
         notice={
           <>

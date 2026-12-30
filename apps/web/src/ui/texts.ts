@@ -6,6 +6,7 @@ import {
   type ChatRefusal,
   type ClockSettings,
   type ErrorCode,
+  type GameStatus,
   type Opponent,
   type Report,
   type SiteSettings,
@@ -134,6 +135,14 @@ export const describeNote = (t: Messages, action: AuditAction, note: string): st
         .join(', ')
     : note;
 
+const STATUSES = {
+  playing: 'gamePlaying',
+  paused: 'pausedMatch',
+  finished: 'gameFinished',
+  unfinished: 'gameUnfinished',
+} as const;
+export const statusName = (t: Messages, status: GameStatus): string => t[STATUSES[status]];
+
 export const levelName = (t: Messages, level: Level): string => t[`level${level}`];
 
 export const formatPoints = (points: number): string => points.toFixed(2);
@@ -226,6 +235,8 @@ const TITLES: Record<Exclude<Route['page'], 'home' | 'player' | 'lesson'>, TextK
   match: 'match',
   matchReplay: 'replay',
   admin: 'admin',
+  adminGames: 'allGames',
+  deviceGame: 'match',
   moderation: 'moderation',
   new: 'newMatch',
   notFound: 'pageNotFound',

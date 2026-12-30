@@ -35,7 +35,7 @@ const config = loadConfig(process.env);
  * Each test file counts its requests in a Redis database of its own. Otherwise the rate limits of
  * one file, or of a running development server, would stop another.
  */
-type RedisIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+type RedisIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 
 export function redisUrl(index: RedisIndex): string {
   const url = new URL(config.REDIS_URL);

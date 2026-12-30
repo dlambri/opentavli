@@ -548,7 +548,16 @@ export class MatchStore {
       .where(and(eq(matches.status, 'playing'), isPublic, isLively(matches.id, matches.clock)))
       .orderBy(desc(matches.startedAt))
       .limit(MAX_WATCHABLE);
-    if (rows.length === 0) return [];
+    const seats = await this.seatsOf(rows.map(({ id }) => id));
+    return rows.flatMap(({ id, format, clock, rated }) => {
+      const players = seats.get(id);
+      return players ? [{ id, format, clock, rated, players }] : [];
+    });
+  }
+
+  /** Both players of several matches, with their current ratings. */
+  async seatsOf(ids: readonly string[]): Promise<Map<string, [Opponent, Opponent]>> {
+    if (ids.length === 0) return new Map();
     const seats = await this.#db
       .select({ player: matchPlayers, name: users.name, rating: ratings })
       .from(matchPlayers)
@@ -558,13 +567,9 @@ export class MatchStore {
         ratings,
         and(eq(ratings.userId, matchPlayers.userId), eq(ratings.category, matches.category)),
       )
-      .where(
-        inArray(
-          matchPlayers.matchId,
-          rows.map(({ id }) => id),
-        ),
-      );
-    return rows.flatMap(({ id, format, clock, rated }) => {
+      .where(inArray(matchPlayers.matchId, [...ids]));
+    const found = new Map<string, [Opponent, Opponent]>();
+    for (const id of ids) {
       const [first, second] = ([0, 1] as const).map((slot) => {
         const seat = seats.find(({ player }) => player.matchId === id && player.slot === slot);
         return (
@@ -576,8 +581,9 @@ export class MatchStore {
           })
         );
       });
-      return first && second ? [{ id, format, clock, rated, players: [first, second] }] : [];
-    });
+      if (first && second) found.set(id, [first, second]);
+    }
+    return found;
   }
 
   async liveIds(): Promise<string[]> {

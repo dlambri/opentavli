@@ -36,6 +36,13 @@
       "when": 1798566517779,
       "tag": "0004_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798666972775,
+      "tag": "0005_device_games",
+      "breakpoints": true
     }
   ]
 }

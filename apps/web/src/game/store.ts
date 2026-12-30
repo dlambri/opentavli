@@ -11,7 +11,8 @@ import {
 } from '@opentavli/rules';
 import { create } from 'zustand';
 import { readStorage, writeStorage } from '../storage.ts';
-import { restoreGame, serializeGame } from './saved-game.ts';
+import { newReport, reportGame } from './reports.ts';
+import { restoreGame, serializeGame, type ReportId } from './saved-game.ts';
 import { saveGame, takeSaved } from './saved-games.ts';
 
 const STORAGE_KEY = 'local-game';
@@ -22,6 +23,7 @@ interface GameStore {
   partial: Turn;
   /** The level of the computer, which plays Black, or nothing for two people. */
   bot?: Level | undefined;
+  report?: ReportId | undefined;
   /** Whether a match was left since the page loaded. */
   hasLeft: boolean;
   start: (format: MatchFormat, config: RuleConfig, bot?: Level) => void;
@@ -51,22 +53,24 @@ export const useGame = create<GameStore>()((set, get) => {
     hasLeft: false,
     ...restoreGame(readStorage(STORAGE_KEY)),
     start: (format, config, bot) => {
-      set({ game: createPlay(format, config), partial: [], bot });
+      const report = bot && newReport();
+      set({ game: createPlay(format, config), partial: [], bot, report });
     },
     leave: () => {
+      reportGame(get(), true);
       set({ game: null, partial: [], hasLeft: true });
     },
     saveForLater: () => {
-      const { game, partial, bot, leave } = get();
+      const { game, partial, bot, report } = get();
       const running = game && game.phase !== 'matchOver';
-      if (running && !saveGame(serializeGame({ game, partial, bot }))) return false;
-      leave();
+      if (running && !saveGame(serializeGame({ game, partial, bot, report }))) return false;
+      set({ game: null, partial: [], hasLeft: true });
       return true;
     },
     openSaved: (id) => {
       if (!get().saveForLater()) return;
       const saved = takeSaved(id);
-      if (saved) set({ bot: undefined, ...saved });
+      if (saved) set({ bot: undefined, report: undefined, ...saved });
     },
     roll: () => {
       const type = get().game?.phase === 'opening' ? 'opening' : 'roll';
@@ -88,6 +92,8 @@ export const useGame = create<GameStore>()((set, get) => {
   };
 });
 
-useGame.subscribe(({ game, partial, bot }) => {
-  writeStorage(STORAGE_KEY, game ? serializeGame({ game, partial, bot }) : null);
+useGame.subscribe((state) => {
+  const { game, partial, bot, report } = state;
+  writeStorage(STORAGE_KEY, game ? serializeGame({ game, partial, bot, report }) : null);
+  reportGame(state);
 });

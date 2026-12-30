@@ -202,12 +202,18 @@ export class LiveMatch {
     return { id, format, clock, rated, name: invited.name, ready };
   }
 
+  /** The points that each player has now. */
+  scores(): [number, number] {
+    const [first, second] = this.#state.play.match?.scores ?? [0, 0];
+    return [first, second];
+  }
+
   /** The match as it stands for one of its players, or null if it is not being played. */
   current(slot: Player): CurrentMatch | null {
     const { id, status, format, clock, rated, players } = this.#match;
     const opponent = players[otherPlayer(slot)];
     if ((status !== 'playing' && status !== 'paused') || !opponent) return null;
-    const scores = this.#state.play.match?.scores ?? [0, 0];
+    const scores = this.scores();
     return {
       id,
       format,

@@ -28,7 +28,13 @@ export default defineConfig({
     },
   ],
   webServer: [
-    { command: 'pnpm --dir ../.. dev', url, reuseExistingServer: true },
+    {
+      command: 'pnpm --dir ../.. dev',
+      url,
+      reuseExistingServer: true,
+      // The tests sign up more people than one address may in an hour.
+      env: { MAILS_PER_HOUR: '200' },
+    },
     {
       command: 'pnpm build && pnpm exec vite preview --port 4173 --strictPort',
       url: buildUrl,

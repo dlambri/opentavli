@@ -7,3 +7,4 @@ export * from './online.ts';
 export * from './accounts.ts';
 export * from './community.ts';
 export * from './admin.ts';
+export * from './games.ts';

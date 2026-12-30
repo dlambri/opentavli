@@ -571,6 +571,19 @@ export const fr: Messages = {
   noSignal: 'Aucun match n’a encore été comparé.',
 
   admin: 'Administration',
+  botGameSent: 'Les personnes qui administrent ce site peuvent voir cette partie.',
+  allGames: 'Toutes les parties',
+  allGamesHint:
+    'Toutes les parties jouées en ligne ou contre l’ordinateur, les plus récentes d’abord. Vous pouvez regarder celles qui sont en cours.',
+  openGames: 'Ouvrir la liste des parties',
+  gameList: 'Toutes les parties, les plus récentes d’abord',
+  gamesCount: (n) => (n < 2 ? `${n} partie` : `${n} parties`),
+  viewGame: 'Voir',
+  gamePlaying: 'En cours',
+  gameFinished: 'Terminée',
+  gameUnfinished: 'Non terminée',
+  gameIdle: 'Rien ne s’est passé dans cette partie depuis un moment, ou le joueur l’a quittée.',
+  wonBy: (name) => `Victoire : ${name}`,
   adminState: 'Le serveur',
   runningSince: 'En marche depuis',
   loadedMatches: 'Matchs sur le serveur',
@@ -691,7 +704,7 @@ export const fr: Messages = {
   saveFailed: 'Ce navigateur n’a pas pu enregistrer le match, il continue donc ici.',
   savedOnDevice: 'Enregistrés sur cet appareil',
   savedNote:
-    'Les matchs contre l’ordinateur et à deux sur un appareil sont enregistrés seulement dans ce navigateur.',
+    'Les matchs contre l’ordinateur et à deux sur un appareil ne peuvent être continués que dans ce navigateur.',
   savedFull: (n) =>
     `Il y a déjà ${n} matchs enregistrés sur cet appareil. Terminez-en ou supprimez-en un pour en garder un autre.`,
   savedDamaged: 'Ce match ne peut plus être ouvert.',

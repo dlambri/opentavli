@@ -320,3 +320,20 @@ Known limitations:
 - The view for phones held sideways was tested in Chrome with the sizes of phones, not on real ones.
 - Browsers on the iPhone do not let a site hide their bars. Adding it to the Home Screen does.
 - During an online match, an invitation is only a notification, so that nothing covers or moves the board.
+
+## Phase 13
+
+The owner asked for a list of all games for administrators, with those against the computer, and for a way
+to watch the running ones.
+
+- The page "All games" under Administration: players, date, time, format, state and score of every online
+  match that began and of every match against the computer, and above it those that are being played.
+- Administrators can watch each running game, also private ones, and replay the finished ones.
+- Browsers report matches against the computer to the server. What cannot be sent waits in the browser.
+- The privacy notice says so in all languages, and so does a note beside such a match.
+
+Known limitations:
+
+- Matches against the computer from before this version are not in the list, because they never left the
+  browser. Those between two people at one device are not sent.
+- A report proves nothing, because the browser rolls the dice of these matches.

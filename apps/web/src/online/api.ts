@@ -1,9 +1,11 @@
 import {
   adminAccountsSchema,
+  adminGamesSchema,
   adminStateSchema,
   auditSchema,
   caseSchema,
   connectionsSchema,
+  deviceGameSchema,
   errorSchema,
   historyPageSchema,
   leaderboardSchema,
@@ -19,6 +21,7 @@ import {
   pushKeySchema,
   ratingHistorySchema,
   relationSchema,
+  reportedGameSchema,
   reportsSchema,
   siteSchema,
   tournamentPageSchema,
@@ -26,6 +29,7 @@ import {
   transcriptSchema,
   type Account,
   type AdminAccounts,
+  type AdminGames,
   type AdminState,
   type Audit,
   type Case,
@@ -33,6 +37,7 @@ import {
   type CreateMatch,
   type CreateReport,
   type CreateTournament,
+  type DeviceGame,
   type ErrorCode,
   type HistoryPage,
   type HistoryQuery,
@@ -51,6 +56,7 @@ import {
   type RatingHistory,
   type Relation,
   type Report,
+  type ReportGame,
   type Sanction,
   type SignIn,
   type SignUp,
@@ -213,6 +219,10 @@ export const createTournament = (tournament: CreateTournament): Promise<{ id: st
 export const changeTournament = (id: string, what: 'join' | 'leave' | 'cancel') =>
   request(nothingSchema, `/tournaments/${id}/${what}`, post());
 
+/** Tells the server what happened in a match against the computer. */
+export const sendGame = (id: string, report: ReportGame): Promise<{ count: number }> =>
+  request(reportedGameSchema, `/device-games/${id}`, post(report));
+
 // Moderation
 
 export const getReports = async (): Promise<Report[]> =>
@@ -232,6 +242,10 @@ export const getAdminState = (): Promise<AdminState> => request(adminStateSchema
 export const getAdminAccounts = (search: string, page: number): Promise<AdminAccounts> =>
   // Not in the address, because the search can be an email address, and addresses are logged.
   request(adminAccountsSchema, '/admin/accounts/search', post({ search, page }));
+export const getAdminGames = (live: boolean, page: number): Promise<AdminGames> =>
+  request(adminGamesSchema, `/admin/games?live=${live}&page=${page}`, {});
+export const getDeviceGame = (id: string): Promise<DeviceGame> =>
+  request(deviceGameSchema, `/admin/device-games/${id}`, {});
 export const setSiteSettings = (settings: SiteSettings) =>
   request(nothingSchema, '/admin/settings', post(settings));
 export const switchAccount = (name: string, what: 'moderator' | 'disabled', on: boolean) =>

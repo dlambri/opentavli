@@ -59,6 +59,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: docker compose up -d --wait
       - name: Start the app and wait until it is ready
+        # The browser tests sign up more people than one address may in an hour.
+        env:
+          MAILS_PER_HOUR: 200
         run: |
           pnpm dev > dev.log 2>&1 &
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors \

@@ -291,3 +291,12 @@ incomplete:
 - **Notifications are offered once.** After "Not now" they are only on the page of the account.
 - **When a browser refuses notifications, the page tries once more and then shows the browser's own reason.**
   The server never hears of such a failure, and without the reason nobody can find the cause.
+
+## Games for administrators (Phase 13)
+
+- **Only matches against the computer are reported, not those of two people at one device.** The owner named
+  the former, and the less leaves the browser, the better.
+- **Someone without an account stays a "Guest" and gets no cookie for it.** The match has a random number and
+  a random key instead, which only the browser knows.
+- **Play never waits for a report.** Without a connection the match goes on, and the browser sends it later.
+- **A game counts as being played until 10 minutes pass without a move.** Nobody says goodbye by closing a tab.

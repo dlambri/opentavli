@@ -571,6 +571,19 @@ export const ro: Messages = {
   noSignal: 'Încă nu există meciuri comparate.',
 
   admin: 'Administrare',
+  botGameSent: 'Administratorii acestui site pot vedea acest joc.',
+  allGames: 'Toate jocurile',
+  allGamesHint:
+    'Toate jocurile jucate online sau împotriva calculatorului, cele mai noi primele. Le poți urmări pe cele în desfășurare.',
+  openGames: 'Deschide lista de jocuri',
+  gameList: 'Toate jocurile, cele mai noi primele',
+  gamesCount: (n) => count(n, 'joc', 'jocuri'),
+  viewGame: 'Vezi',
+  gamePlaying: 'Se joacă acum',
+  gameFinished: 'Terminat',
+  gameUnfinished: 'Neterminat',
+  gameIdle: 'În acest joc nu s-a mai întâmplat nimic de ceva timp sau jucătorul a plecat.',
+  wonBy: (name) => `A câștigat ${name}`,
   adminState: 'Serverul',
   runningSince: 'Pornit din',
   loadedMatches: 'Meciuri pe server',
@@ -689,7 +702,7 @@ export const ro: Messages = {
   saveFailed: 'Acest browser nu a putut salva meciul, așa că el continuă aici.',
   savedOnDevice: 'Salvate pe acest dispozitiv',
   savedNote:
-    'Meciurile împotriva calculatorului și cele între doi jucători pe același dispozitiv se salvează doar în acest browser.',
+    'Meciurile împotriva calculatorului și cele între doi jucători pe același dispozitiv pot fi continuate doar în acest browser.',
   savedFull: (n) =>
     `Pe acest dispozitiv sunt deja ${count(n, 'meci salvat', 'meciuri salvate')}. Termină sau șterge unul ca să salvezi altul.`,
   savedDamaged: 'Acest meci nu mai poate fi deschis.',

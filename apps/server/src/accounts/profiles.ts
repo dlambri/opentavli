@@ -13,6 +13,7 @@ import type { Database } from '../db/database.ts';
 import {
   blocks,
   chatMessages,
+  deviceGames,
   follows,
   matches,
   matchPlayers,
@@ -244,6 +245,22 @@ export class Profiles {
         .from(pushSubscriptions)
         .where(eq(pushSubscriptions.userId, userId)),
     ]);
+    const computerGames = await this.#db
+      .select({
+        id: deviceGames.id,
+        level: deviceGames.level,
+        format: deviceGames.format,
+        rules: deviceGames.config,
+        startedAt: deviceGames.startedAt,
+        updatedAt: deviceGames.updatedAt,
+        finished: deviceGames.finished,
+        winner: deviceGames.winner,
+        scores: deviceGames.scores,
+        actions: deviceGames.actions,
+      })
+      .from(deviceGames)
+      .where(eq(deviceGames.userId, userId))
+      .orderBy(asc(deviceGames.startedAt));
     return {
       account: user,
       sessions: signedIn,
@@ -251,6 +268,7 @@ export class Profiles {
       ratings: current.map((row) => ({ ...row, userId: undefined })),
       ratingHistory: changes.map((row) => ({ ...row, userId: undefined })),
       matches: played,
+      computerGames,
       following,
       blocked,
       chat,

@@ -51,6 +51,12 @@ import { VerifyPage } from './VerifyPage.tsx';
 const EditorPage = lazy(() =>
   import('./EditorPage.tsx').then((module) => ({ default: module.EditorPage })),
 );
+const AdminGamesPage = lazy(() =>
+  import('./AdminGamesPage.tsx').then((module) => ({ default: module.AdminGamesPage })),
+);
+const DeviceGamePage = lazy(() =>
+  import('./AdminGamesPage.tsx').then((module) => ({ default: module.DeviceGamePage })),
+);
 const AdminPage = lazy(() =>
   import('./AdminPage.tsx').then((module) => ({ default: module.AdminPage })),
 );
@@ -153,6 +159,10 @@ function Page() {
       return <PlayersPage />;
     case 'moderation':
       return <ModerationPage />;
+    case 'adminGames':
+      return <AdminGamesPage />;
+    case 'deviceGame':
+      return <DeviceGamePage key={route.id} id={route.id} />;
     case 'admin':
       return <AdminPage />;
     case 'lobby':
@@ -297,6 +307,7 @@ const BOARD_PAGES: readonly string[] = [
   'play',
   'match',
   'matchReplay',
+  'deviceGame',
   'replay',
   'position',
   'editor',

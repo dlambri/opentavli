@@ -1,11 +1,12 @@
 import type { Locale } from './i18n.ts';
 
 /** The day of the latest change to what the notice says. */
-export const PRIVACY_DATE = '2026-12-29';
+export const PRIVACY_DATE = '2026-12-30';
 
 export const DATA = [
   'account',
   'matches',
+  'computerGames',
   'ratings',
   'chat',
   'reports',

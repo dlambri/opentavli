@@ -221,6 +221,16 @@ export class MatchService {
     return this.#options.store.watchable(tournamentId);
   }
 
+  /** The score of a match that has not ended, or null if its rules are too old. */
+  async scores(id: string): Promise<[number, number] | null> {
+    try {
+      return (await this.get(id)).scores();
+    } catch (error) {
+      if (error instanceof AppError || error instanceof RulesError) return null;
+      throw error;
+    }
+  }
+
   /** The accounts that this person has blocked or is blocked by. */
   async blocked({ kind, id }: Identity): Promise<string[]> {
     return kind === 'account' ? this.#options.store.blocked(id) : [];

@@ -16,10 +16,11 @@ interface Props {
   playerName?: (player: Player) => ReactNode;
   notice?: ReactNode;
   buttons?: ReactNode;
+  note?: string;
 }
 
 /** The table of a match that runs in this browser. */
-export function LocalTable({ game, you, playerName, notice, buttons }: Props) {
+export function LocalTable({ game, you, playerName, notice, buttons, note }: Props) {
   const t = useMessages();
   const { partial, roll, move, undo, confirm, nextGame, leave, saveForLater } = useGame();
   const full = useSavedGames(({ saved }) => saved.length >= MAX_SAVED);
@@ -75,7 +76,9 @@ export function LocalTable({ game, you, playerName, notice, buttons }: Props) {
             <Link to="/replay">{t.replayAndAnalysis}</Link>
           </p>
         )}
-        <p className="note">{t.localDice}</p>
+        <p className="note">
+          {t.localDice} {note}
+        </p>
       </Table>
       {leaving && (
         <Dialog title={t.leaveQuestion} onClose={stay}>

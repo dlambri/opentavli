@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { config } from 'zod';
 import { loadMessages } from './i18n.ts';
+import { sendReports } from './game/reports.ts';
 import { useSettings } from './settings.ts';
 import './styles.css';
 import { App } from './ui/App.tsx';
@@ -16,6 +17,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     });
   });
 }
+
+window.addEventListener('online', sendReports);
+sendReports();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');

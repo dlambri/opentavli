@@ -4,6 +4,7 @@ import type {
   ChatMessage,
   ClockPreset,
   ClockSettings,
+  ComputerLevel,
   Locale,
   LoggedAction,
   MatchStatus,
@@ -12,7 +13,7 @@ import type {
   Signal,
   SiteSettings,
 } from '@opentavli/protocol';
-import type { MatchFormat, RuleConfig } from '@opentavli/rules';
+import type { MatchFormat, PlayAction, RuleConfig } from '@opentavli/rules';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -224,6 +225,36 @@ export const matchActions = pgTable(
   (table) => [
     primaryKey({ columns: [table.matchId, table.seq] }),
     unique('match_actions_key').on(table.matchId, table.key),
+  ],
+);
+
+/** Matches against the computer, as the browsers in which they run have reported them. */
+export const deviceGames = pgTable(
+  'device_games',
+  {
+    id: text('id').primaryKey(),
+    /** SHA-256 of the key that only the browser with the game has. */
+    keyHash: text('key_hash').notNull(),
+    /** Null for someone without an account, and after the account has been deleted. */
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    /** Whether someone without an account played. */
+    guest: boolean('guest').notNull(),
+    level: smallint('level').$type<ComputerLevel>().notNull(),
+    format: jsonb('format').$type<MatchFormat>().notNull(),
+    config: jsonb('config').$type<RuleConfig>().notNull(),
+    rulesVersion: integer('rules_version').notNull(),
+    actions: jsonb('actions').$type<PlayAction[]>().notNull(),
+    startedAt: time('started_at').notNull(),
+    updatedAt: time('updated_at').notNull().defaultNow(),
+    /** Whether the match was played to its end. */
+    finished: boolean('finished').notNull(),
+    leftAt: time('left_at'),
+    winner: smallint('winner').$type<0 | 1>(),
+    scores: jsonb('scores').$type<[number, number]>().notNull(),
+  },
+  (table) => [
+    index('device_games_started').on(table.startedAt),
+    index('device_games_user').on(table.userId),
   ],
 );
 

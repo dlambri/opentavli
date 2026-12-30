@@ -22,7 +22,7 @@ interface Props {
   children?: ReactNode;
 }
 
-function MatchReplay({ format, config, actions, names, viewer, children }: Props) {
+export function MatchReplay({ format, config, actions, names, viewer, children }: Props) {
   const t = useMessages();
   const games = useMemo(() => {
     try {

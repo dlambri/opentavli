@@ -4,7 +4,7 @@ export const it: PrivacyTexts = {
   who: 'OpenTavli è un sito gratuito per giocare a tavli, senza pubblicità e senza tracciamento. Questa persona lo gestisce ed è responsabile dei tuoi dati. Scrivile per qualsiasi domanda in proposito.',
   storeTitle: 'Che cosa conserviamo, perché e per quanto tempo',
   storeIntro:
-    'Puoi imparare, risolvere problemi e giocare contro il computer senza darci alcun dato su di te. Per giocare online serve quanto segue.',
+    'Puoi imparare, risolvere problemi e giocare con un’altra persona sullo stesso dispositivo senza darci alcun dato su di te. Quando giochi online o contro il computer, conserviamo quanto segue.',
   howLong: 'Per quanto:',
   data: {
     account: {
@@ -15,6 +15,11 @@ export const it: PrivacyTexts = {
     matches: {
       what: 'Partite con ogni lancio e mossa, risultati e tempi',
       why: 'Gioco, replay, il controllo pubblico dei dadi, tornei.',
+      howLong: 'Senza limiti di tempo. Quando elimini l’account, il tuo nome viene tolto.',
+    },
+    computerGames: {
+      what: 'Partite contro il computer con ogni lancio e mossa, il risultato e l’ora, e il tuo nome se hai effettuato l’accesso',
+      why: 'Perché chi amministra il sito possa vedere che cosa si gioca.',
       howLong: 'Senza limiti di tempo. Quando elimini l’account, il tuo nome viene tolto.',
     },
     ratings: {
@@ -66,7 +71,7 @@ export const it: PrivacyTexts = {
   store: [
     'Una partita in pausa, o senza limiti di tempo, viene eliminata o finisce senza risultato dopo 90 giorni senza gioco.',
     'I dati dell’account ci servono per offrirti il servizio che chiedi. Registri, segnalazioni e confronto con il motore servono al nostro interesse per un sito sicuro e corretto. Le notifiche richiedono il tuo consenso, che puoi ritirare in qualsiasi momento.',
-    'Tutti possono vedere il tuo nome, il giorno in cui ti sei iscritto, i tuoi punteggi e le tue partite finite. Le partite della lobby e dei tornei si possono guardare mentre vengono giocate. Il tuo indirizzo email lo può vedere solo chi amministra questo sito.',
+    'Tutti possono vedere il tuo nome, il giorno in cui ti sei iscritto, i tuoi punteggi e le tue partite finite. Le partite della lobby e dei tornei si possono guardare mentre vengono giocate. Il tuo indirizzo email lo può vedere solo chi amministra questo sito. Chi amministra questo sito può vedere tutte le partite, anche quelle private e quelle contro il computer, e guardarle mentre vengono giocate.',
   ],
   age: (years) => `Devi avere almeno ${years} anni per creare un account.`,
   othersTitle: 'Chi altro riceve dati',
@@ -84,7 +89,7 @@ export const it: PrivacyTexts = {
   browserTitle: 'Cookie e memoria nel tuo browser',
   browser: [
     'Usiamo solo ciò che serve al sito per funzionare, perciò non c’è un avviso sui cookie. Un cookie ti tiene collegato, e uno permette a un ospite di ritrovare la sua partita. Entrambi durano 30 giorni dopo la tua ultima visita.',
-    'Le tue impostazioni, i tuoi progressi in lezioni e problemi, le partite salvate sul dispositivo e una copia dell’app per giocare offline restano nel tuo browser. Non ci vengono mai inviati. Puoi eliminarli nelle impostazioni del browser.',
+    'Le tue impostazioni, i tuoi progressi in lezioni e problemi, le partite salvate sul dispositivo e una copia dell’app per giocare offline restano nel tuo browser. Di questi dati, solo le partite contro il computer vengono inviate anche a noi. Puoi eliminarli nelle impostazioni del browser.',
   ],
   rightsTitle: 'I tuoi diritti',
   rights: [

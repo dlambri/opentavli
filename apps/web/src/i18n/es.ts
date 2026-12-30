@@ -563,6 +563,19 @@ export const es: Messages = {
   noSignal: 'Todavía no hay encuentros comparados.',
 
   admin: 'Administración',
+  botGameSent: 'Quienes administran este sitio pueden ver esta partida.',
+  allGames: 'Todas las partidas',
+  allGamesHint:
+    'Todas las partidas jugadas en línea o contra el ordenador, primero las más recientes. Puedes mirar las que se están jugando.',
+  openGames: 'Abrir la lista de partidas',
+  gameList: 'Todas las partidas, primero las más recientes',
+  gamesCount: (n) => (n === 1 ? `${n} partida` : `${n} partidas`),
+  viewGame: 'Ver',
+  gamePlaying: 'En juego',
+  gameFinished: 'Terminada',
+  gameUnfinished: 'Sin terminar',
+  gameIdle: 'En esta partida no ha pasado nada desde hace un rato, o el jugador la ha dejado.',
+  wonBy: (name) => `Ganó ${name}`,
   adminState: 'El servidor',
   runningSince: 'En marcha desde',
   loadedMatches: 'Encuentros en el servidor',
@@ -682,7 +695,7 @@ export const es: Messages = {
   saveFailed: 'Este navegador no ha podido guardar el encuentro, así que sigue aquí.',
   savedOnDevice: 'Guardados en este dispositivo',
   savedNote:
-    'Los encuentros contra el ordenador y entre dos personas en un dispositivo se guardan solo en este navegador.',
+    'Los encuentros contra el ordenador y entre dos personas en un dispositivo solo se pueden continuar en este navegador.',
   savedFull: (n) =>
     `Ya hay ${n} encuentros guardados en este dispositivo. Termina o elimina uno para guardar otro.`,
   savedDamaged: 'Este encuentro ya no se puede abrir.',

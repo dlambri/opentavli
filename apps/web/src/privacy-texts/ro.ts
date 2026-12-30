@@ -4,7 +4,7 @@ export const ro: PrivacyTexts = {
   who: 'OpenTavli este un site gratuit pentru jocul de tavli, fără reclame și fără urmărire. Această persoană îl administrează și răspunde de datele tale. Scrie-i dacă ai întrebări despre ele.',
   storeTitle: 'Ce păstrăm, de ce și cât timp',
   storeIntro:
-    'Poți să înveți, să rezolvi probleme și să joci cu calculatorul fără să ne dai date despre tine. Pentru jocul online este nevoie de următoarele.',
+    'Poți să înveți, să rezolvi probleme și să joci cu cineva pe același dispozitiv fără să ne dai date despre tine. Când joci online sau împotriva calculatorului, păstrăm următoarele.',
   howLong: 'Cât timp:',
   data: {
     account: {
@@ -15,6 +15,11 @@ export const ro: PrivacyTexts = {
     matches: {
       what: 'Meciuri cu fiecare aruncare și mutare, rezultate și timpi',
       why: 'Joc, reluări, verificarea publică a zarurilor, turnee.',
+      howLong: 'Fără limită de timp. Când ștergi contul, numele tău este scos din ele.',
+    },
+    computerGames: {
+      what: 'Jocuri împotriva calculatorului cu fiecare aruncare și mutare, rezultatul și ora, și numele tău dacă ești conectat',
+      why: 'Pentru ca administratorii să vadă ce se joacă pe site.',
       howLong: 'Fără limită de timp. Când ștergi contul, numele tău este scos din ele.',
     },
     ratings: {
@@ -66,7 +71,7 @@ export const ro: PrivacyTexts = {
   store: [
     'Un meci în pauză sau fără limită de timp este șters ori se termină fără rezultat după 90 de zile fără joc.',
     'Avem nevoie de datele contului pentru a oferi serviciul pe care îl ceri. Jurnalele, raportările și compararea cu motorul de joc servesc interesului nostru pentru un site sigur și corect. Notificările au nevoie de acordul tău, pe care îl poți retrage oricând.',
-    'Toată lumea poate vedea numele tău, ziua în care te-ai înscris, ratingurile și meciurile tale terminate. Meciurile din lobby și din turnee pot fi urmărite în timp ce se joacă. Adresa ta de e-mail o pot vedea numai administratorii acestui site.',
+    'Toată lumea poate vedea numele tău, ziua în care te-ai înscris, ratingurile și meciurile tale terminate. Meciurile din lobby și din turnee pot fi urmărite în timp ce se joacă. Adresa ta de e-mail o pot vedea numai administratorii acestui site. Administratorii pot vedea toate meciurile, și pe cele private și pe cele împotriva calculatorului, și le pot urmări în timp ce se joacă.',
   ],
   age: (years) => `Trebuie să ai cel puțin ${years} ani pentru a crea un cont.`,
   othersTitle: 'Cine mai primește date',
@@ -84,7 +89,7 @@ export const ro: PrivacyTexts = {
   browserTitle: 'Cookie-uri și stocare în browserul tău',
   browser: [
     'Folosim numai ce îi trebuie site-ului ca să funcționeze, de aceea nu există un banner pentru cookie-uri. Un cookie te ține conectat, iar altul îl ajută pe un oaspete să își regăsească meciul. Ambele durează 30 de zile după ultima ta vizită.',
-    'Setările, progresul la lecții și probleme, meciurile salvate pe dispozitiv și o copie a aplicației pentru jocul offline rămân în browserul tău. Nu ne sunt trimise niciodată. Le poți șterge din setările browserului.',
+    'Setările, progresul la lecții și probleme, meciurile salvate pe dispozitiv și o copie a aplicației pentru jocul offline rămân în browserul tău. Dintre acestea, doar meciurile împotriva calculatorului ne sunt trimise și nouă. Le poți șterge din setările browserului.',
   ],
   rightsTitle: 'Drepturile tale',
   rights: [

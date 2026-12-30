@@ -567,6 +567,20 @@ export const de: Messages = {
   noSignal: 'Es gibt noch keine verglichenen Matches.',
 
   admin: 'Verwaltung',
+  botGameSent: 'Die Personen, die diese Seite verwalten, können dieses Spiel sehen.',
+  allGames: 'Alle Spiele',
+  allGamesHint:
+    'Alle Spiele, die online oder gegen den Computer gespielt wurden, die neuesten zuerst. Bei laufenden Spielen kannst du zuschauen.',
+  openGames: 'Liste der Spiele öffnen',
+  gameList: 'Alle Spiele, die neuesten zuerst',
+  gamesCount: (n) => (n === 1 ? `${n} Spiel` : `${n} Spiele`),
+  viewGame: 'Ansehen',
+  gamePlaying: 'Läuft gerade',
+  gameFinished: 'Beendet',
+  gameUnfinished: 'Nicht beendet',
+  gameIdle:
+    'In diesem Spiel ist seit einer Weile nichts passiert, oder die Person hat es verlassen.',
+  wonBy: (name) => `${name} hat gewonnen`,
   adminState: 'Der Server',
   runningSince: 'Läuft seit',
   loadedMatches: 'Matches auf dem Server',
@@ -688,7 +702,7 @@ export const de: Messages = {
   saveFailed: 'Dieser Browser konnte das Match nicht speichern, deshalb geht es hier weiter.',
   savedOnDevice: 'Auf diesem Gerät gespeichert',
   savedNote:
-    'Matches gegen den Computer und zu zweit an einem Gerät werden nur in diesem Browser gespeichert.',
+    'Matches gegen den Computer und zu zweit an einem Gerät lassen sich nur in diesem Browser fortsetzen.',
   savedFull: (n) =>
     `Auf diesem Gerät sind schon ${n} Matches gespeichert. Beende oder lösche eines, um ein weiteres zu speichern.`,
   savedDamaged: 'Dieses Match kann nicht mehr geöffnet werden.',

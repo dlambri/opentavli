@@ -44,6 +44,13 @@ function Administration() {
       <h2>{t.admin}</h2>
       {error && !data && <p role="alert">{describeError(t, errorCode(error))}</p>}
       {!data && !error && <p role="status">{t.loading}</p>}
+      <section className="page" aria-labelledby="all-games">
+        <h3 id="all-games">{t.allGames}</h3>
+        <p>{t.allGamesHint}</p>
+        <p>
+          <Link to="/admin/games">{t.openGames}</Link>
+        </p>
+      </section>
       <Accounts />
       {data && (
         <>

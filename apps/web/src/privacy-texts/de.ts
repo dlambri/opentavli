@@ -4,7 +4,7 @@ export const de: PrivacyTexts = {
   who: 'OpenTavli ist eine kostenlose Seite zum Tavlispielen, ohne Werbung und ohne Tracking. Diese Person betreibt sie und ist für deine Daten verantwortlich. Schreib ihr, wenn du Fragen dazu hast.',
   storeTitle: 'Was wir speichern, warum und wie lange',
   storeIntro:
-    'Du kannst lernen, Aufgaben lösen und gegen den Computer spielen, ohne uns Daten über dich zu geben. Das Spielen im Internet braucht Folgendes.',
+    'Du kannst lernen, Aufgaben lösen und zu zweit an einem Gerät spielen, ohne uns Daten über dich zu geben. Wenn du im Internet oder gegen den Computer spielst, speichern wir Folgendes.',
   howLong: 'Wie lange:',
   data: {
     account: {
@@ -16,6 +16,11 @@ export const de: PrivacyTexts = {
     matches: {
       what: 'Matches mit jedem Wurf und Zug, Ergebnissen und Zeiten',
       why: 'Spielen, Wiederholungen, die öffentliche Würfelprüfung, Turniere.',
+      howLong: 'Ohne Frist. Wenn du das Konto löschst, wird dein Name daraus entfernt.',
+    },
+    computerGames: {
+      what: 'Spiele gegen den Computer mit jedem Wurf und Zug, Ergebnis und Zeit, und dein Name, wenn du angemeldet bist',
+      why: 'Damit die Personen, die diese Seite verwalten, sehen können, was gespielt wird.',
       howLong: 'Ohne Frist. Wenn du das Konto löschst, wird dein Name daraus entfernt.',
     },
     ratings: {
@@ -67,7 +72,7 @@ export const de: PrivacyTexts = {
   store: [
     'Ein pausiertes Match oder eines ohne Zeitlimit wird nach 90 Tagen ohne Spiel gelöscht oder endet ohne Ergebnis.',
     'Die Kontodaten brauchen wir für den Dienst, den du nutzen willst. Protokolle, Meldungen und der Vergleich mit der Engine dienen unserem Interesse an einer sicheren und fairen Seite. Benachrichtigungen brauchen deine Einwilligung, die du jederzeit zurücknehmen kannst.',
-    'Alle können deinen Namen, den Tag deiner Anmeldung, deine Wertungen und deine beendeten Matches sehen. Bei Matches aus der Lobby und aus Turnieren kann man zuschauen, während sie gespielt werden. Deine E-Mail-Adresse können nur die Personen sehen, die diese Seite verwalten.',
+    'Alle können deinen Namen, den Tag deiner Anmeldung, deine Wertungen und deine beendeten Matches sehen. Bei Matches aus der Lobby und aus Turnieren kann man zuschauen, während sie gespielt werden. Deine E-Mail-Adresse können nur die Personen sehen, die diese Seite verwalten. Die Personen, die diese Seite verwalten, können alle Matches sehen, auch private und solche gegen den Computer, und ihnen zuschauen, während sie gespielt werden.',
   ],
   age: (years) => `Du musst mindestens ${years} Jahre alt sein, um ein Konto zu erstellen.`,
   othersTitle: 'Wer sonst noch Daten bekommt',
@@ -85,7 +90,7 @@ export const de: PrivacyTexts = {
   browserTitle: 'Cookies und Speicher in deinem Browser',
   browser: [
     'Wir verwenden nur, was die Seite zum Funktionieren braucht, darum gibt es kein Cookie-Banner. Ein Cookie hält dich angemeldet, und einer lässt Gäste ihr Match wiederfinden. Beide gelten bis 30 Tage nach deinem letzten Besuch.',
-    'Deine Einstellungen, dein Fortschritt bei Lektionen und Aufgaben, auf dem Gerät gespeicherte Matches und eine Kopie der App zum Spielen ohne Netz bleiben in deinem Browser. Sie werden nie an uns gesendet. Du kannst sie in den Einstellungen des Browsers löschen.',
+    'Deine Einstellungen, dein Fortschritt bei Lektionen und Aufgaben, auf dem Gerät gespeicherte Matches und eine Kopie der App zum Spielen ohne Netz bleiben in deinem Browser. Davon werden nur Matches gegen den Computer auch an uns gesendet. Du kannst sie in den Einstellungen des Browsers löschen.',
   ],
   rightsTitle: 'Deine Rechte',
   rights: [

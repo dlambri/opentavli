@@ -567,6 +567,19 @@ export const en = {
   noSignal: 'There are no compared matches yet.',
 
   admin: 'Administration',
+  botGameSent: 'The administrators of this site can see this game.',
+  allGames: 'All games',
+  allGamesHint:
+    'Every game that was played online or against the computer, with the newest first. You can watch the ones that are being played.',
+  openGames: 'Open the list of games',
+  gameList: 'All games, newest first',
+  gamesCount: (n: number): string => (n === 1 ? `${n} game` : `${n} games`),
+  viewGame: 'View',
+  gamePlaying: 'Being played',
+  gameFinished: 'Finished',
+  gameUnfinished: 'Not finished',
+  gameIdle: 'Nothing has happened in this game for a while, or the player has left it.',
+  wonBy: (name: string): string => `${name} won`,
   adminState: 'The server',
   runningSince: 'Running since',
   loadedMatches: 'Matches on the server',
@@ -686,7 +699,7 @@ export const en = {
   saveFailed: 'This browser could not save the match, so it goes on here.',
   savedOnDevice: 'Saved on this device',
   savedNote:
-    'Matches against the computer and between two players on one device are saved only in this browser.',
+    'Matches against the computer and between two players on one device can be continued only in this browser.',
   savedFull: (n: number): string =>
     `There are already ${n} saved matches on this device. Finish or delete one to save another.`,
   savedDamaged: 'This match can no longer be opened.',
