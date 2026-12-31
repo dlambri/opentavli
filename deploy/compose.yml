@@ -44,6 +44,13 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+    # Also in the image, but Podman leaves it out of the images that it builds.
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3001/api/health/ready']
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6
     read_only: true
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']

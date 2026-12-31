@@ -8,5 +8,5 @@ from=${2:?}
 to=${3:?}
 git archive "$version" deploy LICENSE | ssh "$to" tar -x -C /opt/opentavli
 ssh "$from" podman save --quiet --multi-image-archive \
-  "localhost/opentavli-server:$version" "localhost/opentavli-web:$version" | ssh "$to" docker load
+  "localhost/opentavli-server:$version" "localhost/opentavli-web:$version" "|" gzip | ssh "$to" docker load
 echo "Version $version is there. Start it with: ssh $to /opt/opentavli/deploy/vm/update.sh $version"

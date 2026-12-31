@@ -18,6 +18,8 @@ if ! start "$version"; then
   if [ "$previous" != none ]; then
     start "$previous" && echo "Version $version did not start. $previous runs again." >&2
     echo 'If the new version changed the tables, restore the backup made just before.' >&2
+  else
+    sed -i 's/^VERSION=.*/VERSION=none/' .env
   fi
   exit 1
 fi

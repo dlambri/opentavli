@@ -15,6 +15,13 @@ Redis 8 in Docker Desktop.
 244 actions per second. The server used 0.29 of a core and 327 MB. No action was refused, and no
 connection was lost.
 
+## On the public server
+
+Measured on 2026-12-31 in the virtual machine of opentavli.org: 2 threads of an Intel Core m3-7Y30, 1.5 GB,
+with the players on the same two threads. 100 matches, 40 visitors, 40 seconds. 95% of actions took under
+14.7 ms in the server and 19.6 ms as the player sees it. The server used 0.21 of a core and 198 MB. No action
+was refused. More matches have not been tried there.
+
 ## What was simulated
 
 1,000 players in 500 matches of the three games over real WebSockets, with the seed exchange, legal
