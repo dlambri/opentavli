@@ -147,6 +147,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     onError,
     onWanted: (matchId, { playerId, why, by }) => {
       notifications.notify(playerId, why, by, matchId);
+      if (why === 'invite' && by !== null) void mailInvitation(matchId, playerId, by);
     },
   });
   const accounts = new Accounts({
@@ -160,6 +161,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       app.log.error({ code }, 'Could not send an email');
     },
   });
+
+  /** The host does not wait for it, and gets the match even if it fails. */
+  const mailInvitation = async (matchId: string, playerId: string, by: string): Promise<void> => {
+    try {
+      await accounts.mailInvitation(playerId, by, (await service.get(matchId)).info(null));
+    } catch (error) {
+      onError(error);
+    }
+  };
 
   const tournaments = new Tournaments({ db, service, onError });
   const signals = new Signals(db, onError);

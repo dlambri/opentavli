@@ -159,6 +159,9 @@ If a write fails, the copy in memory is dropped and the clients reconnect to a f
 - **Invitations by name** are matches with `invited_id`. Only that account may join, and only while the
   host has the page open, because the match starts at once. `GET /api/own-matches` lists the invitations
   and unfinished matches of whoever asks, and every page except a match asks for it regularly.
+- **Invitations by email** (`accounts/invitation-mail.ts` in the server) are written when a host names an
+  account, after the match is stored. The host never waits for the email. The limits count matches, because
+  every invitation is one.
 - **Notifications** (`apps/server/src/notifications`) go through the push services of the browser makers,
   encrypted for one browser. The server sends them only to the hosts in `PUSH_HOSTS`. An address that no
   longer exists is deleted. The service worker shows them, so development has none.

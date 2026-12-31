@@ -33,6 +33,7 @@ const SAME: Partial<Record<Locale, readonly (keyof Messages)[]>> = {
     'server',
     'offline',
     'moderation',
+    'themeSand',
   ],
   es: ['portes', 'plakoto', 'fevga', 'tavli', 'chat', 'hash'],
   it: [

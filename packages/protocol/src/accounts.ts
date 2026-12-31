@@ -20,7 +20,7 @@ export const MIN_PASSWORD_LENGTH = 10;
 const newPassword = z.string().min(MIN_PASSWORD_LENGTH).max(200);
 const anyPassword = z.string().min(1).max(200);
 const token = z.string().regex(/^[0-9A-Za-z_-]{43}$/);
-/** The language of the email that the server sends. */
+/** The language of the emails that the server sends. */
 const locale = z.enum(LOCALES);
 
 export const signUpSchema = z.object({
@@ -47,10 +47,20 @@ export const accountSchema = z.object({
   admin: z.boolean(),
   suspendedUntil: z.iso.datetime().nullable(),
   mutedUntil: z.iso.datetime().nullable(),
+  /** The language of emails, or null as long as the browser has not told it. */
+  locale: locale.nullable(),
+  /** Whether invitations by name also come by email. */
+  inviteMails: z.boolean(),
 });
 export type Account = z.infer<typeof accountSchema>;
 export const meSchema = z.object({ account: accountSchema.nullable() });
 export type Me = z.infer<typeof meSchema>;
+
+export const accountSettingsSchema = z
+  .object({ locale, inviteMails: z.boolean() })
+  .partial()
+  .refine((settings) => Object.keys(settings).length > 0);
+export type AccountSettings = z.infer<typeof accountSettingsSchema>;
 
 // Profiles
 

@@ -1,5 +1,6 @@
 import {
   clockFor,
+  meSchema,
   notificationSchema,
   ownMatchesSchema,
   playerListSchema,
@@ -7,6 +8,7 @@ import {
   type Notification,
   type ProposalTerms,
 } from '@opentavli/protocol';
+import { DEFAULT_CONFIG } from '@opentavli/rules';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PushTarget } from '../../src/notifications/push.ts';
 import {
@@ -16,6 +18,7 @@ import {
   GAME,
   Guest,
   mover,
+  ORIGIN,
   playTurn,
   signedUp,
   startBetween,
@@ -287,6 +290,90 @@ describe('an invitation by name', () => {
     expect((await own(jon)).invitations).toEqual([]);
     expect((await own(ina)).sent).toEqual([]);
     expect(sent).toHaveLength(2);
+  });
+
+  const mailsTo = (name: string) =>
+    server.mails.filter(({ to, text }) => to === `${name}@example.org` && text.includes('/match/'));
+
+  it('also comes by email, with the link, the host and the terms, in the language of the player', async () => {
+    const [ann, bob] = [await signedUp(server, 'Ann'), await signedUp(server, 'Bob')];
+    const change = (settings: object) => bob.request('POST', '/api/account/settings', settings);
+    expect((await change({ locale: 'de' })).status).toBe(200);
+    expect(meSchema.parse((await bob.request('GET', '/api/account')).body).account).toMatchObject({
+      locale: 'de',
+      inviteMails: true,
+    });
+    const id = await ann.create({
+      ...GAME,
+      format: { type: 'variant', variant: 'fevga', target: 5 },
+      config: { ...DEFAULT_CONFIG, forbidStartQuadrantPrime: true, allowHitAndRunInHome: true },
+      invite: 'bob',
+    });
+    await until('the email arrives', () => mailsTo('bob').length === 1);
+    const [mail] = mailsTo('bob');
+    expect(mail?.subject).toBe('Ann lädt dich zu einem Match ein');
+    expect(mail?.text).toContain(`${ORIGIN}/match/${id}\n`);
+    expect(mail?.text).toContain(`${ORIGIN}/account`);
+    expect(mail?.text).toContain('Spiel: Fevga, 5 Punkte');
+    expect(mail?.text).toContain('Bedenkzeit: Blitz, 1:00 für jede Seite, dazu 5 Sekunden');
+    expect(mail?.text).toContain('Ungewertet');
+    expect(mail?.text).toContain('Startviertels');
+    // This house rule is one of another game.
+    expect(mail?.text).not.toContain('Portes:');
+    // Nobody else hears of it, and no address is in the log.
+    expect(mailsTo('ann')).toEqual([]);
+    expect(server.logs.join('')).not.toContain('bob@example.org');
+  });
+
+  it('comes without an email to someone who has turned them off', async () => {
+    const [cat, dan] = [await signedUp(server, 'Cat'), await signedUp(server, 'Dan')];
+    const settings = '/api/account/settings';
+    expect((await dan.request('POST', settings, { inviteMails: false })).status).toBe(200);
+    expect(await dan.request('POST', settings, {})).toEqual(refused('invalid', 400));
+    const guest = new Guest(server.url);
+    expect(await guest.request('POST', settings, { inviteMails: true })).toEqual(
+      refused('signIn', 401),
+    );
+    await cat.create({ ...GAME, invite: 'Dan' });
+    // This email starts later, so the other one would be there before it.
+    await dan.create({ ...GAME, invite: 'Cat' });
+    await until('Cat gets an email', () => mailsTo('cat').length === 1);
+    expect((await own(dan)).invitations).toHaveLength(1);
+    expect(mailsTo('dan')).toEqual([]);
+  });
+
+  it('cannot be used to flood someone with emails', async () => {
+    const [eve, fox, gus] = [
+      await signedUp(server, 'Eve'),
+      await signedUp(server, 'Fox'),
+      await signedUp(server, 'Gus'),
+    ];
+    for (let i = 1; i <= 5; i++) {
+      await eve.create({ ...GAME, invite: 'Fox' });
+      await until(`email ${i} arrives`, () => mailsTo('fox').length === i);
+    }
+    await eve.create({ ...GAME, invite: 'Fox' });
+    await eve.create({ ...GAME, invite: 'Gus' });
+    await until('Gus gets an email', () => mailsTo('gus').length === 1);
+    expect(mailsTo('fox')).toHaveLength(5);
+    expect((await own(fox)).invitations).toHaveLength(1);
+    // Eve has sent 7 today. After 20 there are no more emails, whoever gets them.
+    await server.pool.query(
+      `INSERT INTO matches (id, format, config, status, rated, lobby, clock, clock_settings, rules_version, dice_version, invited_id)
+       SELECT 'flood' || lpad(n::text, 7, '0'), format, config, 'cancelled', rated, lobby, clock, clock_settings, rules_version, dice_version, NULL
+       FROM (SELECT * FROM matches WHERE invited_id = (SELECT id FROM users WHERE name = 'Gus') LIMIT 1) m, generate_series(1, 13) n`,
+    );
+    await server.pool.query(
+      `UPDATE matches SET invited_id = (SELECT id FROM users WHERE name = 'Ann') WHERE id LIKE 'flood%'`,
+    );
+    await server.pool.query(
+      `INSERT INTO match_players (match_id, slot, user_id)
+       SELECT m.id, 0, u.id FROM matches m, users u WHERE m.id LIKE 'flood%' AND u.name = 'Eve'`,
+    );
+    await eve.create({ ...GAME, invite: 'Gus' });
+    await gus.create({ ...GAME, invite: 'Eve' });
+    await until('Eve gets an email', () => mailsTo('eve').length === 1);
+    expect(mailsTo('gus')).toHaveLength(1);
   });
 
   it('can be declined, and a new one takes the place of the old one', async () => {

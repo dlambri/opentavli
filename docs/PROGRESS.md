@@ -337,3 +337,20 @@ Known limitations:
 - Matches against the computer from before this version are not in the list, because they never left the
   browser. Those between two people at one device are not sent.
 - A report proves nothing, because the browser rolls the dice of these matches.
+
+## Phase 14
+
+The owner asked for invitations by email, and for backgrounds on which buttons are easier to see.
+
+- An invitation by name also comes by email, in the language that the player last used: who invites, the
+  game, the length, the clock, rated or casual, the house rules, and the link to the match.
+- The page of the account has a switch for these emails, and each email leads there. Someone who opens such a
+  link without being signed in can sign in and is taken back.
+- Four more themes: sand, sea, olive grove and night blue. Their buttons are filled with a color.
+- Tests: the emails in all languages, the switch and the limits with a real database, the contrast of every
+  new theme, and every page and a match in each theme in a browser.
+
+Known limitations:
+
+- A player whose browser has not told the language since this version gets the email in English.
+- The new texts have not been checked by native speakers.

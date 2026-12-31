@@ -277,6 +277,10 @@ export const el: Messages = {
   themeAuto: 'Όπως η συσκευή',
   themeLight: 'Φωτεινή',
   themeDark: 'Σκούρα',
+  themeSand: 'Άμμος',
+  themeSea: 'Θάλασσα',
+  themeOlive: 'Ελαιώνας',
+  themeNight: 'Μπλε της νύχτας',
   boardTheme: 'Ταμπλό',
   boardOlive: 'Ξύλο ελιάς',
   boardWalnut: 'Καρυδιά',
@@ -654,7 +658,7 @@ export const el: Messages = {
   sendInvitation: 'Αποστολή πρόσκλησης',
   inviteSent: (name) => `Αναμονή για: ${name}`,
   inviteSentText: (name) =>
-    `Η πρόσκληση για ${name} φαίνεται στις σελίδες εδώ και στέλνεται ως ειδοποίηση, αν είναι ενεργή. Ισχύει για 24 ώρες. Ο αγώνας μπορεί να αρχίσει όσο έχεις ανοιχτή αυτή τη σελίδα.`,
+    `Η πρόσκληση για ${name} φαίνεται στις σελίδες εδώ και στέλνεται με email και ως ειδοποίηση, αν είναι ενεργά. Ισχύει για 24 ώρες. Ο αγώνας μπορεί να αρχίσει όσο έχεις ανοιχτή αυτή τη σελίδα.`,
   invitations: 'Προσκλήσεις',
   invitesYou: (name) => `Πρόσκληση σε αγώνα από: ${name}.`,
   hostHere: (name) => `Εδώ και σε περιμένει: ${name}.`,
@@ -686,6 +690,7 @@ export const el: Messages = {
     `Αυτός ο browser δεν μπόρεσε να ενεργοποιήσει τις ειδοποιήσεις. Στον Brave, επίτρεψε πρώτα τις υπηρεσίες Google για μηνύματα push στις ρυθμίσεις απορρήτου. Αλλιώς, δοκίμασε άλλον browser. Ο browser αναφέρει: ${reason}`,
   turnOnNotifications: 'Ενεργοποίηση ειδοποιήσεων',
   turnOffNotifications: 'Απενεργοποίηση ειδοποιήσεων',
+  inviteMails: 'Να λαμβάνω email όταν κάποιος με καλεί σε αγώνα',
 
   myGames: 'Τα παιχνίδια μου',
   unfinishedMatches: 'Αγώνες που δεν τελείωσαν',

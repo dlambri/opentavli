@@ -1,3 +1,4 @@
+import type { Locale } from '@opentavli/protocol';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -29,6 +30,8 @@ export interface User {
   admin: boolean;
   mutedUntil: Date | null;
   suspendedUntil: Date | null;
+  locale: Locale | null;
+  inviteMails: boolean;
 }
 
 /**
@@ -137,6 +140,8 @@ export class Sessions {
         admin: users.admin,
         mutedUntil: users.mutedUntil,
         suspendedUntil: users.suspendedUntil,
+        locale: users.locale,
+        inviteMails: users.inviteMails,
         expiresAt: sessions.expiresAt,
       })
       .from(sessions)

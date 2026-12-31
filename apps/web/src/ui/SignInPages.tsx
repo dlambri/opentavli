@@ -116,10 +116,10 @@ export function SignInPage() {
   const changed = useAccountChanged();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  // Someone who was invited to a rated match goes back to it.
-  const [invitation] = useState(() => {
+  // Someone who was invited, or came from an email about it, goes back there.
+  const [origin] = useState(() => {
     const path = previousPath();
-    return path?.startsWith('/match/') ? path : null;
+    return path?.startsWith('/match/') || path === '/account' ? path : null;
   });
   return (
     <FormPage
@@ -128,7 +128,7 @@ export function SignInPage() {
       submit={() => signIn({ email, password, locale })}
       onDone={async () => {
         await changed();
-        navigate(invitation ?? '/lobby');
+        navigate(origin ?? '/lobby');
       }}
       links={
         <p className="links">

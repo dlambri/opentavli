@@ -50,7 +50,7 @@ async function open(page: Page, path: string): Promise<void> {
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-for (const theme of ['light', 'dark']) {
+for (const theme of ['light', 'dark', 'sand', 'sea', 'olive', 'night']) {
   test(`every page passes the automatic checks in the ${theme} theme`, async ({ browser }) => {
     test.setTimeout(180_000);
     const page = await newGuest(browser, { theme });

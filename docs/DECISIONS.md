@@ -300,3 +300,15 @@ incomplete:
   a random key instead, which only the browser knows.
 - **Play never waits for a report.** Without a connection the match goes on, and the browser sends it later.
 - **A game counts as being played until 10 minutes pass without a move.** Nobody says goodbye by closing a tab.
+
+## Invitations by email and themes (Phase 14)
+
+- **Emails about invitations are on until someone turns them off.** They come only when a person asks for that
+  player by name, and the owner wants them to reach people who are not on the site.
+- **A player gets at most 5 such emails in an hour, and one account can cause at most 20 in a day.** Further
+  invitations still appear on the pages and as notifications. Without this, one could flood someone else.
+- **The host is not told whether an email was sent**, because that would tell what the player has chosen.
+- **The server keeps the language of an account**, because nobody has a page open when the email is written.
+- **The words of the terms are also in the server**, because the texts of the pages belong to the web app.
+- **The new themes fill all buttons; light and dark stay as they were.** The main button has another color than
+  the rest, so that it still stands out.

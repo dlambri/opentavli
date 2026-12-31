@@ -2,10 +2,15 @@ import { expect, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 
 const MAIL = `${process.env['MAIL_URL'] ?? 'http://localhost:8026'}/api/v1`;
-const PASSWORD = 'correct horse battery';
+export const PASSWORD = 'correct horse battery';
 
 /** The link in the newest email to an address, from the mail catcher of Docker Compose. */
-export async function mailedLink(page: Page, email: string, path: string): Promise<string> {
+export async function mailedLink(
+  page: Page,
+  email: string,
+  path: string,
+  separator = '#',
+): Promise<string> {
   let link: string | undefined;
   await expect
     .poll(async () => {
@@ -14,7 +19,7 @@ export async function mailedLink(page: Page, email: string, path: string): Promi
       for (const { ID } of messages) {
         const mail = await page.request.get(`${MAIL}/message/${ID}`);
         const { Text } = (await mail.json()) as { Text: string };
-        link = new RegExp(`http\\S+${path}#\\S+`).exec(Text)?.[0];
+        link = new RegExp(`http\\S+${path}${separator}\\S+`).exec(Text)?.[0];
         if (link !== undefined) break;
       }
       return link;

@@ -8,8 +8,8 @@ export const en: PrivacyTexts = {
   howLong: 'How long:',
   data: {
     account: {
-      what: 'Name, email address, password (only as a hash)',
-      why: 'Your account, and links to confirm it or replace the password.',
+      what: 'Name, email address, language, password (only as a hash)',
+      why: 'Your account, links to confirm it or replace the password, and emails when someone invites you to a match. You can turn those off on your account page.',
       howLong:
         'Until you delete the account. An account that is not confirmed goes after 24 hours.',
     },

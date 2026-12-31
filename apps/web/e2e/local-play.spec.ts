@@ -211,6 +211,19 @@ test('remembers settings', async ({ page }) => {
   await expect(html).toHaveAttribute('data-board', 'contrast');
 });
 
+test('a colored background has filled buttons', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const settings = page.getByRole('dialog');
+  await settings.getByLabel('Theme').selectOption('Sea');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(197, 220, 233)');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('button', { name: 'Settings' })).toHaveCSS(
+    'background-color',
+    'rgb(23, 80, 111)',
+  );
+});
+
 test('draws the walnut board with its shine', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -223,8 +236,15 @@ test('draws the walnut board with its shine', async ({ page }) => {
   await expect(page.locator('.checker .shadow')).toHaveCount(30);
 });
 
-for (const theme of ['light', 'dark']) {
-  for (const locale of ['en', 'el']) {
+for (const [theme, locales] of Object.entries({
+  light: ['en', 'el'],
+  dark: ['en', 'el'],
+  sand: ['en'],
+  sea: ['en'],
+  olive: ['en'],
+  night: ['en'],
+})) {
+  for (const locale of locales) {
     test(`has no accessibility errors or overflow (${theme}, ${locale})`, async ({ page }) => {
       await page.addInitScript(
         (settings) => {

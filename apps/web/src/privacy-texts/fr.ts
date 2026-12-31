@@ -8,8 +8,8 @@ export const fr: PrivacyTexts = {
   howLong: 'Durée :',
   data: {
     account: {
-      what: 'Nom, adresse e-mail, mot de passe (seulement son empreinte)',
-      why: 'Votre compte, et les liens pour le confirmer ou changer le mot de passe.',
+      what: 'Nom, adresse e-mail, langue, mot de passe (seulement son empreinte)',
+      why: 'Votre compte, les liens pour le confirmer ou changer le mot de passe, et des e-mails quand quelqu’un vous invite à un match. Vous pouvez désactiver ces derniers sur la page de votre compte.',
       howLong:
         'Jusqu’à la suppression du compte. Un compte non confirmé disparaît après 24 heures.',
     },

@@ -8,8 +8,8 @@ export const de: PrivacyTexts = {
   howLong: 'Wie lange:',
   data: {
     account: {
-      what: 'Name, E-Mail-Adresse, Passwort (nur als Hash)',
-      why: 'Dein Konto und Links, um es zu bestätigen oder das Passwort zu ersetzen.',
+      what: 'Name, E-Mail-Adresse, Sprache, Passwort (nur als Hash)',
+      why: 'Dein Konto, Links, um es zu bestätigen oder das Passwort zu ersetzen, und E-Mails, wenn dich jemand zu einem Match einlädt. Diese kannst du auf der Seite deines Kontos ausschalten.',
       howLong:
         'Bis du das Konto löschst. Ein nicht bestätigtes Konto verschwindet nach 24 Stunden.',
     },

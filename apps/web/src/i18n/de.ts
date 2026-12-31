@@ -276,6 +276,10 @@ export const de: Messages = {
   themeAuto: 'Wie das Gerät',
   themeLight: 'Hell',
   themeDark: 'Dunkel',
+  themeSand: 'Sand',
+  themeSea: 'Meer',
+  themeOlive: 'Olivenhain',
+  themeNight: 'Nachtblau',
   boardTheme: 'Brett',
   boardOlive: 'Olivenholz',
   boardWalnut: 'Nussbaum',
@@ -655,7 +659,7 @@ export const de: Messages = {
   sendInvitation: 'Einladung senden',
   inviteSent: (name) => `Warten auf ${name}`,
   inviteSentText: (name) =>
-    `${name} sieht deine Einladung hier auf den Seiten und als Benachrichtigung, falls sie eingeschaltet sind. Sie gilt 24 Stunden. Das Match kann beginnen, solange du diese Seite geöffnet hast.`,
+    `${name} sieht deine Einladung hier auf den Seiten und bekommt eine E-Mail und eine Benachrichtigung, falls sie eingeschaltet sind. Sie gilt 24 Stunden. Das Match kann beginnen, solange du diese Seite geöffnet hast.`,
   invitations: 'Einladungen',
   invitesYou: (name) => `${name} lädt dich zu einem Match ein.`,
   hostHere: (name) => `${name} ist hier und wartet auf dich.`,
@@ -689,6 +693,7 @@ export const de: Messages = {
     `Dieser Browser konnte die Benachrichtigungen nicht einschalten. In Brave erlaube zuerst in den Datenschutz-Einstellungen die Google-Dienste für Push-Nachrichten. Versuche es sonst mit einem anderen Browser. Der Browser meldet: ${reason}`,
   turnOnNotifications: 'Benachrichtigungen einschalten',
   turnOffNotifications: 'Benachrichtigungen ausschalten',
+  inviteMails: 'Schickt mir eine E-Mail, wenn mich jemand zu einem Match einlädt',
 
   myGames: 'Meine Spiele',
   unfinishedMatches: 'Offene Matches',

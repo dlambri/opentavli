@@ -165,6 +165,8 @@ export class Profiles {
         admin: users.admin,
         mutedUntil: users.mutedUntil,
         suspendedUntil: users.suspendedUntil,
+        locale: users.locale,
+        inviteMails: users.inviteMails,
       })
       .from(users)
       .where(eq(users.id, userId));

@@ -8,8 +8,8 @@ export const es: PrivacyTexts = {
   howLong: 'Cuánto tiempo:',
   data: {
     account: {
-      what: 'Nombre, dirección de correo, contraseña (solo como hash)',
-      why: 'Tu cuenta, y los enlaces para confirmarla o cambiar la contraseña.',
+      what: 'Nombre, dirección de correo, idioma, contraseña (solo como hash)',
+      why: 'Tu cuenta, los enlaces para confirmarla o cambiar la contraseña, y correos cuando alguien te invita a una partida. Estos los puedes desactivar en la página de tu cuenta.',
       howLong:
         'Hasta que elimines la cuenta. Una cuenta sin confirmar desaparece después de 24 horas.',
     },

@@ -65,6 +65,10 @@ export const users = pgTable(
     mutedUntil: time('muted_until'),
     /** Until then the account cannot play, chat or report. */
     suspendedUntil: time('suspended_until'),
+    /** The language of emails that nobody asks for on a page. Null until a browser tells it. */
+    locale: text('locale').$type<Locale>(),
+    /** Whether invitations by name also come by email. */
+    inviteMails: boolean('invite_mails').notNull().default(true),
   },
   (table) => [uniqueIndex('users_name').on(sql`lower(${table.name})`)],
 );

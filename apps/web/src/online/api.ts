@@ -28,6 +28,7 @@ import {
   tournamentsSchema,
   transcriptSchema,
   type Account,
+  type AccountSettings,
   type AdminAccounts,
   type AdminGames,
   type AdminState,
@@ -138,6 +139,9 @@ export const findOpponent = (terms: Pairing): Promise<{ id: string }> =>
   request(createdSchema, '/lobby/pair', post(terms));
 
 // Accounts
+
+export const changeAccount = (settings: AccountSettings) =>
+  request(nothingSchema, '/account/settings', post(settings));
 
 const account = (path: string, body?: unknown) =>
   request(nothingSchema, `/account${path}`, post(body));

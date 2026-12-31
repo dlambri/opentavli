@@ -1,4 +1,5 @@
 import {
+  accountSettingsSchema,
   confirmEmailSchema,
   deleteAccountSchema,
   emailSchema,
@@ -39,6 +40,8 @@ const HOUR = 60 * MINUTE;
 /** Per email address, whether or not it has an account. */
 const SIGN_INS_PER_QUARTER = 10;
 const MAILS_PER_ADDRESS_AND_HOUR = 5;
+/** Per address. Changes of the language and of what emails to get. */
+const CHANGES_PER_MINUTE = 60;
 
 export function registerAccountRoutes(app: FastifyInstance, options: Options): void {
   const { accounts, profiles, sessions, service, attemptsPerMinute, mailsPerHour } = options;
@@ -72,7 +75,7 @@ export function registerAccountRoutes(app: FastifyInstance, options: Options): v
     void reply.header('cache-control', 'no-store');
     const { user } = await sessions.find(request, reply);
     if (!user) return { account: null };
-    const { name, email, moderator, admin, mutedUntil, suspendedUntil } = user;
+    const { name, email, moderator, admin, mutedUntil, suspendedUntil, locale, inviteMails } = user;
     return {
       account: {
         name,
@@ -81,6 +84,8 @@ export function registerAccountRoutes(app: FastifyInstance, options: Options): v
         admin,
         mutedUntil: active(mutedUntil),
         suspendedUntil: active(suspendedUntil),
+        locale,
+        inviteMails,
       },
     };
   });
@@ -108,6 +113,13 @@ export function registerAccountRoutes(app: FastifyInstance, options: Options): v
 
   app.post('/api/account/sign-out', async (request, reply) => {
     await sessions.signOut(request, reply);
+    return {};
+  });
+
+  const changing = { config: { rateLimit: { max: CHANGES_PER_MINUTE, timeWindow: MINUTE } } };
+  app.post('/api/account/settings', changing, async (request) => {
+    const settings = accountSettingsSchema.parse(request.body);
+    await accounts.change((await sessions.needUser(request)).id, settings);
     return {};
   });
 

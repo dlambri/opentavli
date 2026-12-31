@@ -276,6 +276,10 @@ export const es: Messages = {
   themeAuto: 'Como el dispositivo',
   themeLight: 'Claro',
   themeDark: 'Oscuro',
+  themeSand: 'Arena',
+  themeSea: 'Mar',
+  themeOlive: 'Olivar',
+  themeNight: 'Azul noche',
   boardTheme: 'Tablero',
   boardOlive: 'Madera de olivo',
   boardWalnut: 'Nogal',
@@ -649,7 +653,7 @@ export const es: Messages = {
   sendInvitation: 'Enviar invitación',
   inviteSent: (name) => `Esperando a ${name}`,
   inviteSentText: (name) =>
-    `${name} ve tu invitación en las páginas de este sitio, y como notificación si las tiene activadas. Es válida durante 24 horas. El encuentro puede empezar mientras tengas esta página abierta.`,
+    `${name} ve tu invitación en las páginas de este sitio, y recibe un correo y una notificación, si los tiene activados. Es válida durante 24 horas. El encuentro puede empezar mientras tengas esta página abierta.`,
   invitations: 'Invitaciones',
   invitesYou: (name) => `${name} te invita a un encuentro.`,
   hostHere: (name) => `${name} está aquí y te espera.`,
@@ -682,6 +686,7 @@ export const es: Messages = {
     `Este navegador no ha podido activar las notificaciones. En Brave, permite primero los servicios de Google para mensajes push en los ajustes de privacidad. Si no, prueba con otro navegador. El navegador dice: ${reason}`,
   turnOnNotifications: 'Activar notificaciones',
   turnOffNotifications: 'Desactivar notificaciones',
+  inviteMails: 'Enviarme un correo cuando alguien me invite a un encuentro',
 
   myGames: 'Mis juegos',
   unfinishedMatches: 'Encuentros sin terminar',

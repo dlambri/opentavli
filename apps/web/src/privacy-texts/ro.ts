@@ -8,8 +8,8 @@ export const ro: PrivacyTexts = {
   howLong: 'Cât timp:',
   data: {
     account: {
-      what: 'Nume, adresă de e-mail, parolă (numai ca hash)',
-      why: 'Contul tău și linkurile pentru a-l confirma sau a schimba parola.',
+      what: 'Nume, adresă de e-mail, limbă, parolă (numai ca hash)',
+      why: 'Contul tău, linkurile pentru a-l confirma sau a schimba parola și e-mailuri când cineva te invită la un meci. Pe acestea le poți dezactiva pe pagina contului tău.',
       howLong: 'Până când ștergi contul. Un cont neconfirmat dispare după 24 de ore.',
     },
     matches: {

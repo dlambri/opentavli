@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { newName, signUp } from './members.ts';
+import { emailOf, mailedLink, newName, PASSWORD, signUp } from './members.ts';
 import {
   expectAccessible,
   newGuest,
@@ -108,8 +108,26 @@ test('someone invites a player by name', async ({ browser }) => {
   await expect(ada.getByRole('heading', { name: `Waiting for ${benName}` })).toBeVisible();
   await expectAccessible(ada);
 
-  // Ada looks at something else, and Ben wants to start.
+  // Ben also gets an email. Its link works for someone who has to sign in first.
   const { pathname } = new URL(ada.url());
+  expect(new URL(await mailedLink(ben, emailOf(benName), '/match', '/')).pathname).toBe(pathname);
+  const signedOut = await newGuest(browser);
+  await signedOut.goto(pathname);
+  await signedOut.getByRole('link', { name: 'Sign in' }).last().click();
+  await signedOut.getByLabel('Email address').fill(emailOf(benName));
+  await signedOut.getByLabel('Password').fill(PASSWORD);
+  await signedOut.getByRole('button', { name: 'Sign in' }).click();
+  await expect(signedOut.getByRole('button', { name: 'Join match' })).toBeVisible();
+  await signedOut.goto('/account');
+  const mails = signedOut.getByLabel('Send me an email when someone invites me to a match');
+  await expect(mails).toBeChecked();
+  await mails.uncheck();
+  await expect(mails).not.toBeChecked();
+  await expectAccessible(signedOut);
+  await signedOut.reload();
+  await expect(mails).not.toBeChecked();
+
+  // Ada looks at something else, and Ben wants to start.
   await ada.goto('/');
   await expect(ada.getByRole('region', { name: 'Invitations you have sent' })).toContainText(
     benName,

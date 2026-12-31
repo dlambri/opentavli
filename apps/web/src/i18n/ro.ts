@@ -284,6 +284,10 @@ export const ro: Messages = {
   themeAuto: 'Ca dispozitivul',
   themeLight: 'Deschisă',
   themeDark: 'Închisă',
+  themeSand: 'Nisip',
+  themeSea: 'Mare',
+  themeOlive: 'Livadă de măslini',
+  themeNight: 'Albastru de noapte',
   boardTheme: 'Tablă',
   boardOlive: 'Lemn de măslin',
   boardWalnut: 'Nuc',
@@ -656,7 +660,7 @@ export const ro: Messages = {
   sendInvitation: 'Trimite invitația',
   inviteSent: (name) => `Se așteaptă ${name}`,
   inviteSentText: (name) =>
-    `${name} vede invitația ta pe paginile de aici și ca notificare, dacă le-a activat. Este valabilă 24 de ore. Meciul poate începe cât timp ții deschisă această pagină.`,
+    `${name} vede invitația ta pe paginile de aici și primește un email și o notificare, dacă le-a activat. Este valabilă 24 de ore. Meciul poate începe cât timp ții deschisă această pagină.`,
   invitations: 'Invitații',
   invitesYou: (name) => `${name} te invită la un meci.`,
   hostHere: (name) => `${name} este aici și te așteaptă.`,
@@ -689,6 +693,7 @@ export const ro: Messages = {
     `Acest browser nu a putut activa notificările. În Brave, permite mai întâi serviciile Google pentru mesaje push în setările de confidențialitate. Altfel, încearcă alt browser. Browserul spune: ${reason}`,
   turnOnNotifications: 'Activează notificările',
   turnOffNotifications: 'Dezactivează notificările',
+  inviteMails: 'Trimite-mi un email când cineva mă invită la un meci',
 
   myGames: 'Jocurile mele',
   unfinishedMatches: 'Meciuri neterminate',

@@ -11,32 +11,10 @@ import {
   type Report,
   type SiteSettings,
 } from '@opentavli/protocol';
-import type { MatchFormat, RuleConfig, Variant } from '@opentavli/rules';
+import type { MatchFormat } from '@opentavli/rules';
 import { variantName, type Locale, type Messages, type TextKey } from '../i18n.ts';
 import type { DiceProblem } from '../online/dice-check.ts';
 import type { Route } from '../router.ts';
-
-export const RULE_KEYS = [
-  'allowHitAndRunInHome',
-  'allowBearOffWhilePinnedInHome',
-  'forbidStartQuadrantPrime',
-  'forbidPrimeBeforeFullStack',
-] as const;
-
-const RULE_VARIANTS: Record<(typeof RULE_KEYS)[number], Variant> = {
-  allowHitAndRunInHome: 'portes',
-  allowBearOffWhilePinnedInHome: 'plakoto',
-  forbidStartQuadrantPrime: 'fevga',
-  forbidPrimeBeforeFullStack: 'fevga',
-};
-
-/** The house rules that are switched on and matter in this format, in words. */
-export const enabledRules = (t: Messages, format: MatchFormat, config: RuleConfig): string[] => [
-  ...RULE_KEYS.filter(
-    (key) => config[key] && (format.type === 'tavli' || format.variant === RULE_VARIANTS[key]),
-  ).map((key) => t[key]),
-  ...(config.afterDraw === 'replay' && format.type === 'tavli' ? [t.replayDraw] : []),
-];
 
 export function describeFormat(t: Messages, format: MatchFormat): string {
   const name = format.type === 'tavli' ? t.tavliMatch : variantName(t, format.variant);

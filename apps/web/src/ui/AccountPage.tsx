@@ -5,7 +5,7 @@ import { useMessages } from '../i18n.ts';
 import { deleteAccount, errorCode, EXPORT_PATH, signOut } from '../online/api.ts';
 import { turnOffNotifications } from '../notifications.ts';
 import { navigate, playerPath } from '../router.ts';
-import { useAccount, useAccountChanged } from './account.ts';
+import { useAccount, useAccountChanged, useChangeAccount } from './account.ts';
 import { Dialog } from './Dialog.tsx';
 import { Link } from './Link.tsx';
 import { Message } from './Message.tsx';
@@ -51,6 +51,7 @@ function Details({ account }: { account: Account }) {
         </a>
       </p>
       <NotificationSettings />
+      <InvitationMails account={account} />
       <div className="buttons">
         <button
           type="button"
@@ -78,6 +79,37 @@ function Details({ account }: { account: Account }) {
         />
       )}
     </div>
+  );
+}
+
+function InvitationMails({ account }: { account: Account }) {
+  const t = useMessages();
+  const change = useChangeAccount();
+  // At once, because a switch that waits for the server looks broken.
+  const [wanted, setWanted] = useState(account.inviteMails);
+  return (
+    <>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={wanted}
+          onChange={({ target }) => {
+            if (change.isPending) return;
+            setWanted(target.checked);
+            change.mutate(
+              { inviteMails: target.checked },
+              {
+                onError: () => {
+                  setWanted(wanted);
+                },
+              },
+            );
+          }}
+        />
+        <span>{t.inviteMails}</span>
+      </label>
+      {change.error && <p role="alert">{describeError(t, errorCode(change.error))}</p>}
+    </>
   );
 }
 

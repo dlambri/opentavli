@@ -17,7 +17,7 @@ import {
   type Way,
 } from '../router.ts';
 import { useSettings } from '../settings.ts';
-import { useAccount, useSite } from './account.ts';
+import { useAccount, useSite, useMailLanguage } from './account.ts';
 import { AccountPage } from './AccountPage.tsx';
 import { CommunityPage } from './CommunityPage.tsx';
 import { GamesPage } from './GamesPage.tsx';
@@ -321,6 +321,7 @@ function Main() {
   const route = useRoute();
   const online = useOnline();
   const main = useRef<HTMLElement>(null);
+  useMailLanguage();
   const title = titleOf(t, route);
   const shown = useRef(location.pathname);
   useEffect(() => {

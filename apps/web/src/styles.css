@@ -7,6 +7,11 @@
   --muted: light-dark(#56605f, #b3bbb4);
   --accent: light-dark(#8a4b12, #e0a458);
   --on-accent: light-dark(#ffffff, #15201f);
+  --button: var(--surface);
+  --on-button: var(--text);
+  --button-line: var(--line);
+  /* Links that look like buttons keep the color of links, where buttons are not filled. */
+  --on-link-button: var(--accent);
   font-family: system-ui, sans-serif;
   line-height: 1.4;
 
@@ -31,6 +36,65 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
+}
+
+/* Colored backgrounds. Their buttons are filled, so that they stand out much more. */
+
+:root[data-theme='sand'] {
+  color-scheme: light;
+  --background: #ead9b8;
+  --surface: #fffaf0;
+  --line: #7d6744;
+  --text: #2b2014;
+  --muted: #5b4a32;
+  --accent: #8f2f0a;
+  --button: #5a4326;
+  --on-button: #ffffff;
+  --on-link-button: #ffffff;
+  --button-line: #5a4326;
+}
+
+:root[data-theme='sea'] {
+  color-scheme: light;
+  --background: #c5dce9;
+  --surface: #f8fcff;
+  --line: #4d6c80;
+  --text: #10242f;
+  --muted: #38505f;
+  --accent: #8a3200;
+  --button: #17506f;
+  --on-button: #ffffff;
+  --on-link-button: #ffffff;
+  --button-line: #17506f;
+}
+
+:root[data-theme='olive'] {
+  color-scheme: light;
+  --background: #d3dbb8;
+  --surface: #fbfdf3;
+  --line: #64703f;
+  --text: #212812;
+  --muted: #4a5430;
+  --accent: #862e12;
+  --button: #48561f;
+  --on-button: #ffffff;
+  --on-link-button: #ffffff;
+  --button-line: #48561f;
+}
+
+:root[data-theme='night'] {
+  color-scheme: dark;
+  --background: #101d33;
+  --surface: #1d3050;
+  --line: #7b93b8;
+  --text: #eef3fb;
+  --muted: #b5c3da;
+  --accent: #ffc55c;
+  --on-accent: #1c1503;
+  --button: #a9c8f5;
+  --on-button: #0d1a2e;
+  --on-link-button: #0d1a2e;
+  --button-line: #a9c8f5;
 }
 
 :root[data-board='walnut'] {
@@ -251,6 +315,9 @@ input:not([type='checkbox'], [type='radio']) {
 }
 
 button {
+  border-color: var(--button-line);
+  background: var(--button);
+  color: var(--on-button);
   cursor: pointer;
 }
 
@@ -605,9 +672,10 @@ blockquote {
   align-content: center;
   min-height: 3rem;
   padding: 0.25rem 1rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--button-line);
   border-radius: 0.5rem;
-  background: var(--surface);
+  background: var(--button);
+  color: var(--on-link-button);
   font-weight: 600;
   text-decoration: none;
 }
@@ -1124,6 +1192,7 @@ textarea {
   padding: 0.125rem 0.5rem;
   border-color: transparent;
   background: transparent;
+  color: var(--text);
   text-align: left;
 }
 

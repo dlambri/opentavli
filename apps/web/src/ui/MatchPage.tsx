@@ -1,4 +1,4 @@
-import type { MatchInfo } from '@opentavli/protocol';
+import { enabledRules, type MatchInfo } from '@opentavli/protocol';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMessages } from '../i18n.ts';
 import { declineInvitation, errorCode, getMatch, joinMatch } from '../online/api.ts';
@@ -9,7 +9,7 @@ import { OnlineMatch } from './OnlineMatch.tsx';
 import { OWN_MATCHES, useOwnMatches } from './own-matches.ts';
 import { PlayerName } from './PlayerName.tsx';
 import { SignInNote } from './SignInNote.tsx';
-import { describeClock, describeError, describeFormat, enabledRules } from './texts.ts';
+import { describeClock, describeError, describeFormat } from './texts.ts';
 
 export function MatchPage({ id }: { id: string }) {
   const t = useMessages();
@@ -24,7 +24,7 @@ export function MatchPage({ id }: { id: string }) {
 
 export function MatchTerms({ match }: { match: MatchInfo }) {
   const t = useMessages();
-  const rules = enabledRules(t, match.format, match.config);
+  const rules = enabledRules(match.format, match.config);
   return (
     <>
       <ul>
@@ -39,7 +39,7 @@ export function MatchTerms({ match }: { match: MatchInfo }) {
           <h3>{t.houseRules}</h3>
           <ul>
             {rules.map((rule) => (
-              <li key={rule}>{rule}</li>
+              <li key={rule}>{t[rule]}</li>
             ))}
           </ul>
         </>
@@ -72,7 +72,7 @@ function Invitation({ match }: { match: MatchInfo }) {
   });
   if (invited !== null && account === undefined) return <p role="status">{t.loading}</p>;
   if (invited !== null && !isInvited) {
-    return <Message text={account ? t.invitedOther : t.errorSignIn} />;
+    return account ? <Message text={t.invitedOther} /> : <Message error="signIn" />;
   }
   const name = host?.name ?? t.guest;
   const problem = join.error ?? decline.error;

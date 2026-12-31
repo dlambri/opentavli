@@ -1,5 +1,5 @@
 import { LEVELS, type Level } from '@opentavli/engine';
-import { CLOCK_PRESETS, clockFor, type ClockPreset } from '@opentavli/protocol';
+import { CLOCK_PRESETS, clockFor, RULE_KEYS, type ClockPreset } from '@opentavli/protocol';
 import {
   DEFAULT_CONFIG,
   DEFAULT_MATCH_TARGET,
@@ -18,7 +18,7 @@ import { useAccount } from './account.ts';
 import { Link } from './Link.tsx';
 import { Field } from './SignInPages.tsx';
 import { RatedChoice } from './SignInNote.tsx';
-import { describeClock, describeError, levelName, RULE_KEYS } from './texts.ts';
+import { describeClock, describeError, levelName } from './texts.ts';
 
 const TARGETS: readonly MatchTarget[] = [3, 5, 7];
 

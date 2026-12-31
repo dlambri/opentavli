@@ -280,6 +280,10 @@ export const en = {
   themeAuto: 'Same as device',
   themeLight: 'Light',
   themeDark: 'Dark',
+  themeSand: 'Sand',
+  themeSea: 'Sea',
+  themeOlive: 'Olive grove',
+  themeNight: 'Night blue',
   boardTheme: 'Board',
   boardOlive: 'Olive wood',
   boardWalnut: 'Walnut',
@@ -653,7 +657,7 @@ export const en = {
   sendInvitation: 'Send invitation',
   inviteSent: (name: string): string => `Waiting for ${name}`,
   inviteSentText: (name: string): string =>
-    `${name} sees your invitation on the pages here, and as a notification if they have turned them on. It stays open for 24 hours. The match can start while you have this page open.`,
+    `${name} sees your invitation on the pages here, and gets an email and a notification, if they have them turned on. It stays open for 24 hours. The match can start while you have this page open.`,
   invitations: 'Invitations',
   invitesYou: (name: string): string => `${name} invites you to a match.`,
   hostHere: (name: string): string => `${name} is here and waits for you.`,
@@ -686,6 +690,7 @@ export const en = {
     `This browser could not turn on notifications. In Brave, first allow Google services for push messages in the privacy settings. Otherwise, try another browser. The browser says: ${reason}`,
   turnOnNotifications: 'Turn on notifications',
   turnOffNotifications: 'Turn off notifications',
+  inviteMails: 'Send me an email when someone invites me to a match',
 
   myGames: 'My games',
   unfinishedMatches: 'Unfinished matches',

@@ -1,4 +1,4 @@
-import type { Locale, SignIn, SignUp } from '@opentavli/protocol';
+import type { AccountSettings, Locale, MatchInfo, SignIn, SignUp } from '@opentavli/protocol';
 import { and, count, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import type { Database, Transaction } from '../db/database.ts';
@@ -14,6 +14,7 @@ import {
 } from '../db/schema.ts';
 import { AppError } from '../errors.ts';
 import { createToken, hashToken } from '../sessions.ts';
+import { writeInvitation } from './invitation-mail.ts';
 import { writeMail, type Mail, type Mailer } from './mail.ts';
 import { hashPassword, verifyPassword } from './passwords.ts';
 
@@ -27,6 +28,11 @@ export interface AccountsOptions {
 
 const CONFIRM_MS = 24 * 60 * 60 * 1000;
 const RESET_MS = 60 * 60 * 1000;
+/** More invitations than this reach a player only on the pages and as notifications. */
+const INVITE_MAILS_PER_HOUR = 5;
+/** One account cannot make the server send more emails than this to other people. */
+const INVITE_MAILS_PER_HOST_AND_DAY = 20;
+const HOUR_MS = 60 * 60 * 1000;
 const UNFINISHED = ['waiting', 'committing', 'revealing', 'playing', 'paused'] as const;
 
 const UNIQUE_VIOLATION = '23505';
@@ -82,7 +88,7 @@ export class Accounts {
           );
         // The answer stays the same, but no email comes, so the account cannot be confirmed.
         if (suspended) return null;
-        await tx.insert(users).values({ id, name, email, passwordHash });
+        await tx.insert(users).values({ id, name, email, passwordHash, locale });
         return this.#confirmMail(tx, { id, name, email }, locale);
       });
     } catch (error) {
@@ -116,6 +122,44 @@ export class Accounts {
       throw new AppError('confirmEmail');
     }
     return user.id;
+  }
+
+  async change(userId: string, settings: AccountSettings): Promise<void> {
+    await this.#db.update(users).set(settings).where(eq(users.id, userId));
+  }
+
+  /** Writes to a player whom someone has invited by name, unless the player does not want that. */
+  async mailInvitation(userId: string, hostName: string, match: MatchInfo): Promise<void> {
+    const [user] = await this.#db
+      .select()
+      .from(users)
+      .where(and(eq(users.id, userId), eq(users.inviteMails, true), isNull(users.disabledAt)));
+    if (!user || (await this.#tooManyInvitations(userId, match.id))) return;
+    const links = { match: this.#link(`/match/${match.id}`), account: this.#link('/account') };
+    this.#send(writeInvitation(user.locale ?? 'en', user, hostName, match, links));
+  }
+
+  /** Every invitation is a match, also a withdrawn one, so the matches of the last day tell. */
+  async #tooManyInvitations(userId: string, matchId: string): Promise<boolean> {
+    const since = (ms: number) => gt(matches.createdAt, new Date(Date.now() - ms));
+    const [received] = await this.#db
+      .select({ n: count() })
+      .from(matches)
+      .where(and(eq(matches.invitedId, userId), since(HOUR_MS)));
+    const host = this.#db
+      .select({ id: matchPlayers.userId })
+      .from(matchPlayers)
+      .where(and(eq(matchPlayers.matchId, matchId), eq(matchPlayers.slot, 0)));
+    const [sent] = await this.#db
+      .select({ n: count() })
+      .from(matches)
+      .innerJoin(matchPlayers, and(eq(matchPlayers.matchId, matches.id), eq(matchPlayers.slot, 0)))
+      .where(
+        and(inArray(matchPlayers.userId, host), isNotNull(matches.invitedId), since(24 * HOUR_MS)),
+      );
+    return (
+      (received?.n ?? 0) > INVITE_MAILS_PER_HOUR || (sent?.n ?? 0) > INVITE_MAILS_PER_HOST_AND_DAY
+    );
   }
 
   async forgotPassword(email: string, locale: Locale): Promise<void> {
