@@ -295,6 +295,8 @@ export const de: Messages = {
   startPage: 'Startseite',
   notFoundPage: 'Diese Seite gibt es nicht.',
   sourceCode: 'Quellcode',
+  sourceSoon: 'Der Quellcode wird bald veröffentlicht.',
+  testSite: 'Das ist die Testversion. Konten und Matches können hier jederzeit gelöscht werden.',
   errorInvalid: 'Das ist nicht möglich.',
   errorNotFound: 'Unter dieser Adresse gibt es kein Match.',
   errorFull: 'Dieses Match hat schon zwei Spieler.',

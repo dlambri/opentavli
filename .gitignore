@@ -14,3 +14,4 @@ tools/training/.venv/
 tools/training/runs/
 __pycache__/
 deploy/backups/
+deploy/copies.env*

@@ -1,4 +1,4 @@
-import { APP_NAME, SOURCE_URL } from '@opentavli/protocol';
+import { APP_NAME, SOURCE_IS_PUBLIC, SOURCE_URL, TEST_HOST } from '@opentavli/protocol';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, use, useEffect, useRef, useState } from 'react';
 import { useGame } from '../game/store.ts';
@@ -333,6 +333,7 @@ function Main() {
   });
   return (
     <main ref={main} id="content" tabIndex={-1} aria-label={title ?? t.newMatch}>
+      {location.hostname === TEST_HOST && <p className="banner">{t.testSite}</p>}
       <Announcement />
       <InvitationBanner />
       <div aria-live="polite">{!online && <p className="banner">{t.noNetwork}</p>}</div>
@@ -398,7 +399,8 @@ export function App() {
         <Community />
         <Main />
         <footer>
-          <Link to="/privacy">{t.privacy}</Link> · <a href={SOURCE_URL}>{t.sourceCode}</a>
+          <Link to="/privacy">{t.privacy}</Link> ·{' '}
+          {SOURCE_IS_PUBLIC ? <a href={SOURCE_URL}>{t.sourceCode}</a> : t.sourceSoon}
         </footer>
         {settingsOpen && (
           <SettingsDialog

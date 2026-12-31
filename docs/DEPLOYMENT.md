@@ -39,6 +39,7 @@ If another web server already owns the ports 80 and 443 and speaks HTTPS, set in
 - `UPSTREAM_PROXIES` to the address or network it comes from, as Caddy sees it. For a web server on
   the same computer, that is usually the gateway of the Docker network. Without it, all visitors
   together share the limits meant for one address.
+- `CLIENT_IP_HEADER=Cf-Connecting-Ip` when that web server is Cloudflare or a Cloudflare Tunnel.
 
 `ORIGIN` stays the address that visitors see. The app needs HTTPS: browsers keep its cookies and
 install it only from a secure address.
@@ -46,6 +47,40 @@ install it only from a secure address.
 Without Docker or Caddy, run `node src/main.ts` in `apps/server` with the variables of
 [.env.example](../.env.example), `NODE_ENV=production` and `TRUSTED_PROXIES`, and serve
 `apps/web/dist` with the headers of `deploy/Caddyfile`.
+
+## In a virtual machine behind Cloudflare Tunnel
+
+This is how opentavli.org runs. No port is open, and the virtual machine reaches the internet but not the
+network at home. A second computer, the test machine, builds each version and tries it out first.
+
+1. On the server with KVM: `./create-vm.sh --check "<your public SSH key>"` with `sudo`, then the same
+   without `--check`. The script is `deploy/vm/create-vm.sh`. It makes a virtual machine with 1.5 GB of
+   memory and 12 GB of disk, with Docker, a firewall, and logs that are deleted after 6 months. Security
+   updates restart it at 4:30 when they need to.
+2. On your own computer, give the virtual machine a name in `~/.ssh/config`: `HostName 10.80.0.2`,
+   `User opentavli`, `ProxyJump <the server>`.
+3. On the test machine, build both images from a commit and try them:
+   `podman build -f deploy/Dockerfile --target server -t localhost/opentavli-server:<commit> .`, and the
+   same with `web`. `<commit>` has 7 characters.
+4. On your own computer: `deploy/vm/send.sh <commit> <test machine> <virtual machine>`.
+5. In the virtual machine, in `/opt/opentavli/deploy`: `vm/setup.sh <domain>` asks for the key of Resend and
+   makes all other secrets. `vm/update.sh <commit>` starts the app, which only the virtual machine itself
+   can reach at port 8080.
+6. `vm/setup-copies.sh` turns on encrypted copies of the backups in Cloudflare R2. Use a key for this one
+   bucket only, a lock of 7 days, and a rule that deletes files after 13 days.
+7. In Cloudflare, create a tunnel that sends the domain to `http://web:80`. `vm/open.sh` asks for its token
+   and opens the site. `vm/open.sh close` takes it offline again.
+
+For a new version, repeat the steps 3 and 4 and run `vm/update.sh <commit>`. It makes a backup, and starts
+the version before again when the new one does not get healthy. The commands below work there too, except
+those that build. The backup runs every night at 2:45: `journalctl -u opentavli-backup`.
+
+To read a copy: `age --decrypt --identity <file with the key> --output tavli.dump <copy>`, then "Restore".
+
+To remove the virtual machine with **all its data**, on the server, with `sudo`: `virsh destroy opentavli`,
+`virsh undefine opentavli`, `virsh net-destroy opentavli`, `virsh net-undefine opentavli`,
+`virsh nwfilter-undefine opentavli`, delete the folder `/var/lib/libvirt/images/opentavli`, and remove the
+rule with the comment "OpenTavli VM to the internet" from `ufw status numbered`.
 
 ## Update
 
@@ -62,8 +97,8 @@ An open or installed app takes the new version when all its windows have been cl
 
 ## Backup
 
-`./backup.sh` saves the database while the app runs, checks that the file can be read, and removes its
-own files after 14 days (`KEEP_DAYS`). Run it every night with cron:
+`./backup.sh` saves the database while the app runs, restores the file into an empty database as a test,
+and removes its own files after 14 days (`KEEP_DAYS`). Run it every night with cron:
 
 ```
 15 3 * * * cd /home/you/tavli/deploy && ./backup.sh >> backup.log 2>&1

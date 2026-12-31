@@ -299,6 +299,8 @@ export const en = {
   startPage: 'Start page',
   notFoundPage: 'This page does not exist.',
   sourceCode: 'Source code',
+  sourceSoon: 'The source code will be published soon.',
+  testSite: 'This is the test version. Accounts and matches here can be deleted at any time.',
   errorInvalid: 'That is not possible.',
   errorNotFound: 'There is no match at this address.',
   errorFull: 'This match already has two players.',

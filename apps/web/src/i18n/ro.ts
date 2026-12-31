@@ -303,6 +303,8 @@ export const ro: Messages = {
   startPage: 'Pagina de start',
   notFoundPage: 'Această pagină nu există.',
   sourceCode: 'Cod sursă',
+  sourceSoon: 'Codul sursă va fi publicat în curând.',
+  testSite: 'Aceasta este versiunea de test. Conturile și meciurile de aici pot fi șterse oricând.',
   errorInvalid: 'Acest lucru nu este posibil.',
   errorNotFound: 'La această adresă nu există niciun meci.',
   errorFull: 'Acest meci are deja doi jucători.',

@@ -301,6 +301,9 @@ export const fr: Messages = {
   startPage: 'Page d’accueil',
   notFoundPage: 'Cette page n’existe pas.',
   sourceCode: 'Code source',
+  sourceSoon: 'Le code source sera bientôt publié.',
+  testSite:
+    'Ceci est la version de test. Les comptes et les matchs peuvent y être supprimés à tout moment.',
   errorInvalid: 'Ce n’est pas possible.',
   errorNotFound: 'Il n’y a pas de match à cette adresse.',
   errorFull: 'Ce match a déjà deux joueurs.',

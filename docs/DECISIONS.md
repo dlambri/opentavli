@@ -312,3 +312,16 @@ incomplete:
 - **The words of the terms are also in the server**, because the texts of the pages belong to the web app.
 - **The new themes fill all buttons; light and dark stay as they were.** The main button has another color than
   the rest, so that it still stands out.
+
+## The public site in a virtual machine (Phase 15)
+
+- **Cloudflare Tunnel instead of open ports.** The address of the home stays private, and the web server that
+  already runs on that computer keeps its settings.
+- **The public site starts empty.** The owner does not want ratings from tests in it.
+- **The virtual machine never builds.** It has too little memory for it, and so the public site runs exactly
+  the images that were tried on the test machine.
+- **journald keeps the logs there**, because it can delete by age, which Docker's own log files cannot.
+- **Copies of backups are encrypted before they leave.** The key is shown once and not stored, so neither
+  Cloudflare nor someone who breaks into the virtual machine can read old copies.
+- **The repository becomes public shortly after the launch**, as the owner decided. A link that nobody can
+  open would look broken, so until then a sentence says that the code comes soon.

@@ -11,3 +11,4 @@
 deploy/backups
 docs
 tools
+deploy/copies.env*

@@ -4,6 +4,8 @@
 		# Only these may tell the address of a visitor. By default there is no other proxy.
 		trusted_proxies static {$UPSTREAM_PROXIES:127.0.0.1/32}
 		trusted_proxies_strict
+		# Cloudflare writes the visitor's address into a header of its own: Cf-Connecting-Ip.
+		client_ip_headers {$CLIENT_IP_HEADER:X-Forwarded-For}
 	}
 }
 

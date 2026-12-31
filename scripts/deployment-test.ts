@@ -35,6 +35,9 @@ writeFileSync(
     MAIL_FROM: 'test@localhost',
     HTTP_PORT: `127.0.0.1:${PORT}`,
     HTTPS_PORT: '127.0.0.1:8543',
+    // As behind Cloudflare Tunnel. These tests reach the web server from Docker's own network.
+    UPSTREAM_PROXIES: '10.0.0.0/8 172.16.0.0/12 192.168.0.0/16',
+    CLIENT_IP_HEADER: 'Cf-Connecting-Ip',
   })
     .map(([name, value]) => `${name}=${value}\n`)
     .join(''),
@@ -45,6 +48,7 @@ const env = {
   COMPOSE_ENV_FILES: join(folder, 'env'),
   BACKUP_DIR: folder.replaceAll('\\', '/'),
   START: 'yes',
+  VERSION: '',
 };
 const run = (command: string, args: string[]): string =>
   execFileSync(command, args, {
@@ -99,6 +103,31 @@ async function checkPages(): Promise<void> {
   const authorization = `Bearer ${token}`;
   const metrics = await fetch(`${url}/api/metrics`, { headers: { authorization } });
   assert.equal(metrics.status, 404, 'The metrics must not be public');
+}
+
+/** The server must count a visitor by the address from Cloudflare, not by one that they claim. */
+async function checkVisitorAddress(): Promise<void> {
+  const headers = { 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.9' };
+  assert.equal((await fetch(`${url}/api/health/ready`, { headers })).status, 200);
+  const logs = compose('logs', 'server');
+  assert.ok(logs.includes('203.0.113.7'), 'The address from Cloudflare did not arrive');
+  assert.ok(!logs.includes('198.51.100.9'), 'A visitor can claim an address');
+}
+
+/** The virtual machine uses this file. It needs journald, which not every computer has. */
+function checkFileOfVirtualMachine(): void {
+  const files = ['-f', 'compose.yml', '-f', 'compose.vm.yml', '--profile', 'public'];
+  env.VERSION = '0000000';
+  const { services } = JSON.parse(compose(...files, 'config', '--format', 'json')) as {
+    services: Record<string, { ports?: { host_ip?: string }[]; logging: { driver: string } }>;
+  };
+  for (const [name, { ports = [], logging }] of Object.entries(services)) {
+    assert.ok(
+      ports.every((port) => port.host_ip === '127.0.0.1'),
+      `${name} has an open port`,
+    );
+    assert.equal(logging.driver, 'journald', name);
+  }
 }
 
 /** Plays with the simulated players of the load test, slowly enough for the limits of the server. */
@@ -184,6 +213,8 @@ try {
   step('Building and starting');
   compose('up', '-d', '--build', '--wait');
   await checkPages();
+  await checkVisitorAddress();
+  checkFileOfVirtualMachine();
   step('Playing');
   const look = await guest();
   await play(25);

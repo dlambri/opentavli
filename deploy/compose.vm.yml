@@ -1,0 +1,49 @@
+# Added to compose.yml in the virtual machine that vm/create-vm.sh makes. Cloudflare Tunnel brings
+# the visitors, so no port is open. vm/setup.sh turns it on with COMPOSE_FILE in .env.
+# journald keeps the logs and deletes them after 6 months, as the privacy notice says.
+services:
+  web:
+    # Built on another computer, tested there, and brought here by vm/send.sh.
+    image: localhost/opentavli-web:${VERSION:?}
+    build: !reset null
+    pull_policy: never
+    environment:
+      SITE_ADDRESS: ':80'
+      UPSTREAM_PROXIES: 172.30.80.0/28
+      CLIENT_IP_HEADER: Cf-Connecting-Ip
+    # Only for tests inside the virtual machine.
+    ports: !override ['127.0.0.1:8080:80']
+    networks: !override [tunnel, inside]
+    logging: !override { driver: journald, options: { tag: '{{.Name}}' } }
+
+  server:
+    image: localhost/opentavli-server:${VERSION:?}
+    build: !reset null
+    pull_policy: never
+    logging: !override { driver: journald, options: { tag: '{{.Name}}' } }
+
+  postgres:
+    logging: !override { driver: journald, options: { tag: '{{.Name}}' } }
+
+  redis:
+    logging: !override { driver: journald, options: { tag: '{{.Name}}' } }
+
+  # Starts only with COMPOSE_PROFILES=public in .env, so everything can be tested before.
+  tunnel:
+    image: docker.io/cloudflare/cloudflared:2026.12.2
+    profiles: [public]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    networks: [tunnel]
+    depends_on: [web]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: { driver: journald, options: { tag: '{{.Name}}' } }
+
+networks:
+  tunnel:
+    ipam:
+      config: [{ subnet: 172.30.80.0/28 }]

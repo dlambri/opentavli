@@ -295,6 +295,9 @@ export const es: Messages = {
   startPage: 'Página de inicio',
   notFoundPage: 'Esta página no existe.',
   sourceCode: 'Código fuente',
+  sourceSoon: 'El código fuente se publicará pronto.',
+  testSite:
+    'Esta es la versión de prueba. Las cuentas y los encuentros pueden borrarse en cualquier momento.',
   errorInvalid: 'Eso no es posible.',
   errorNotFound: 'No hay ningún encuentro en esta dirección.',
   errorFull: 'Este encuentro ya tiene dos jugadores.',

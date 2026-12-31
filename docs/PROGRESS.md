@@ -354,3 +354,21 @@ Known limitations:
 
 - A player whose browser has not told the language since this version gets the email in English.
 - The new texts have not been checked by native speakers.
+
+## Phase 15
+
+The owner asked to run opentavli.org in containers in a virtual machine, and to keep beta.opentavli.org as
+the test machine.
+
+- `deploy/vm`: scripts that create the virtual machine, make its settings, bring a tested version, start it
+  with a way back, and open or close the site. `compose.vm.yml` adds Cloudflare Tunnel and closes all ports.
+- Each backup is restored as a test. It can also go to Cloudflare R2, encrypted for a key that is not there.
+- The test site says that it is one.
+- The site says that the source code comes soon, until `SOURCE_IS_PUBLIC` is turned on.
+- Tests: the deployment test checks that a visitor counts by the address from Cloudflare and that
+  `compose.vm.yml` opens no port.
+
+Known limitations:
+
+- The scripts in `deploy/vm` have not run on the real server yet.
+- The new texts have not been checked by native speakers.
