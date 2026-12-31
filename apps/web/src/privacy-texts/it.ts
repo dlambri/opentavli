@@ -79,7 +79,7 @@ export const it: PrivacyTexts = {
     'Non vendiamo dati e non li cediamo per pubblicità. Il database è sul nostro server in Svizzera. Sono coinvolti tre tipi di aziende, che possono trattare dati fuori dalla Svizzera e dall’UE:',
   others: {
     Cloudflare:
-      'trasporta tutto il traffico tra te e il nostro server. Vede il tuo indirizzo IP e tecnicamente può leggere ciò che viene inviato.',
+      'trasporta tutto il traffico tra te e il nostro server. Vede il tuo indirizzo IP e tecnicamente può leggere ciò che viene inviato. Conserva anche nell’UE copie cifrate delle nostre copie di sicurezza, che non può leggere.',
     Resend:
       'consegna le nostre email. Riceve il tuo indirizzo email, il tuo nome e il testo dell’email. Conserva tutti i dati, compresi i dettagli delle email, i registri e le tracce dell’API, negli Stati Uniti.',
   },

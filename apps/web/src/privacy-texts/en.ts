@@ -80,7 +80,7 @@ export const en: PrivacyTexts = {
     'We do not sell data and do not pass it on for advertising. The database is on our own server in Switzerland. Three kinds of companies are involved, and they may process data outside Switzerland and the EU:',
   others: {
     Cloudflare:
-      'carries all traffic between you and our server. It sees your IP address and can technically read what is sent.',
+      'carries all traffic between you and our server. It sees your IP address and can technically read what is sent. It also stores encrypted copies of our backups in the EU, which it cannot read.',
     Resend:
       'delivers our emails. It gets your email address, your name and the text of the email. It stores all data, including details about emails, logs and API records, in the United States.',
   },

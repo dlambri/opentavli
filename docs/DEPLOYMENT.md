@@ -67,7 +67,7 @@ network at home. A second computer, the test machine, builds each version and tr
    makes all other secrets. `vm/update.sh <commit>` starts the app, which only the virtual machine itself
    can reach at port 8080.
 6. `vm/setup-copies.sh` turns on encrypted copies of the backups in Cloudflare R2. Use a key for this one
-   bucket only, a lock of 7 days, and a rule that deletes files after 13 days.
+   bucket only, in the EU, a lock of 7 days, and a rule that deletes files after 13 days.
 7. In Cloudflare, create a tunnel that sends the domain to `http://web:80`. `vm/open.sh` asks for its token
    and opens the site. `vm/open.sh close` takes it offline again.
 

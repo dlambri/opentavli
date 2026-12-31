@@ -79,7 +79,7 @@ export const ro: PrivacyTexts = {
     'Nu vindem date și nu le dăm mai departe pentru reclame. Baza de date se află pe propriul nostru server din Elveția. Sunt implicate trei feluri de companii, care pot prelucra date în afara Elveției și a UE:',
   others: {
     Cloudflare:
-      'transportă tot traficul dintre tine și serverul nostru. Vede adresa ta IP și poate citi, din punct de vedere tehnic, ce se trimite.',
+      'transportă tot traficul dintre tine și serverul nostru. Vede adresa ta IP și poate citi, din punct de vedere tehnic, ce se trimite. Păstrează și copii criptate ale copiilor noastre de siguranță în UE, pe care nu le poate citi.',
     Resend:
       'livrează e-mailurile noastre. Primește adresa ta de e-mail, numele tău și textul e-mailului. Păstrează toate datele, inclusiv detalii despre e-mailuri, jurnale și înregistrări API, în Statele Unite.',
   },
