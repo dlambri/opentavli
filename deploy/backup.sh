@@ -39,7 +39,8 @@ if [ -f copies.env ]; then
   set +a
   # Whoever gets the copy cannot read it. The key that can is not on this computer.
   age --encrypt --recipient "$AGE_RECIPIENT" --output "$file.age" "$file"
-  rclone copyto "$file.age" "$COPY_TO/$name.age"
+  # R2 compares the checksum. It does not know the request with which old versions of rclone look again.
+  rclone copyto --s3-no-head "$file.age" "$COPY_TO/$name.age"
   # A monitoring service raises the alarm when this stops coming.
   [ -z "${PING_URL:-}" ] || curl -fsS -m 20 --retry 3 -o /dev/null "$PING_URL"
 fi

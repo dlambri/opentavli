@@ -75,7 +75,8 @@ For a new version, repeat the steps 3 and 4 and run `vm/update.sh <commit>`. It 
 the version before again when the new one does not get healthy. The commands below work there too, except
 those that build. The backup runs every night at 2:45: `journalctl -u opentavli-backup`.
 
-To read a copy: `age --decrypt --identity <file with the key> --output tavli.dump <copy>`, then "Restore".
+`vm/check-copy.sh` asks for the key and restores the newest copy as a test, without touching the app. Run it
+after `vm/setup-copies.sh` and now and then. To read a copy elsewhere: `age --decrypt --identity <file with the key> --output tavli.dump <copy>`, then "Restore".
 
 To remove the virtual machine with **all its data**, on the server, with `sudo`: `virsh destroy opentavli`,
 `virsh undefine opentavli`, `virsh net-destroy opentavli`, `virsh net-undefine opentavli`,

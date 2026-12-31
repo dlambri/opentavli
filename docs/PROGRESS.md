@@ -370,5 +370,5 @@ the test machine.
 
 Known limitations:
 
-- `vm/open.sh` and `vm/setup-copies.sh` have not run on the real server yet.
+- `vm/open.sh` has not run on the real server yet.
 - The new texts have not been checked by native speakers.
