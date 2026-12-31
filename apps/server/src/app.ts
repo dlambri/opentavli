@@ -257,7 +257,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   app.addHook('onRequest', (request, _reply, done) => {
     // Browsers always name the origin of these requests, so other sites cannot forge them.
-    const crossSiteRisk = request.method !== 'GET' || request.headers.upgrade !== undefined;
+    // HEAD is a GET without the body. Monitors use it.
+    const reads = request.method === 'GET' || request.method === 'HEAD';
+    const crossSiteRisk = !reads || request.headers.upgrade !== undefined;
     if (crossSiteRisk && !origins.includes(request.headers.origin ?? '')) {
       done(new AppError('notAllowed'));
     } else if (!prepared && !WITHOUT_DATABASE.test(request.url)) {

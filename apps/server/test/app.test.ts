@@ -38,6 +38,16 @@ describe('without its services', () => {
     });
   });
 
+  it('answers monitors that only ask for the headers, but no other method without an origin', async () => {
+    const server = await start(down);
+    const ask = async (method: 'HEAD' | 'POST' | 'DELETE', url = '/api/health/live') =>
+      (await server.inject({ method, url })).statusCode;
+    expect(await ask('HEAD')).toBe(200);
+    expect(await ask('HEAD', '/api/health/ready')).toBe(503);
+    expect(await ask('POST')).toBe(403);
+    expect(await ask('DELETE')).toBe(403);
+  });
+
   it('does not wait for a service that hangs', async () => {
     const response = await (await start(hanging)).inject('/api/health/ready');
     expect(response.statusCode).toBe(503);
