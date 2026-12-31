@@ -323,5 +323,6 @@ incomplete:
 - **journald keeps the logs there**, because it can delete by age, which Docker's own log files cannot.
 - **Copies of backups are encrypted before they leave.** The key is shown once and not stored, so neither
   Cloudflare nor someone who breaks into the virtual machine can read old copies.
+  The privacy notice says so. The owner approved the sentence on 2026-12-31.
 - **The repository becomes public shortly after the launch**, as the owner decided. A link that nobody can
   open would look broken, so until then a sentence says that the code comes soon.
