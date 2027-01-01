@@ -2,9 +2,9 @@
 export const APP_NAME = 'OpenTavli';
 
 /** The license requires every public server to offer its source code. */
-export const SOURCE_URL = 'https://github.com/dlambri/tavli';
+export const SOURCE_URL = 'https://github.com/dlambri/opentavli';
 /** Whether everyone can open that address. Until then, the site says that the code comes soon. */
-export const SOURCE_IS_PUBLIC: boolean = false;
+export const SOURCE_IS_PUBLIC: boolean = true;
 
 /** Only for testing. The site says so there. */
 export const TEST_HOST = 'beta.opentavli.org';

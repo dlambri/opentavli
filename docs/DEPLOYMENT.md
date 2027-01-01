@@ -16,7 +16,7 @@ restores it, on every push in CI.
 ## Start
 
 ```sh
-git clone https://github.com/dlambri/tavli.git && cd tavli/deploy
+git clone https://github.com/dlambri/opentavli.git && cd opentavli/deploy
 cp .env.example .env && chmod 600 .env
 # Fill in .env. Make the three secrets with: openssl rand -hex 32
 docker compose up -d --build --wait

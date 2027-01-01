@@ -364,11 +364,11 @@ the test machine.
   with a way back, and open or close the site. `compose.vm.yml` adds Cloudflare Tunnel and closes all ports.
 - Each backup is restored as a test. It can also go to Cloudflare R2, encrypted for a key that is not there.
 - The test site says that it is one.
-- The site says that the source code comes soon, until `SOURCE_IS_PUBLIC` is turned on.
+- The source code is public since 2027-01-01, at github.com/dlambri/opentavli. The site links to it.
 - Tests: the deployment test checks that a visitor counts by the address from Cloudflare and that
   `compose.vm.yml` opens no port.
 
 Known limitations:
 
-- `vm/open.sh` has not run on the real server yet.
+- No failed update has been rolled back on the real server yet.
 - The new texts have not been checked by native speakers.
